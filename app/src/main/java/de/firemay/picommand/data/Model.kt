@@ -1,0 +1,121 @@
+package de.firemay.picommand.data
+
+import org.json.JSONArray
+import org.json.JSONObject
+import java.util.UUID
+
+data class Device(
+    val id: String = UUID.randomUUID().toString(),
+    val name: String = "",
+    val host: String = "",
+    val port: Int = 22,
+    val user: String = "pi",
+    val password: String = "",
+    val privateKey: String = "",
+    val keyPassphrase: String = "",
+    val mac: String = "",
+    val python: String = "python3",
+    val commands: List<CustomCommand> = emptyList(),
+    val sensors: List<SensorConfig> = emptyList(),
+    val gpioLabels: Map<Int, String> = emptyMap()
+) {
+    val displayName: String get() = name.ifBlank { host }
+
+    fun toJson(): JSONObject = JSONObject().apply {
+        put("id", id); put("name", name); put("host", host); put("port", port)
+        put("user", user); put("password", password); put("privateKey", privateKey)
+        put("keyPassphrase", keyPassphrase); put("mac", mac); put("python", python)
+        put("commands", JSONArray().apply { commands.forEach { put(it.toJson()) } })
+        put("sensors", JSONArray().apply { sensors.forEach { put(it.toJson()) } })
+        put("gpioLabels", JSONObject().apply { gpioLabels.forEach { (k, v) -> put(k.toString(), v) } })
+    }
+
+    companion object {
+        fun fromJson(o: JSONObject): Device {
+            val cmds = o.optJSONArray("commands") ?: JSONArray()
+            val sens = o.optJSONArray("sensors") ?: JSONArray()
+            val labels = o.optJSONObject("gpioLabels") ?: JSONObject()
+            val labelMap = mutableMapOf<Int, String>()
+            for (k in labels.keys()) { k.toIntOrNull()?.let { labelMap[it] = labels.optString(k) } }
+            return Device(
+                id = o.optString("id", UUID.randomUUID().toString()),
+                name = o.optString("name"),
+                host = o.optString("host"),
+                port = o.optInt("port", 22),
+                user = o.optString("user", "pi"),
+                password = o.optString("password"),
+                privateKey = o.optString("privateKey"),
+                keyPassphrase = o.optString("keyPassphrase"),
+                mac = o.optString("mac"),
+                python = o.optString("python", "python3").ifBlank { "python3" },
+                commands = (0 until cmds.length()).map { CustomCommand.fromJson(cmds.getJSONObject(it)) },
+                sensors = (0 until sens.length()).map { SensorConfig.fromJson(sens.getJSONObject(it)) },
+                gpioLabels = labelMap
+            )
+        }
+    }
+}
+
+data class CustomCommand(
+    val id: String = UUID.randomUUID().toString(),
+    val name: String = "",
+    val command: String = "",
+    val sudo: Boolean = false,
+    val confirm: Boolean = false,
+    val widget: Boolean = false
+) {
+    fun toJson(): JSONObject = JSONObject().apply {
+        put("id", id); put("name", name); put("command", command)
+        put("sudo", sudo); put("confirm", confirm); put("widget", widget)
+    }
+
+    companion object {
+        fun fromJson(o: JSONObject) = CustomCommand(
+            id = o.optString("id", UUID.randomUUID().toString()),
+            name = o.optString("name"),
+            command = o.optString("command"),
+            sudo = o.optBoolean("sudo"),
+            confirm = o.optBoolean("confirm"),
+            widget = o.optBoolean("widget")
+        )
+    }
+}
+
+enum class SensorType(val label: String, val usesPin: Boolean, val usesAddress: Boolean, val installHint: String) {
+    DS18B20("DS18B20 (1-Wire Temperatur)", false, false,
+        "In /boot/firmware/config.txt eintragen: dtoverlay=w1-gpio (Standard GPIO4), danach neu starten."),
+    DHT11("DHT11 (Temperatur/Feuchte)", true, false,
+        "pip3 install adafruit-circuitpython-dht  und  sudo apt install libgpiod2"),
+    DHT22("DHT22 / AM2302 (Temperatur/Feuchte)", true, false,
+        "pip3 install adafruit-circuitpython-dht  und  sudo apt install libgpiod2"),
+    BMP180("BMP180 / BMP085 (Druck)", false, false,
+        "pip3 install Adafruit-BMP  und I2C in raspi-config aktivieren"),
+    BMP280("BMP280 (Druck/Temperatur)", false, true,
+        "pip3 install adafruit-circuitpython-bmp280  und I2C in raspi-config aktivieren"),
+    BME280("BME280 (Druck/Temp./Feuchte)", false, true,
+        "pip3 install adafruit-circuitpython-bme280  und I2C in raspi-config aktivieren"),
+    SENSE_HAT("Sense HAT", false, false,
+        "sudo apt install sense-hat")
+}
+
+data class SensorConfig(
+    val id: String = UUID.randomUUID().toString(),
+    val name: String = "",
+    val type: SensorType = SensorType.DHT22,
+    val pin: Int = 4,
+    val address: String = "0x76"
+) {
+    fun toJson(): JSONObject = JSONObject().apply {
+        put("id", id); put("name", name); put("type", type.name); put("pin", pin); put("address", address)
+    }
+
+    companion object {
+        fun fromJson(o: JSONObject) = SensorConfig(
+            id = o.optString("id", UUID.randomUUID().toString()),
+            name = o.optString("name"),
+            type = runCatching { SensorType.valueOf(o.optString("type")) }.getOrDefault(SensorType.DHT22),
+            pin = o.optInt("pin", 4),
+            address = o.optString("address", "0x76")
+        )
+    }
+}

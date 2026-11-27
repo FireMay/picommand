@@ -1,0 +1,213 @@
+package de.firemay.picommand.screens
+
+import android.widget.Toast
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.ArrowDownward
+import androidx.compose.material.icons.filled.ArrowUpward
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.DeveloperBoard
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.PowerSettingsNew
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import de.firemay.picommand.data.Device
+import de.firemay.picommand.data.DeviceStore
+import de.firemay.picommand.ssh.SshManager
+import de.firemay.picommand.ssh.WakeOnLan
+import de.firemay.picommand.ssh.isReachable
+import de.firemay.picommand.ui.ConfirmDialog
+import de.firemay.picommand.ui.Danger
+import de.firemay.picommand.ui.Muted
+import de.firemay.picommand.ui.PiGreen
+import de.firemay.picommand.ui.PiScaffold
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+@Composable
+fun DeviceListScreen(onOpen: (String) -> Unit, onAdd: () -> Unit, onEdit: (String) -> Unit) {
+    val devices by DeviceStore.devices.collectAsState()
+    val status = remember { mutableStateMapOf<String, Boolean?>() }
+    var refreshTick by remember { mutableIntStateOf(0) }
+    var toDelete by remember { mutableStateOf<Device?>(null) }
+    val scope = rememberCoroutineScope()
+    val context = LocalContext.current
+
+    LaunchedEffect(devices.map { it.host to it.port }, refreshTick) {
+        devices.forEach { d ->
+            status[d.id] = null
+            launch { status[d.id] = isReachable(d.host, d.port) }
+        }
+    }
+
+    PiScaffold(
+        title = "PiCommand",
+        subtitle = "${devices.size} Gerät(e)",
+        actions = {
+            IconButton(onClick = { refreshTick++ }) { Icon(Icons.Filled.Refresh, "Status aktualisieren") }
+        },
+        floatingActionButton = {
+            ExtendedFloatingActionButton(
+                onClick = onAdd,
+                icon = { Icon(Icons.Filled.Add, null) },
+                text = { Text("Raspberry Pi hinzufügen") }
+            )
+        }
+    ) { pad ->
+        if (devices.isEmpty()) {
+            Box(Modifier.fillMaxSize().padding(pad).padding(32.dp), contentAlignment = Alignment.Center) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Icon(Icons.Filled.DeveloperBoard, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(72.dp))
+                    Spacer(Modifier.size(16.dp))
+                    Text("Noch kein Gerät", style = MaterialTheme.typography.titleLarge)
+                    Text(
+                        "Füge deinen Raspberry Pi mit IP-Adresse, Benutzer und Passwort oder SSH-Schlüssel hinzu.",
+                        color = Muted, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 8.dp)
+                    )
+                }
+            }
+        } else {
+            LazyColumn(
+                modifier = Modifier.fillMaxSize().padding(pad),
+                contentPadding = PaddingValues(16.dp, 8.dp, 16.dp, 96.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                items(devices, key = { it.id }) { d ->
+                    DeviceRow(
+                        device = d,
+                        online = status[d.id],
+                        onClick = { onOpen(d.id) },
+                        onEdit = { onEdit(d.id) },
+                        onDelete = { toDelete = d },
+                        onMove = { up -> DeviceStore.move(d.id, up) },
+                        onWake = {
+                            scope.launch {
+                                val msg = try {
+                                    withContext(Dispatchers.IO) { WakeOnLan.send(d.mac) }
+                                    "Wake-on-LAN gesendet an ${d.mac}"
+                                } catch (e: Exception) {
+                                    "Fehler: ${e.message}"
+                                }
+                                Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
+                            }
+                        }
+                    )
+                }
+            }
+        }
+    }
+
+    toDelete?.let { d ->
+        ConfirmDialog(
+            title = "Gerät löschen?",
+            text = "\"${d.displayName}\" mit allen Befehlen und Sensoren entfernen?",
+            confirmLabel = "Löschen",
+            danger = true,
+            onConfirm = { SshManager.disconnect(d.id); DeviceStore.delete(d.id) },
+            onDismiss = { toDelete = null }
+        )
+    }
+}
+
+@Composable
+private fun DeviceRow(
+    device: Device,
+    online: Boolean?,
+    onClick: () -> Unit,
+    onEdit: () -> Unit,
+    onDelete: () -> Unit,
+    onMove: (Boolean) -> Unit,
+    onWake: () -> Unit
+) {
+    var menu by remember { mutableStateOf(false) }
+    Card(
+        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)
+    ) {
+        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                Modifier.size(44.dp).background(MaterialTheme.colorScheme.primaryContainer, CircleShape),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(Icons.Filled.DeveloperBoard, null, tint = MaterialTheme.colorScheme.onPrimaryContainer)
+            }
+            Spacer(Modifier.width(14.dp))
+            Column(Modifier.weight(1f)) {
+                Text(device.displayName, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                Text("${device.user}@${device.host}:${device.port}", color = Muted, style = MaterialTheme.typography.bodySmall)
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 4.dp)) {
+                    val (c, t) = when (online) {
+                        true -> PiGreen to "Online"
+                        false -> Danger to "Offline"
+                        null -> Muted to "Prüfe …"
+                    }
+                    Box(Modifier.size(8.dp).background(c, CircleShape))
+                    Text(t, color = c, style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(start = 6.dp))
+                }
+            }
+            if (device.mac.isNotBlank() && online == false) {
+                IconButton(onClick = onWake) { Icon(Icons.Filled.PowerSettingsNew, "Aufwecken", tint = PiGreen) }
+            }
+            Box {
+                IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, "Menü") }
+                DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                    DropdownMenuItem(text = { Text("Bearbeiten") }, leadingIcon = { Icon(Icons.Filled.Edit, null) },
+                        onClick = { menu = false; onEdit() })
+                    if (device.mac.isNotBlank()) {
+                        DropdownMenuItem(text = { Text("Wake-on-LAN") }, leadingIcon = { Icon(Icons.Filled.PowerSettingsNew, null) },
+                            onClick = { menu = false; onWake() })
+                    }
+                    DropdownMenuItem(text = { Text("Nach oben") }, leadingIcon = { Icon(Icons.Filled.ArrowUpward, null) },
+                        onClick = { menu = false; onMove(true) })
+                    DropdownMenuItem(text = { Text("Nach unten") }, leadingIcon = { Icon(Icons.Filled.ArrowDownward, null) },
+                        onClick = { menu = false; onMove(false) })
+                    DropdownMenuItem(text = { Text("Löschen", color = Danger) }, leadingIcon = { Icon(Icons.Filled.Delete, null, tint = Danger) },
+                        onClick = { menu = false; onDelete() })
+                }
+            }
+        }
+    }
+}
+
