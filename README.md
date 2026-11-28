@@ -70,7 +70,7 @@ Raspberry Pi is a trademark of Raspberry Pi Ltd. PiCommand is an independent pro
 
 ## Deutsch
 
-PiCommand ist eine kostenlose Android-App zum Fernsteuern von Raspberry Pis per SSH – inspiriert von RaspController, aber ohne Werbung und ohne Abo.
+PiCommand ist eine kostenlose Android-App zum Fernsteuern von Raspberry Pis per SSH – ohne Werbung, ohne Abo, ohne Tracking.
 
 **Funktionen:** Netzwerk-Scan, mehrere Geräte, Monitor, Terminal, Dateimanager, Ein-Klick-Befehle, Prozesse, Dienste, Docker, Logs, Hintergrund-Überwachung mit Benachrichtigungen und Widget, Host-Schlüssel-Prüfung, SSH-Schlüssel per Knopfdruck, App-Sperre, verschlüsselte Sicherung, GPIO, Kamera, Sensoren, Geräte-Info, Pinout, Neustart/Herunterfahren und Wake-on-LAN.
 
