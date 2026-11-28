@@ -1,5 +1,11 @@
 package de.firemay.picommand.screens
 
+import de.firemay.picommand.ui.Amber
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.graphics.Color
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Card
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -143,14 +149,52 @@ fun DeviceEditScreen(
                 label = { Text(if (useKey) "Passwort (optional, für sudo)" else "Passwort") },
                 singleLine = true,
                 visualTransformation = if (showPw) VisualTransformation.None else PasswordVisualTransformation(),
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                keyboardOptions = KeyboardOptions(
+                    keyboardType = KeyboardType.Password,
+                    autoCorrect = false,
+                    capitalization = KeyboardCapitalization.None
+                ),
                 trailingIcon = {
                     IconButton(onClick = { showPw = !showPw }) {
                         Icon(if (showPw) Icons.Filled.VisibilityOff else Icons.Filled.Visibility, null)
                     }
                 },
+                supportingText = {
+                    if (password.isNotEmpty()) Text("${password.length} Zeichen", color = Muted)
+                },
                 modifier = Modifier.fillMaxWidth()
             )
+            // Warnung bei Zeichen, die gleich aussehen, aber anders sind (z. B. ’ statt ')
+            val oddPw = remember(password) { CharCheck.suspicious(password) }
+            val oddUser = remember(user) { CharCheck.suspicious(user) }
+            if (oddPw.isNotEmpty() || oddUser.isNotEmpty()) {
+                Card(
+                    colors = CardDefaults.cardColors(containerColor = Color(0xFF3A2A10)),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(Modifier.padding(12.dp)) {
+                        Text("Achtung: ungewöhnliche Zeichen gefunden", color = Amber, fontWeight = FontWeight.SemiBold)
+                        (oddUser.map { "Benutzer" to it } + oddPw.map { "Passwort" to it }).forEach { (field, c) ->
+                            Text(
+                                "$field: ${CharCheck.describe(c)}",
+                                style = MaterialTheme.typography.bodySmall
+                            )
+                        }
+                        Text(
+                            "Diese Zeichen sehen aus wie normale Zeichen, sind für den Pi aber andere. " +
+                                    "Das passiert oft durch die Tastatur (z. B. Fire-Tablets).",
+                            style = MaterialTheme.typography.bodySmall, color = Muted,
+                            modifier = Modifier.padding(top = 4.dp)
+                        )
+                        if (CharCheck.canFix(password) || CharCheck.canFix(user)) {
+                            TextButton(onClick = {
+                                password = CharCheck.fix(password)
+                                user = CharCheck.fix(user)
+                            }) { Text("In normale Zeichen umwandeln") }
+                        }
+                    }
+                }
+            }
 
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 FilterChip(selected = !useKey, onClick = { useKey = false }, label = { Text("Passwort") })
