@@ -51,6 +51,32 @@ object AppSettings {
         get() = prefs.getLong("notifiedBuild", 0L)
         set(v) = prefs.edit().putLong("notifiedBuild", v).apply()
 
+    /** Anzahl App-Starts und erster Start – für den dezenten Spendenhinweis */
+    var launchCount: Int
+        get() = prefs.getInt("launchCount", 0)
+        set(v) = prefs.edit().putInt("launchCount", v).apply()
+
+    var firstLaunch: Long
+        get() = prefs.getLong("firstLaunch", 0L)
+        set(v) = prefs.edit().putLong("firstLaunch", v).apply()
+
+    /** Ab welchem Start der Hinweis (wieder) erscheint; -1 = nie wieder */
+    var donateHintAt: Int
+        get() = prefs.getInt("donateHintAt", 15)
+        set(v) = prefs.edit().putInt("donateHintAt", v).apply()
+
+    fun registerLaunch() {
+        if (firstLaunch == 0L) firstLaunch = System.currentTimeMillis()
+        launchCount = launchCount + 1
+    }
+
+    fun shouldShowDonateHint(): Boolean {
+        val at = donateHintAt
+        if (at < 0) return false
+        val days = (System.currentTimeMillis() - firstLaunch) / 86_400_000L
+        return launchCount >= at && days >= 5
+    }
+
     var appLock: Boolean
         get() = prefs.getBoolean("appLock", false)
         set(v) = prefs.edit().putBoolean("appLock", v).apply()

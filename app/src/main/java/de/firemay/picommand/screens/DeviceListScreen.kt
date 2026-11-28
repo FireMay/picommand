@@ -1,6 +1,11 @@
 package de.firemay.picommand.screens
 
 import android.widget.Toast
+import android.content.Intent
+import android.net.Uri
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material3.TextButton
+import de.firemay.picommand.ui.Raspberry
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -97,6 +102,7 @@ fun DeviceListScreen(onOpen: (String) -> Unit, onAdd: () -> Unit, onEdit: (Strin
     }
 
     var update by remember { mutableStateOf<UpdateInfo?>(null) }
+    var showDonate by remember { mutableStateOf(DONATE_URL.isNotBlank() && AppSettings.shouldShowDonateHint()) }
     LaunchedEffect(Unit) {
         val now = System.currentTimeMillis()
         if (AppSettings.autoUpdateCheck && now - AppSettings.lastUpdateCheck > 6 * 3600_000L) {
@@ -163,6 +169,27 @@ fun DeviceListScreen(onOpen: (String) -> Unit, onAdd: () -> Unit, onEdit: (Strin
                 contentPadding = PaddingValues(16.dp, 8.dp, 16.dp, 170.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
+                if (showDonate) {
+                    item(key = "donate") {
+                        DonateHintCard(
+                            onDonate = {
+                                AppSettings.donateHintAt = -1
+                                showDonate = false
+                                runCatching {
+                                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(DONATE_URL)))
+                                }
+                            },
+                            onLater = {
+                                AppSettings.donateHintAt = AppSettings.launchCount + 40
+                                showDonate = false
+                            },
+                            onNever = {
+                                AppSettings.donateHintAt = -1
+                                showDonate = false
+                            }
+                        )
+                    }
+                }
                 items(devices, key = { it.id }) { d ->
                     DeviceRow(
                         device = d,
@@ -275,3 +302,36 @@ private fun DeviceRow(
     }
 }
 
+
+
+@Composable
+private fun DonateHintCard(onDonate: () -> Unit, onLater: () -> Unit, onNever: () -> Unit) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)
+    ) {
+        Column(Modifier.padding(16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Filled.Favorite, null, tint = Raspberry)
+                Text(
+                    "Gefällt dir PiCommand?",
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.padding(start = 8.dp)
+                )
+            }
+            Text(
+                "Die App ist kostenlos, ohne Werbung und ohne Abo – und bleibt es auch. " +
+                        "Wenn sie dir hilft, freue ich mich über einen Kaffee. ☕",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSecondaryContainer,
+                modifier = Modifier.padding(top = 6.dp)
+            )
+            Row(Modifier.padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                TextButton(onClick = onDonate) { Text("Kaffee spendieren") }
+                TextButton(onClick = onLater) { Text("Später", color = Muted) }
+                TextButton(onClick = onNever) { Text("Nicht mehr zeigen", color = Muted) }
+            }
+        }
+    }
+}

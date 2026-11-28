@@ -76,6 +76,7 @@ class MainActivity : FragmentActivity() {
         super.onCreate(savedInstanceState)
         Monitor.initAll(this)
         TerminalSessions.init(this)
+        if (savedInstanceState == null) AppSettings.registerLaunch()
         Monitor.schedule(this)
         locked.value = AppSettings.appLock
         setContent {
