@@ -7,6 +7,8 @@ import com.jcraft.jsch.HostKeyRepository
 import com.jcraft.jsch.JSch
 import com.jcraft.jsch.JSchException
 import com.jcraft.jsch.Session
+import com.jcraft.jsch.UIKeyboardInteractive
+import com.jcraft.jsch.UserInfo
 import de.firemay.picommand.data.Device
 import de.firemay.picommand.data.DeviceStore
 import kotlinx.coroutines.Dispatchers
@@ -24,6 +26,22 @@ import java.util.concurrent.ConcurrentHashMap
 data class ExecResult(val out: String, val err: String, val code: Int) {
     val ok: Boolean get() = code == 0
     val text: String get() = (out + (if (err.isNotBlank()) "\n" + err else "")).trim()
+}
+
+private class PasswordUserInfo(private val pw: String) : UserInfo, UIKeyboardInteractive {
+    override fun getPassphrase(): String? = null
+    override fun getPassword(): String? = pw.ifEmpty { null }
+    override fun promptPassword(message: String?): Boolean = pw.isNotEmpty()
+    override fun promptPassphrase(message: String?): Boolean = false
+    override fun promptYesNo(message: String?): Boolean = false
+    override fun showMessage(message: String?) {}
+    override fun promptKeyboardInteractive(
+        destination: String?, name: String?, instruction: String?,
+        prompt: Array<String>?, echo: BooleanArray?
+    ): Array<String>? {
+        if (pw.isEmpty() || prompt == null) return null
+        return Array(prompt.size) { pw }
+    }
 }
 
 /** Speichert einen neu gelernten Host-Schlüssel beim Gerät (falls es schon gespeichert ist). */
@@ -51,6 +69,8 @@ class SshClient(val device: Device, private val onHostKeyLearned: ((String, Stri
         }
         val s = jsch.getSession(device.user, device.host, device.port)
         if (device.password.isNotEmpty()) s.setPassword(device.password)
+        // Liefert das Passwort auch für "keyboard-interactive" (manche Pis/PAM-Setups verlangen das)
+        s.userInfo = PasswordUserInfo(device.password)
         val cfg = Properties()
         cfg.setProperty("StrictHostKeyChecking", if (pinnedKey.isEmpty()) "no" else "yes")
         cfg.setProperty("PreferredAuthentications", "publickey,password,keyboard-interactive")
@@ -220,7 +240,7 @@ fun friendlyError(e: Throwable): String {
     }
     return when {
         msg.contains("Auth fail", true) || msg.contains("Auth cancel", true) ->
-            "Anmeldung fehlgeschlagen – Benutzer, Passwort oder Schlüssel prüfen (Groß-/Kleinschreibung beachten, z. B. „pi“ statt „Pi“)."
+            "Anmeldung fehlgeschlagen – Benutzer, Passwort oder Schlüssel prüfen (Groß-/Kleinschreibung beachten, z. B. „pi“ statt „Pi“).\n\nTechnische Details: $msg"
         cause is UnknownHostException || e is UnknownHostException ->
             "Host nicht gefunden – IP-Adresse oder Hostname prüfen."
         cause is SocketTimeoutException || msg.contains("timeout", true) ->
