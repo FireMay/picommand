@@ -23,6 +23,10 @@
 - **Pinout** – colour-coded 40-pin header
 - **Reboot, shutdown, Wake-on-LAN**
 
+## Support
+
+PiCommand is free and stays free. If you like it, you can [buy me a coffee on Ko-fi](https://ko-fi.com/firemay95701). ☕
+
 ## Download
 
 Get the latest APK from [Releases](../../releases).
@@ -53,6 +57,8 @@ Raspberry Pi is a trademark of Raspberry Pi Ltd. PiCommand is an independent pro
 PiCommand ist eine kostenlose Android-App zum Fernsteuern von Raspberry Pis per SSH – inspiriert von RaspController, aber ohne Werbung und ohne Abo.
 
 **Funktionen:** Netzwerk-Scan, mehrere Geräte, Monitor, Terminal, Dateimanager, Ein-Klick-Befehle, Prozesse, GPIO, Kamera, Sensoren, Geräte-Info, Pinout, Neustart/Herunterfahren und Wake-on-LAN.
+
+**Unterstützen:** PiCommand ist kostenlos. Wenn dir die App gefällt, freue ich mich über einen [Kaffee auf Ko-fi](https://ko-fi.com/firemay95701).
 
 **Download:** aktuelle APK unter [Releases](../../releases).
 

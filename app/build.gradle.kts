@@ -11,8 +11,8 @@ android {
         applicationId = "de.firemay.picommand"
         minSdk = 29
         targetSdk = 34
-        versionCode = 6
-        versionName = "1.4.0"
+        versionCode = 7
+        versionName = "1.4.1"
     }
 
     // Release-Schlüssel kommt aus GitHub-Secrets (siehe Workflow), nie aus dem Repo.

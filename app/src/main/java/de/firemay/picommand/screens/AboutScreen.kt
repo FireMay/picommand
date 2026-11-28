@@ -39,7 +39,7 @@ import de.firemay.picommand.ui.Muted
 import de.firemay.picommand.ui.PiScaffold
 
 /** Spendenlink (Ko-fi). Leer = Spenden-Button wird ausgeblendet. */
-const val DONATE_URL = ""
+const val DONATE_URL = "https://ko-fi.com/firemay95701"
 const val SOURCE_URL = "https://github.com/FireMay/picommand"
 
 @Composable
