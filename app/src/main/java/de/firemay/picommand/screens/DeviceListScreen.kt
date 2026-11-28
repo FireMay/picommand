@@ -27,6 +27,8 @@ import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.PowerSettingsNew
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
@@ -67,7 +69,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 @Composable
-fun DeviceListScreen(onOpen: (String) -> Unit, onAdd: () -> Unit, onEdit: (String) -> Unit) {
+fun DeviceListScreen(onOpen: (String) -> Unit, onAdd: () -> Unit, onEdit: (String) -> Unit, onScan: () -> Unit) {
     val devices by DeviceStore.devices.collectAsState()
     val status = remember { mutableStateMapOf<String, Boolean?>() }
     var refreshTick by remember { mutableIntStateOf(0) }
@@ -86,6 +88,7 @@ fun DeviceListScreen(onOpen: (String) -> Unit, onAdd: () -> Unit, onEdit: (Strin
         title = "PiCommand",
         subtitle = "${devices.size} Gerät(e)",
         actions = {
+            IconButton(onClick = onScan) { Icon(Icons.Filled.Search, "Netzwerk scannen") }
             IconButton(onClick = { refreshTick++ }) { Icon(Icons.Filled.Refresh, "Status aktualisieren") }
         },
         floatingActionButton = {
@@ -106,6 +109,10 @@ fun DeviceListScreen(onOpen: (String) -> Unit, onAdd: () -> Unit, onEdit: (Strin
                         "Füge deinen Raspberry Pi mit IP-Adresse, Benutzer und Passwort oder SSH-Schlüssel hinzu.",
                         color = Muted, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 8.dp)
                     )
+                    Button(onClick = onScan, modifier = Modifier.padding(top = 20.dp)) {
+                        Icon(Icons.Filled.Search, null)
+                        Text("Netzwerk nach Pis durchsuchen", Modifier.padding(start = 8.dp))
+                    }
                 }
             }
         } else {

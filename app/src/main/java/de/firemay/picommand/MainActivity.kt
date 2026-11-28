@@ -1,5 +1,6 @@
 package de.firemay.picommand
 
+import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -8,6 +9,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.navigation.NavHostController
+import androidx.navigation.NavType
+import androidx.navigation.navArgument
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
@@ -24,6 +27,7 @@ import de.firemay.picommand.screens.GpioScreen
 import de.firemay.picommand.screens.InfoScreen
 import de.firemay.picommand.screens.PinoutScreen
 import de.firemay.picommand.screens.ProcessesScreen
+import de.firemay.picommand.screens.ScanScreen
 import de.firemay.picommand.screens.SensorsScreen
 import de.firemay.picommand.screens.TerminalScreen
 import de.firemay.picommand.ssh.Scripts
@@ -50,12 +54,34 @@ fun AppNav() {
             DeviceListScreen(
                 onOpen = { nav.navigate("device/$it") },
                 onAdd = { nav.navigate("edit/new") },
-                onEdit = { nav.navigate("edit/$it") }
+                onEdit = { nav.navigate("edit/$it") },
+                onScan = { nav.navigate("scan") }
             )
         }
-        composable("edit/{id}") { entry ->
+        composable("scan") {
+            ScanScreen(
+                onBack = { nav.popBackStack() },
+                onAdd = { host, name, port ->
+                    nav.navigate("edit/new?host=${Uri.encode(host)}&name=${Uri.encode(name)}&port=$port")
+                }
+            )
+        }
+        composable(
+            "edit/{id}?host={host}&name={name}&port={port}",
+            arguments = listOf(
+                navArgument("host") { type = NavType.StringType; defaultValue = "" },
+                navArgument("name") { type = NavType.StringType; defaultValue = "" },
+                navArgument("port") { type = NavType.StringType; defaultValue = "22" }
+            )
+        ) { entry ->
             val id = entry.arguments?.getString("id") ?: "new"
-            DeviceEditScreen(deviceId = id, onDone = { nav.popBackStack() })
+            DeviceEditScreen(
+                deviceId = id,
+                prefillHost = entry.arguments?.getString("host").orEmpty(),
+                prefillName = entry.arguments?.getString("name").orEmpty(),
+                prefillPort = entry.arguments?.getString("port")?.toIntOrNull() ?: 22,
+                onDone = { nav.popBackStack() }
+            )
         }
         composable("device/{id}") { entry ->
             WithDevice(nav, entry.arguments?.getString("id")) { d ->

@@ -5,6 +5,7 @@ Funktionsumfang orientiert sich an RaspController.
 
 ## Funktionen
 
+- **Netzwerk-Scan** – findet Geräte mit SSH im WLAN und erkennt Raspberry Pis am Hostnamen/SSH-Kennung
 - **Mehrere Geräte** – Passwort oder SSH-Schlüssel (RSA/ED25519), Online-Status, Zugangsdaten verschlüsselt gespeichert
 - **Monitor** – CPU, Temperatur (mit Verlauf), RAM, Swap, SD-Karte, Netzwerk, Laufzeit, Last
 - **Terminal** – SSH-Shell mit Sondertasten (Tab, Strg+C, Pfeile …)

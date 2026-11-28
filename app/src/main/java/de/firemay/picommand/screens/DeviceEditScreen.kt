@@ -47,8 +47,16 @@ import de.firemay.picommand.ui.PiScaffold
 import kotlinx.coroutines.launch
 
 @Composable
-fun DeviceEditScreen(deviceId: String, onDone: () -> Unit) {
-    val original = remember(deviceId) { DeviceStore.get(deviceId) ?: Device() }
+fun DeviceEditScreen(
+    deviceId: String,
+    onDone: () -> Unit,
+    prefillHost: String = "",
+    prefillName: String = "",
+    prefillPort: Int = 22
+) {
+    val original = remember(deviceId) {
+        DeviceStore.get(deviceId) ?: Device(host = prefillHost, name = prefillName, port = prefillPort)
+    }
     val isNew = DeviceStore.get(deviceId) == null
 
     var name by remember { mutableStateOf(original.name) }
