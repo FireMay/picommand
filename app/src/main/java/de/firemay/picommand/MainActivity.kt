@@ -7,6 +7,9 @@ import androidx.biometric.BiometricManager.Authenticators.DEVICE_CREDENTIAL
 import androidx.biometric.BiometricPrompt
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.runtime.remember
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -29,6 +32,7 @@ import androidx.core.content.ContextCompat
 import androidx.fragment.app.FragmentActivity
 import de.firemay.picommand.data.AppSettings
 import de.firemay.picommand.monitor.Monitor
+import de.firemay.picommand.terminal.TerminalSessions
 import de.firemay.picommand.screens.SettingsScreen
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.Composable
@@ -71,15 +75,18 @@ class MainActivity : FragmentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         Monitor.initAll(this)
+        TerminalSessions.init(this)
         Monitor.schedule(this)
         locked.value = AppSettings.appLock
         setContent {
             PiTheme {
-                if (locked.value) {
-                    LockScreen(onUnlock = { promptUnlock() })
-                    LaunchedEffect(Unit) { promptUnlock() }
-                } else {
+                // Die App bleibt unter der Sperre erhalten (Terminal, offene Bildschirme)
+                Box(Modifier.fillMaxSize()) {
                     AppNav()
+                    if (locked.value) {
+                        LockScreen(onUnlock = { promptUnlock() })
+                        LaunchedEffect(Unit) { promptUnlock() }
+                    }
                 }
             }
         }
@@ -116,7 +123,14 @@ class MainActivity : FragmentActivity() {
 
 @Composable
 private fun LockScreen(onUnlock: () -> Unit) {
-    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background), contentAlignment = Alignment.Center) {
+    Box(
+        Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+            // Klicks abfangen, damit nichts darunter bedienbar ist
+            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {},
+        contentAlignment = Alignment.Center
+    ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Image(
                 painterResource(R.drawable.logo), contentDescription = null,

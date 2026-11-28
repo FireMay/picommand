@@ -17,7 +17,9 @@ import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.DeleteSweep
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.ZoomOut
 import androidx.compose.material.icons.filled.ZoomIn
 import androidx.compose.material3.AssistChip
@@ -26,6 +28,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -44,7 +47,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.jcraft.jsch.ChannelShell
 import de.firemay.picommand.data.Device
-import de.firemay.picommand.ssh.SshManager
+import de.firemay.picommand.terminal.TerminalSessions
+import de.firemay.picommand.ui.ConfirmDialog
 import de.firemay.picommand.ssh.friendlyError
 import de.firemay.picommand.ui.PiGreen
 import de.firemay.picommand.ui.PiScaffold
@@ -56,58 +60,20 @@ import java.io.OutputStream
 
 @Composable
 fun TerminalScreen(device: Device, onBack: () -> Unit) {
-    val client = SshManager.get(device)
-    val buffer = remember { TerminalBuffer() }
-    var screen by remember { mutableStateOf("Verbinde mit ${device.host} …\n") }
+    // Sitzung lebt in TerminalSessions weiter – auch wenn dieser Bildschirm verlassen wird
+    var session by remember(device.id) { mutableStateOf(TerminalSessions.getOrStart(device)) }
+    val screen by session.text.collectAsState()
+    val connected by session.connected.collectAsState()
+    val closed by session.closed.collectAsState()
     var input by remember { mutableStateOf("") }
     var fontSize by remember { mutableFloatStateOf(12f) }
-    var channel by remember { mutableStateOf<ChannelShell?>(null) }
-    var out by remember { mutableStateOf<OutputStream?>(null) }
-    val history = remember { mutableListOf<String>() }
-    val scope = rememberCoroutineScope()
+    var confirmClose by remember { mutableStateOf(false) }
+    val history = session.history
     val vScroll = rememberScrollState()
-
-    LaunchedEffect(device.id) {
-        try {
-            val ch = client.openShell(cols = 64, rows = 40)
-            val inStream = withContext(Dispatchers.IO) {
-                val s = ch.inputStream
-                out = ch.outputStream
-                ch.connect(10_000)
-                s
-            }
-            channel = ch
-            withContext(Dispatchers.IO) {
-                val buf = ByteArray(8192)
-                while (isActive) {
-                    val n = inStream.read(buf)
-                    if (n < 0) break
-                    buffer.feed(String(buf, 0, n, Charsets.UTF_8))
-                    val t = buffer.text()
-                    withContext(Dispatchers.Main) { screen = t }
-                }
-            }
-            screen = buffer.text() + "\n\n[Verbindung beendet]"
-        } catch (e: Exception) {
-            screen = buffer.text() + "\n[Fehler] " + friendlyError(e)
-        }
-    }
-
-    DisposableEffect(Unit) {
-        onDispose { runCatching { channel?.disconnect() } }
-    }
 
     LaunchedEffect(screen) { vScroll.scrollTo(vScroll.maxValue) }
 
-    fun send(text: String) {
-        val o = out ?: return
-        scope.launch(Dispatchers.IO) {
-            runCatching {
-                o.write(text.toByteArray(Charsets.UTF_8))
-                o.flush()
-            }
-        }
-    }
+    fun send(text: String) = session.send(text)
 
     fun sendLine() {
         if (input.isNotBlank()) {
@@ -119,12 +85,23 @@ fun TerminalScreen(device: Device, onBack: () -> Unit) {
 
     PiScaffold(
         title = "Terminal",
-        subtitle = "${device.user}@${device.host}",
+        subtitle = "${device.user}@${device.host}" + when {
+            closed -> " · beendet"
+            connected -> " · läuft auch im Hintergrund"
+            else -> " · verbinde …"
+        },
         onBack = onBack,
         actions = {
+            if (closed) {
+                IconButton(onClick = { session = TerminalSessions.getOrStart(device) }) {
+                    Icon(Icons.Filled.Refresh, "Neu verbinden")
+                }
+            } else {
+                IconButton(onClick = { confirmClose = true }) { Icon(Icons.Filled.Close, "Sitzung beenden") }
+            }
             IconButton(onClick = { fontSize = (fontSize - 1).coerceAtLeast(8f) }) { Icon(Icons.Filled.ZoomOut, "Kleiner") }
             IconButton(onClick = { fontSize = (fontSize + 1).coerceAtMost(22f) }) { Icon(Icons.Filled.ZoomIn, "Größer") }
-            IconButton(onClick = { buffer.clear(); screen = ""; send("\n") }) { Icon(Icons.Filled.DeleteSweep, "Leeren") }
+            IconButton(onClick = { session.clear() }) { Icon(Icons.Filled.DeleteSweep, "Leeren") }
         }
     ) { pad ->
         Column(Modifier.fillMaxSize().padding(pad).imePadding()) {
@@ -180,7 +157,7 @@ fun TerminalScreen(device: Device, onBack: () -> Unit) {
                     onValueChange = { input = it },
                     modifier = Modifier.weight(1f),
                     singleLine = true,
-                    placeholder = { Text(if (channel == null) "Verbinde …" else "Befehl eingeben") },
+                    placeholder = { Text(if (!connected) (if (closed) "Sitzung beendet" else "Verbinde …") else "Befehl eingeben") },
                     textStyle = androidx.compose.ui.text.TextStyle(fontFamily = FontFamily.Monospace, color = Color.White),
                     keyboardOptions = KeyboardOptions(
                         autoCorrect = false,
@@ -194,5 +171,15 @@ fun TerminalScreen(device: Device, onBack: () -> Unit) {
                 }
             }
         }
+    }
+    if (confirmClose) {
+        ConfirmDialog(
+            title = "Sitzung beenden?",
+            text = "Die SSH-Verbindung wird getrennt. Laufende Programme im Terminal werden dabei beendet.",
+            confirmLabel = "Beenden",
+            danger = true,
+            onConfirm = { TerminalSessions.close(device.id); onBack() },
+            onDismiss = { confirmClose = false }
+        )
     }
 }

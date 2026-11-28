@@ -39,6 +39,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -58,6 +59,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import de.firemay.picommand.data.Device
 import de.firemay.picommand.ssh.SshManager
+import de.firemay.picommand.terminal.TerminalSessions
 import de.firemay.picommand.ui.Amber
 import de.firemay.picommand.ui.ConfirmDialog
 import de.firemay.picommand.ui.Danger
@@ -90,6 +92,7 @@ fun DeviceHomeScreen(device: Device, onBack: () -> Unit, onOpen: (String) -> Uni
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     val client = SshManager.get(device)
+    val activeTerminals by TerminalSessions.active.collectAsState()
 
     fun power(reboot: Boolean) {
         scope.launch {
@@ -130,6 +133,9 @@ fun DeviceHomeScreen(device: Device, onBack: () -> Unit, onOpen: (String) -> Uni
                         verticalArrangement = Arrangement.Center
                     ) {
                         Image(painterResource(f.icon), contentDescription = null, modifier = Modifier.size(64.dp))
+                        if (f.key == "terminal" && activeTerminals.any { it.device.id == device.id }) {
+                            Text("● läuft", color = PiGreen, style = MaterialTheme.typography.labelSmall)
+                        }
                         Text(
                             f.title,
                             modifier = Modifier.padding(top = 2.dp),
