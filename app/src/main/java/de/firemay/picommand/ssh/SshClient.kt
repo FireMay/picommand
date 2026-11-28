@@ -28,10 +28,17 @@ data class ExecResult(val out: String, val err: String, val code: Int) {
     val text: String get() = (out + (if (err.isNotBlank()) "\n" + err else "")).trim()
 }
 
+/**
+ * Beantwortet "keyboard-interactive" genau EINMAL mit dem gespeicherten Passwort.
+ * Wiederholte Versuche mit einem falschen Passwort würden sonst zu
+ * "Too many authentication failures" führen.
+ */
 private class PasswordUserInfo(private val pw: String) : UserInfo, UIKeyboardInteractive {
+    private var kbdAnswered = false
     override fun getPassphrase(): String? = null
     override fun getPassword(): String? = pw.ifEmpty { null }
-    override fun promptPassword(message: String?): Boolean = pw.isNotEmpty()
+    // Passwort wird bereits per setPassword() einmal gesendet – keine Wiederholung
+    override fun promptPassword(message: String?): Boolean = false
     override fun promptPassphrase(message: String?): Boolean = false
     override fun promptYesNo(message: String?): Boolean = false
     override fun showMessage(message: String?) {}
@@ -39,7 +46,8 @@ private class PasswordUserInfo(private val pw: String) : UserInfo, UIKeyboardInt
         destination: String?, name: String?, instruction: String?,
         prompt: Array<String>?, echo: BooleanArray?
     ): Array<String>? {
-        if (pw.isEmpty() || prompt == null) return null
+        if (pw.isEmpty() || prompt == null || kbdAnswered) return null
+        kbdAnswered = true
         return Array(prompt.size) { pw }
     }
 }
@@ -239,7 +247,8 @@ fun friendlyError(e: Throwable): String {
                 "Andernfalls könnte sich ein anderes Gerät als dein Pi ausgeben – nicht verbinden!"
     }
     return when {
-        msg.contains("Auth fail", true) || msg.contains("Auth cancel", true) ->
+        msg.contains("Auth fail", true) || msg.contains("Auth cancel", true) ||
+                msg.contains("Too many authentication failures", true) ->
             "Anmeldung fehlgeschlagen – Benutzer, Passwort oder Schlüssel prüfen (Groß-/Kleinschreibung beachten, z. B. „pi“ statt „Pi“).\n\nTechnische Details: $msg"
         cause is UnknownHostException || e is UnknownHostException ->
             "Host nicht gefunden – IP-Adresse oder Hostname prüfen."
