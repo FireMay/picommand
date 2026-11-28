@@ -1,6 +1,12 @@
 package de.firemay.picommand.screens
 
 import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.compose.material.icons.filled.QrCode
+import androidx.compose.material.icons.filled.QrCodeScanner
+import com.journeyapps.barcodescanner.ScanContract
+import com.journeyapps.barcodescanner.ScanOptions
+import de.firemay.picommand.data.QrShare
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.material.icons.filled.Favorite
@@ -102,6 +108,25 @@ fun DeviceListScreen(onOpen: (String) -> Unit, onAdd: () -> Unit, onEdit: (Strin
     }
 
     var update by remember { mutableStateOf<UpdateInfo?>(null) }
+    var shareDevice by remember { mutableStateOf<Device?>(null) }
+    var scannedQr by remember { mutableStateOf<String?>(null) }
+    val scanLauncher = rememberLauncherForActivityResult(ScanContract()) { result ->
+        val text = result.contents
+        when {
+            text == null -> {}
+            QrShare.looksValid(text) -> scannedQr = text
+            else -> Toast.makeText(context, "Das ist kein PiCommand-QR-Code.", Toast.LENGTH_LONG).show()
+        }
+    }
+    fun startScan() {
+        scanLauncher.launch(
+            ScanOptions()
+                .setDesiredBarcodeFormats(ScanOptions.QR_CODE)
+                .setPrompt("QR-Code vom anderen Gerät scannen")
+                .setBeepEnabled(false)
+                .setOrientationLocked(false)
+        )
+    }
     var showDonate by remember { mutableStateOf(DONATE_URL.isNotBlank() && AppSettings.shouldShowDonateHint()) }
     LaunchedEffect(Unit) {
         val now = System.currentTimeMillis()
@@ -124,6 +149,8 @@ fun DeviceListScreen(onOpen: (String) -> Unit, onAdd: () -> Unit, onEdit: (Strin
             Box {
                 IconButton(onClick = { topMenu = true }) { Icon(Icons.Filled.MoreVert, "Menü") }
                 DropdownMenu(expanded = topMenu, onDismissRequest = { topMenu = false }) {
+                    DropdownMenuItem(text = { Text("QR-Code scannen") }, leadingIcon = { Icon(Icons.Filled.QrCodeScanner, null) },
+                        onClick = { topMenu = false; startScan() })
                     DropdownMenuItem(text = { Text("Einstellungen") }, leadingIcon = { Icon(Icons.Filled.Settings, null) },
                         onClick = { topMenu = false; onSettings() })
                     DropdownMenuItem(text = { Text("Über PiCommand") }, leadingIcon = { Icon(Icons.Filled.Info, null) },
@@ -161,6 +188,10 @@ fun DeviceListScreen(onOpen: (String) -> Unit, onAdd: () -> Unit, onEdit: (Strin
                         "Füge deinen Raspberry Pi mit IP-Adresse, Benutzer und Passwort oder SSH-Schlüssel hinzu.",
                         color = Muted, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 8.dp)
                     )
+                    TextButton(onClick = { startScan() }, modifier = Modifier.padding(top = 12.dp)) {
+                        Icon(Icons.Filled.QrCodeScanner, null)
+                        Text("Von anderem Gerät per QR-Code übernehmen", Modifier.padding(start = 8.dp))
+                    }
                 }
             }
         } else {
@@ -198,6 +229,7 @@ fun DeviceListScreen(onOpen: (String) -> Unit, onAdd: () -> Unit, onEdit: (Strin
                         onEdit = { onEdit(d.id) },
                         onDelete = { toDelete = d },
                         onMove = { up -> DeviceStore.move(d.id, up) },
+                        onShare = { shareDevice = d },
                         onWake = {
                             scope.launch {
                                 val msg = try {
@@ -213,6 +245,25 @@ fun DeviceListScreen(onOpen: (String) -> Unit, onAdd: () -> Unit, onEdit: (Strin
                 }
             }
         }
+    }
+
+    shareDevice?.let { d -> QrShareDialog(device = d, onDismiss = { shareDevice = null }) }
+    scannedQr?.let { text ->
+        QrCodeEntryDialog(
+            onDismiss = { scannedQr = null },
+            onSubmit = { code ->
+                try {
+                    val d = QrShare.decode(text, code)
+                    SshManager.disconnect(d.id)
+                    DeviceStore.save(d)
+                    scannedQr = null
+                    Toast.makeText(context, "\"${d.displayName}\" übernommen", Toast.LENGTH_LONG).show()
+                    null
+                } catch (e: Exception) {
+                    e.message ?: "Fehler beim Übernehmen"
+                }
+            }
+        )
     }
 
     update?.let { info ->
@@ -243,6 +294,7 @@ private fun DeviceRow(
     onEdit: () -> Unit,
     onDelete: () -> Unit,
     onMove: (Boolean) -> Unit,
+    onShare: () -> Unit,
     onWake: () -> Unit
 ) {
     var menu by remember { mutableStateOf(false) }
@@ -286,6 +338,8 @@ private fun DeviceRow(
                 DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                     DropdownMenuItem(text = { Text("Bearbeiten") }, leadingIcon = { Icon(Icons.Filled.Edit, null) },
                         onClick = { menu = false; onEdit() })
+                    DropdownMenuItem(text = { Text("Per QR-Code teilen") }, leadingIcon = { Icon(Icons.Filled.QrCode, null) },
+                        onClick = { menu = false; onShare() })
                     if (device.mac.isNotBlank()) {
                         DropdownMenuItem(text = { Text("Wake-on-LAN") }, leadingIcon = { Icon(Icons.Filled.PowerSettingsNew, null) },
                             onClick = { menu = false; onWake() })

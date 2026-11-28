@@ -13,7 +13,7 @@ android {
         targetSdk = 34
         // Build-Nummer = GitHub-Laufnummer -> die App erkennt damit neuere Releases (Tag build-N)
         versionCode = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1
-        versionName = "1.6.8"
+        versionName = "1.7.0"
     }
 
     // Release-Schlüssel kommt aus GitHub-Secrets (siehe Workflow), nie aus dem Repo.
@@ -86,6 +86,8 @@ dependencies {
     implementation("androidx.work:work-runtime-ktx:2.9.0")
     implementation("androidx.biometric:biometric:1.1.0")
     implementation("androidx.fragment:fragment-ktx:1.6.2")
+    // QR-Codes erzeugen und scannen (funktioniert ohne Google-Dienste, z. B. auf Fire-Tablets)
+    implementation("com.journeyapps:zxing-android-embedded:4.3.0")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1")
 
     // SSH / SFTP (gepflegter JSch-Fork) + Bouncy Castle für ed25519/curve25519

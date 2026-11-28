@@ -17,3 +17,7 @@
 -dontwarn org.bouncycastle.**
 -dontwarn com.jcraft.jsch.**
 -ignorewarnings
+
+# QR-Scanner
+-keep class com.journeyapps.barcodescanner.** { *; }
+-keep class com.google.zxing.** { *; }
