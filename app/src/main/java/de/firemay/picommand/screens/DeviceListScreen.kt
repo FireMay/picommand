@@ -64,6 +64,10 @@ import androidx.compose.ui.unit.dp
 import de.firemay.picommand.data.Device
 import de.firemay.picommand.data.DeviceStore
 import de.firemay.picommand.data.StatusStore
+import de.firemay.picommand.data.AppSettings
+import de.firemay.picommand.update.UpdateDialog
+import de.firemay.picommand.update.UpdateInfo
+import de.firemay.picommand.update.Updater
 import de.firemay.picommand.ssh.SshManager
 import de.firemay.picommand.ssh.WakeOnLan
 import de.firemay.picommand.ssh.isReachable
@@ -89,6 +93,18 @@ fun DeviceListScreen(onOpen: (String) -> Unit, onAdd: () -> Unit, onEdit: (Strin
         devices.forEach { d ->
             status[d.id] = null
             launch { status[d.id] = isReachable(d.host, d.port) }
+        }
+    }
+
+    var update by remember { mutableStateOf<UpdateInfo?>(null) }
+    LaunchedEffect(Unit) {
+        val now = System.currentTimeMillis()
+        if (AppSettings.autoUpdateCheck && now - AppSettings.lastUpdateCheck > 6 * 3600_000L) {
+            val info = runCatching { Updater.checkForUpdate(context) }.getOrNull()
+            AppSettings.lastUpdateCheck = now
+            if (info != null && info.build != AppSettings.skippedBuild) {
+                update = info
+            }
         }
     }
 
@@ -170,6 +186,14 @@ fun DeviceListScreen(onOpen: (String) -> Unit, onAdd: () -> Unit, onEdit: (Strin
                 }
             }
         }
+    }
+
+    update?.let { info ->
+        UpdateDialog(
+            info = info,
+            onDismiss = { update = null },
+            onSkip = { AppSettings.skippedBuild = info.build; update = null }
+        )
     }
 
     toDelete?.let { d ->

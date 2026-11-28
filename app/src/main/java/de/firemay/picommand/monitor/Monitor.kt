@@ -32,6 +32,7 @@ import de.firemay.picommand.ssh.SshClient
 import de.firemay.picommand.ssh.friendlyError
 import de.firemay.picommand.ssh.isReachable
 import de.firemay.picommand.widget.StatusWidget
+import de.firemay.picommand.update.Updater
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
@@ -111,6 +112,24 @@ object Monitor {
         }
     }
 
+    fun notifyUpdate(context: Context, title: String) {
+        if (!canNotify(context)) return
+        ensureChannel(context)
+        val intent = Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+        val pi = PendingIntent.getActivity(context, 5, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        val n = NotificationCompat.Builder(context, CHANNEL_ID)
+            .setSmallIcon(R.drawable.ic_launcher_foreground)
+            .setContentTitle("PiCommand-Update verfügbar")
+            .setContentText("$title – zum Installieren tippen")
+            .setContentIntent(pi)
+            .setAutoCancel(true)
+            .build()
+        try {
+            NotificationManagerCompat.from(context).notify(9001, n)
+        } catch (e: SecurityException) {
+        }
+    }
+
     /** Misst den Zustand eines Geräts. */
     suspend fun measure(device: Device): DeviceStatus {
         if (!isReachable(device.host, device.port, 3000)) return DeviceStatus(online = false)
@@ -185,6 +204,19 @@ class MonitorWorker(context: Context, params: WorkerParameters) : CoroutineWorke
             }.awaitAll()
         }
         StatusWidget.updateAll(ctx)
+        checkUpdateInBackground(ctx)
         return Result.success()
+    }
+
+    private suspend fun checkUpdateInBackground(ctx: Context) {
+        if (!AppSettings.autoUpdateCheck) return
+        val now = System.currentTimeMillis()
+        if (now - AppSettings.lastUpdateCheck < 12 * 3600_000L) return
+        val info = runCatching { Updater.checkForUpdate(ctx) }.getOrNull()
+        AppSettings.lastUpdateCheck = now
+        if (info != null && info.build != AppSettings.notifiedBuild && info.build != AppSettings.skippedBuild) {
+            AppSettings.notifiedBuild = info.build
+            Monitor.notifyUpdate(ctx, info.title)
+        }
     }
 }

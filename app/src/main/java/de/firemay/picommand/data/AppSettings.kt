@@ -35,6 +35,22 @@ object AppSettings {
         get() = prefs.getBoolean("notifyBackOnline", true)
         set(v) = prefs.edit().putBoolean("notifyBackOnline", v).apply()
 
+    var autoUpdateCheck: Boolean
+        get() = prefs.getBoolean("autoUpdateCheck", true)
+        set(v) = prefs.edit().putBoolean("autoUpdateCheck", v).apply()
+
+    var lastUpdateCheck: Long
+        get() = prefs.getLong("lastUpdateCheck", 0L)
+        set(v) = prefs.edit().putLong("lastUpdateCheck", v).apply()
+
+    var skippedBuild: Long
+        get() = prefs.getLong("skippedBuild", 0L)
+        set(v) = prefs.edit().putLong("skippedBuild", v).apply()
+
+    var notifiedBuild: Long
+        get() = prefs.getLong("notifiedBuild", 0L)
+        set(v) = prefs.edit().putLong("notifiedBuild", v).apply()
+
     var appLock: Boolean
         get() = prefs.getBoolean("appLock", false)
         set(v) = prefs.edit().putBoolean("appLock", v).apply()

@@ -95,6 +95,7 @@ fun SettingsScreen(onBack: () -> Unit) {
     var disk by remember { mutableIntStateOf(AppSettings.diskLimit) }
     var backOnline by remember { mutableStateOf(AppSettings.notifyBackOnline) }
     var lock by remember { mutableStateOf(AppSettings.appLock) }
+    var autoUpdate by remember { mutableStateOf(AppSettings.autoUpdateCheck) }
 
     // Sicherung
     var exportPwDialog by remember { mutableStateOf(false) }
@@ -205,6 +206,14 @@ fun SettingsScreen(onBack: () -> Unit) {
                         lock = false; AppSettings.appLock = false
                     }
                 }
+            }
+
+            Section("Updates") {
+                SwitchRow(
+                    "Automatisch nach Updates suchen",
+                    "Beim Öffnen der App (max. alle 6 Std.) und bei aktiver Überwachung im Hintergrund",
+                    autoUpdate
+                ) { autoUpdate = it; AppSettings.autoUpdateCheck = it }
             }
 
             Section("Sicherung") {

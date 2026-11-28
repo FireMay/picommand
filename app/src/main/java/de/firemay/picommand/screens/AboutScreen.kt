@@ -25,6 +25,16 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.material.icons.filled.SystemUpdate
+import de.firemay.picommand.data.AppSettings
+import de.firemay.picommand.update.UpdateDialog
+import de.firemay.picommand.update.UpdateInfo
+import de.firemay.picommand.update.Updater
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -45,9 +55,11 @@ const val SOURCE_URL = "https://github.com/FireMay/picommand"
 @Composable
 fun AboutScreen(onBack: () -> Unit) {
     val context = LocalContext.current
-    val version = remember {
-        runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull() ?: "?"
-    }
+    val version = remember { "${Updater.currentVersionName(context)} (Build ${Updater.currentBuild(context)})" }
+    val scope = rememberCoroutineScope()
+    var checking by remember { mutableStateOf(false) }
+    var checkResult by remember { mutableStateOf<String?>(null) }
+    var update by remember { mutableStateOf<UpdateInfo?>(null) }
     fun open(url: String) {
         runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
     }
@@ -92,6 +104,30 @@ fun AboutScreen(onBack: () -> Unit) {
                 }
             }
 
+            OutlinedButton(
+                enabled = !checking,
+                onClick = {
+                    checking = true
+                    checkResult = null
+                    scope.launch {
+                        try {
+                            val info = Updater.checkForUpdate(context)
+                            AppSettings.lastUpdateCheck = System.currentTimeMillis()
+                            if (info != null) { update = info } else { checkResult = "Du hast die neueste Version." }
+                        } catch (e: Exception) {
+                            checkResult = e.message
+                        } finally {
+                            checking = false
+                        }
+                    }
+                },
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Icon(Icons.Filled.SystemUpdate, null)
+                Text(if (checking) "Suche …" else "Nach Updates suchen", Modifier.padding(start = 8.dp))
+            }
+            checkResult?.let { Text(it, color = Muted, textAlign = TextAlign.Center) }
+
             OutlinedButton(onClick = { open(SOURCE_URL) }, modifier = Modifier.fillMaxWidth()) {
                 Icon(Icons.Filled.Code, null)
                 Text("Quellcode auf GitHub", Modifier.padding(start = 8.dp))
@@ -113,4 +149,5 @@ fun AboutScreen(onBack: () -> Unit) {
             )
         }
     }
+    update?.let { info -> UpdateDialog(info = info, onDismiss = { update = null }) }
 }

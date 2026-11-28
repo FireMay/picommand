@@ -54,11 +54,19 @@ jobs:
           name: PiCommand-APK
           path: PiCommand.apk
 
+      - name: Release-Notizen
+        env:
+          MSG: ${{ github.event.head_commit.message }}
+        run: |
+          printf '%s\n' "${MSG:-Neuer Build}" | { grep -v -E '^(Co-Authored-By|Claude-Session):' || true; } > notes.md
+          echo "" >> notes.md
+          echo "Build ${{ github.run_number }} · ${{ github.sha }}" >> notes.md
+
       - name: Release mit APK erstellen
         uses: softprops/action-gh-release@v2
         with:
           tag_name: build-${{ github.run_number }}
           name: PiCommand Build ${{ github.run_number }}
-          body: "Automatischer Build von ${{ github.sha }}. APK herunterladen und installieren."
+          body_path: notes.md
           make_latest: true
           files: PiCommand.apk
