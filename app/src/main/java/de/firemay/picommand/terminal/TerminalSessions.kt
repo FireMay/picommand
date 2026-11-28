@@ -49,6 +49,7 @@ class TerminalSession(val device: Device) {
     val closed: StateFlow<Boolean> = _closed
 
     val history = mutableListOf<String>()
+    val startedAt = System.currentTimeMillis()
 
     fun start() {
         scope.launch {
@@ -170,6 +171,11 @@ class TerminalService : Service() {
             stopSelf()
             return START_NOT_STICKY
         }
+        if (intent?.action == ACTION_STOP_ONE) {
+            intent.getStringExtra(EXTRA_DEVICE_ID)?.let { TerminalSessions.close(it) }
+            if (TerminalSessions.active.value.isEmpty()) stopSelf()
+            return START_NOT_STICKY
+        }
         startForeground(NOTIFICATION_ID, buildNotification(this), ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
         if (TerminalSessions.active.value.isEmpty()) stopSelf()
         return START_NOT_STICKY
@@ -179,6 +185,8 @@ class TerminalService : Service() {
         private const val CHANNEL_ID = "terminal_sessions"
         private const val NOTIFICATION_ID = 4711
         const val ACTION_STOP_ALL = "de.firemay.picommand.TERMINAL_STOP_ALL"
+        const val ACTION_STOP_ONE = "de.firemay.picommand.TERMINAL_STOP_ONE"
+        const val EXTRA_DEVICE_ID = "deviceId"
 
         private fun ensureChannel(context: Context) {
             val nm = context.getSystemService(NotificationManager::class.java)
@@ -205,15 +213,32 @@ class TerminalService : Service() {
                 Intent(context, TerminalService::class.java).setAction(ACTION_STOP_ALL),
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
             )
-            return NotificationCompat.Builder(context, CHANNEL_ID)
-                .setSmallIcon(R.drawable.ic_launcher_foreground)
-                .setContentTitle(if (list.size == 1) "Terminal-Sitzung aktiv" else "${list.size} Terminal-Sitzungen aktiv")
-                .setContentText(names.ifEmpty { "Keine Sitzung" })
+            val oldest = list.minOfOrNull { it.startedAt } ?: System.currentTimeMillis()
+            val b = NotificationCompat.Builder(context, CHANNEL_ID)
+                .setSmallIcon(R.drawable.ic_stat_terminal)
+                .setContentTitle(if (list.size == 1) "Terminal läuft: ${list[0].device.displayName}"
+                                 else "${list.size} Terminals laufen")
+                .setContentText(names.ifEmpty { "Keine Sitzung" } + " · Tippen zum Öffnen")
                 .setOngoing(true)
                 .setOnlyAlertOnce(true)
+                .setShowWhen(true)
+                .setWhen(oldest)
+                .setUsesChronometer(true)
+                .setCategory(NotificationCompat.CATEGORY_SERVICE)
+                .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
                 .setContentIntent(open)
-                .addAction(0, "Alle beenden", stop)
-                .build()
+            if (list.size == 1) {
+                val one = PendingIntent.getService(
+                    context, 12,
+                    Intent(context, TerminalService::class.java).setAction(ACTION_STOP_ONE)
+                        .putExtra(EXTRA_DEVICE_ID, list[0].device.id),
+                    PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+                )
+                b.addAction(R.drawable.ic_stat_terminal, "Terminal schließen", one)
+            } else {
+                b.addAction(R.drawable.ic_stat_terminal, "Alle schließen", stop)
+            }
+            return b.build()
         }
 
         fun updateNotification(context: Context) {

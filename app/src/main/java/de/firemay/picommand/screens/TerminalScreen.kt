@@ -48,6 +48,13 @@ import androidx.compose.ui.unit.sp
 import com.jcraft.jsch.ChannelShell
 import de.firemay.picommand.data.Device
 import de.firemay.picommand.terminal.TerminalSessions
+import de.firemay.picommand.terminal.TerminalService
+import de.firemay.picommand.monitor.Monitor
+import android.Manifest
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.ui.platform.LocalContext
 import de.firemay.picommand.ui.ConfirmDialog
 import de.firemay.picommand.ssh.friendlyError
 import de.firemay.picommand.ui.PiGreen
@@ -72,6 +79,17 @@ fun TerminalScreen(device: Device, onBack: () -> Unit) {
     val vScroll = rememberScrollState()
 
     LaunchedEffect(screen) { vScroll.scrollTo(vScroll.maxValue) }
+
+    // Ohne Benachrichtigungs-Erlaubnis blendet Android den Hinweis "Terminal läuft" aus
+    val context = LocalContext.current
+    val notifPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
+        TerminalService.updateNotification(context)
+    }
+    LaunchedEffect(Unit) {
+        if (Build.VERSION.SDK_INT >= 33 && !Monitor.canNotify(context)) {
+            notifPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+    }
 
     fun send(text: String) = session.send(text)
 
