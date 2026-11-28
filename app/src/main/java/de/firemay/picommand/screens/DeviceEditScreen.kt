@@ -33,6 +33,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
@@ -122,11 +123,21 @@ fun DeviceEditScreen(
             OutlinedTextField(name, { name = it }, label = { Text("Name (z. B. Pi Garage)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(host, { host = it }, label = { Text("IP / Hostname") }, singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri), modifier = Modifier.weight(1f))
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, autoCorrect = false,
+                        capitalization = KeyboardCapitalization.None), modifier = Modifier.weight(1f))
                 OutlinedTextField(port, { port = it.filter(Char::isDigit) }, label = { Text("Port") }, singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.weight(0.4f))
             }
-            OutlinedTextField(user, { user = it }, label = { Text("Benutzer") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(
+                user, { user = it.trim() }, label = { Text("Benutzer") }, singleLine = true,
+                // keine Autokorrektur / Großschreibung – sonst wird aus "pi" schnell "Pi"
+                keyboardOptions = KeyboardOptions(
+                    keyboardType = KeyboardType.Email,
+                    autoCorrect = false,
+                    capitalization = KeyboardCapitalization.None
+                ),
+                modifier = Modifier.fillMaxWidth()
+            )
             OutlinedTextField(
                 password, { password = it },
                 label = { Text(if (useKey) "Passwort (optional, für sudo)" else "Passwort") },

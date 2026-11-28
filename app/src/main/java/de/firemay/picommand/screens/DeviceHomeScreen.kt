@@ -115,7 +115,7 @@ fun DeviceHomeScreen(device: Device, onBack: () -> Unit, onOpen: (String) -> Uni
         actions = { IconButton(onClick = onEdit) { Icon(Icons.Filled.Settings, "Einstellungen") } }
     ) { pad ->
         LazyVerticalGrid(
-            columns = GridCells.Fixed(3),
+            columns = GridCells.Adaptive(minSize = 112.dp), // Handy: 3 Spalten, Tablet: entsprechend mehr
             modifier = Modifier.fillMaxSize().padding(pad),
             contentPadding = PaddingValues(16.dp),
             horizontalArrangement = Arrangement.spacedBy(10.dp),

@@ -220,7 +220,7 @@ fun friendlyError(e: Throwable): String {
     }
     return when {
         msg.contains("Auth fail", true) || msg.contains("Auth cancel", true) ->
-            "Anmeldung fehlgeschlagen – Benutzer, Passwort oder Schlüssel prüfen."
+            "Anmeldung fehlgeschlagen – Benutzer, Passwort oder Schlüssel prüfen (Groß-/Kleinschreibung beachten, z. B. „pi“ statt „Pi“)."
         cause is UnknownHostException || e is UnknownHostException ->
             "Host nicht gefunden – IP-Adresse oder Hostname prüfen."
         cause is SocketTimeoutException || msg.contains("timeout", true) ->
