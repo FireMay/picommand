@@ -1,6 +1,7 @@
 package de.firemay.picommand.screens
 
 import android.widget.Toast
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -17,6 +18,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowDownward
@@ -50,6 +52,9 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.painterResource
+import de.firemay.picommand.R
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -92,33 +97,41 @@ fun DeviceListScreen(onOpen: (String) -> Unit, onAdd: () -> Unit, onEdit: (Strin
             IconButton(onClick = { refreshTick++ }) { Icon(Icons.Filled.Refresh, "Status aktualisieren") }
         },
         floatingActionButton = {
-            ExtendedFloatingActionButton(
-                onClick = onAdd,
-                icon = { Icon(Icons.Filled.Add, null) },
-                text = { Text("Raspberry Pi hinzufügen") }
-            )
+            Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                ExtendedFloatingActionButton(
+                    onClick = onScan,
+                    icon = { Icon(Icons.Filled.Search, null) },
+                    text = { Text("Netzwerk scannen") },
+                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+                )
+                ExtendedFloatingActionButton(
+                    onClick = onAdd,
+                    icon = { Icon(Icons.Filled.Add, null) },
+                    text = { Text("Raspberry Pi hinzufügen") }
+                )
+            }
         }
     ) { pad ->
         if (devices.isEmpty()) {
             Box(Modifier.fillMaxSize().padding(pad).padding(32.dp), contentAlignment = Alignment.Center) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Icon(Icons.Filled.DeveloperBoard, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(72.dp))
+                    Image(
+                        painterResource(R.drawable.logo), contentDescription = "PiCommand",
+                        modifier = Modifier.size(140.dp).clip(RoundedCornerShape(28.dp))
+                    )
                     Spacer(Modifier.size(16.dp))
                     Text("Noch kein Gerät", style = MaterialTheme.typography.titleLarge)
                     Text(
                         "Füge deinen Raspberry Pi mit IP-Adresse, Benutzer und Passwort oder SSH-Schlüssel hinzu.",
                         color = Muted, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 8.dp)
                     )
-                    Button(onClick = onScan, modifier = Modifier.padding(top = 20.dp)) {
-                        Icon(Icons.Filled.Search, null)
-                        Text("Netzwerk nach Pis durchsuchen", Modifier.padding(start = 8.dp))
-                    }
                 }
             }
         } else {
             LazyColumn(
                 modifier = Modifier.fillMaxSize().padding(pad),
-                contentPadding = PaddingValues(16.dp, 8.dp, 16.dp, 96.dp),
+                contentPadding = PaddingValues(16.dp, 8.dp, 16.dp, 170.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 items(devices, key = { it.id }) { d ->
