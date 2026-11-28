@@ -1,44 +1,63 @@
+<p align="center"><img src="logo.svg" width="128" alt="PiCommand"></p>
+
 # PiCommand
 
-Eigene Android-App zum Fernsteuern von Raspberry Pis per SSH – ohne Werbung, ohne Abo.
-Funktionsumfang orientiert sich an RaspController.
+**Control your Raspberry Pi over SSH – no ads, no subscription, no tracking.**
+**Raspberry Pis per SSH steuern – ohne Werbung, ohne Abo, ohne Tracking.**
 
-## Funktionen
+[Deutsch weiter unten](#deutsch)
 
-- **Netzwerk-Scan** – findet Geräte mit SSH im WLAN und erkennt Raspberry Pis am Hostnamen/SSH-Kennung
-- **Mehrere Geräte** – Passwort oder SSH-Schlüssel (RSA/ED25519), Online-Status, Zugangsdaten verschlüsselt gespeichert
-- **Monitor** – CPU, Temperatur (mit Verlauf), RAM, Swap, SD-Karte, Netzwerk, Laufzeit, Last
-- **Terminal** – SSH-Shell mit Sondertasten (Tab, Strg+C, Pfeile …)
-- **Dateimanager** – durchsuchen, hoch-/herunterladen, umbenennen, löschen, Ordner anlegen, Texteditor, Eigenschaften
-- **Befehle** – Ein-Klick-Befehle/Skripte, optional mit sudo, Rückfrage und als Widget im Monitor
-- **Prozesse** – Liste nach CPU/RAM, Filter, Beenden/Erzwingen
-- **GPIO** – Ein/Aus oder Impuls, Pins benennen (pinctrl oder raspi-gpio)
-- **Kamera** – Foto und Live-Modus (Kameramodul oder USB-Webcam), in Galerie speichern
-- **Sensoren** – DS18B20, DHT11, DHT22, BMP180, BMP280, BME280, Sense HAT
-- **Info** – Modell, OS, Kernel, IP, Seriennummer, Firmware, Unterspannung/Drosselung
-- **Pinout** – farbiger 40-Pin-Plan
-- **Neustart, Herunterfahren, Wake-on-LAN**
+## Features
 
-## APK bauen (GitHub Actions)
+- **Network scan** – finds SSH devices on your Wi-Fi and flags likely Raspberry Pis
+- **Multiple devices** – password or SSH key (RSA/ED25519), online status, credentials stored encrypted
+- **Monitor** – CPU, temperature (with history), RAM, swap, storage, network, uptime, load
+- **Terminal** – SSH shell with special keys (Tab, Ctrl+C, arrows …)
+- **File manager** – browse, upload/download, rename, delete, create folders, text editor
+- **Commands** – one-tap commands/scripts, optional sudo, confirmation and dashboard widgets
+- **Processes** – sort by CPU/RAM, filter, terminate/kill
+- **GPIO** – on/off or pulse, custom pin names (`pinctrl` or `raspi-gpio`)
+- **Camera** – photo and live mode (camera module or USB webcam), save to gallery
+- **Sensors** – DS18B20, DHT11, DHT22, BMP180, BMP280, BME280, Sense HAT
+- **Info** – model, OS, kernel, IP, serial, firmware, under-voltage/throttling
+- **Pinout** – colour-coded 40-pin header
+- **Reboot, shutdown, Wake-on-LAN**
 
-1. Neues privates Repo anlegen (z. B. `picommand`) und den kompletten Inhalt dieses Ordners hochladen
-   (wichtig: auch den versteckten Ordner `.github`).
-2. Unter **Actions** startet „APK bauen“ automatisch (oder manuell per „Run workflow“).
-3. Nach ca. 5 Minuten im Lauf unten unter **Artifacts** → `PiCommand-APK` herunterladen, entpacken, installieren.
-4. Für ein Release mit APK-Download: Tag `v1.0.0` setzen.
+## Download
 
-Der Debug-Schlüssel liegt fest im Repo (`app/debug.keystore`), daher lassen sich neue Builds
-einfach über die alte Version installieren.
+Get the latest APK from [Releases](../../releases).
 
-## Voraussetzungen auf dem Pi
+## Requirements on the Pi
 
-- SSH aktiviert (`sudo raspi-config` → Interface Options → SSH)
-- Neustart/Herunterfahren/sudo-Befehle: Passwort im Gerät hinterlegen oder passwortloses sudo
-- GPIO: `pinctrl` (aktuelles Raspberry Pi OS) oder `raspi-gpio`
-- Kamera: `rpicam-still`/`libcamera-still` (Kameramodul) oder `fswebcam` (USB)
-- Sensoren: siehe Hinweis im Sensor-Dialog. Bei Python-venv den Pfad unter „Python für Sensoren“ eintragen.
+- SSH enabled (`sudo raspi-config` → Interface Options → SSH)
+- Reboot/shutdown/sudo commands: store the password or use passwordless sudo
+- GPIO: `pinctrl` (current Raspberry Pi OS) or `raspi-gpio`
+- Camera: `rpicam-still`/`libcamera-still` or `fswebcam` (USB)
+- Sensors: see hint in the sensor dialog; set a venv Python path if needed
 
-## Hinweise
+## Building
 
-- Der Host-Schlüssel des Pi wird nicht geprüft (wie bei vielen Heimnetz-Apps). Nur im eigenen Netz/VPN nutzen.
-- Das Terminal ist ein einfacher Emulator: Shell-Befehle laufen gut, Vollbild-Programme wie `nano` oder `htop` nur eingeschränkt.
+Every push to `main` builds a signed release APK via GitHub Actions.
+Forks without the signing secrets get an APK signed with a debug key.
+
+## License
+
+[GNU GPL v3](LICENSE)
+
+Raspberry Pi is a trademark of Raspberry Pi Ltd. PiCommand is an independent project and is not affiliated with or endorsed by Raspberry Pi Ltd.
+
+---
+
+## Deutsch
+
+PiCommand ist eine kostenlose Android-App zum Fernsteuern von Raspberry Pis per SSH – inspiriert von RaspController, aber ohne Werbung und ohne Abo.
+
+**Funktionen:** Netzwerk-Scan, mehrere Geräte, Monitor, Terminal, Dateimanager, Ein-Klick-Befehle, Prozesse, GPIO, Kamera, Sensoren, Geräte-Info, Pinout, Neustart/Herunterfahren und Wake-on-LAN.
+
+**Download:** aktuelle APK unter [Releases](../../releases).
+
+**Voraussetzungen auf dem Pi:** SSH aktiviert; für Neustart und sudo-Befehle Passwort im Gerät hinterlegen. Details siehe oben.
+
+**Hinweise:** Der Host-Schlüssel des Pi wird nicht geprüft – nur im eigenen Netz oder per VPN nutzen. Das Terminal ist ein einfacher Emulator; Vollbild-Programme wie `nano` oder `htop` laufen nur eingeschränkt.
+
+Raspberry Pi ist eine Marke von Raspberry Pi Ltd. PiCommand ist ein unabhängiges Projekt ohne Verbindung zu Raspberry Pi Ltd.
