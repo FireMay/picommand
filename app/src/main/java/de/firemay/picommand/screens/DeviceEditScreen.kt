@@ -160,7 +160,9 @@ fun DeviceEditScreen(
                     }
                 },
                 supportingText = {
-                    if (password.isNotEmpty()) Text("${password.length} Zeichen", color = Muted)
+                    if (password.isNotEmpty()) {
+                        Text("${password.length} Zeichen · Prüfsumme ${CharCheck.checksum(password)}", color = Muted)
+                    }
                 },
                 modifier = Modifier.fillMaxWidth()
             )

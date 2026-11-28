@@ -46,6 +46,16 @@ object CharCheck {
         return Normalizer.normalize(sb.toString(), Normalizer.Form.NFC)
     }
 
+    /**
+     * Kurze Prüfsumme (4 Zeichen) über das Passwort, so wie es gesendet wird.
+     * Verrät das Passwort nicht, zeigt aber zuverlässig, ob es auf zwei Geräten identisch ist.
+     */
+    fun checksum(s: String): String {
+        val bytes = Normalizer.normalize(s, Normalizer.Form.NFC).toByteArray(Charsets.UTF_8)
+        val d = java.security.MessageDigest.getInstance("SHA-256").digest(bytes)
+        return "%02X%02X".format(d[0].toInt() and 0xff, d[1].toInt() and 0xff)
+    }
+
     fun describe(c: Char): String {
         val code = "U+" + Integer.toHexString(c.code).uppercase().padStart(4, '0')
         return when {
