@@ -11,8 +11,8 @@ android {
         applicationId = "de.firemay.picommand"
         minSdk = 29
         targetSdk = 34
-        versionCode = 4
-        versionName = "1.3.0"
+        versionCode = 5
+        versionName = "1.3.1"
     }
 
     // Fester Debug-Schlüssel im Repo: so lassen sich neue Builds
@@ -31,7 +31,11 @@ android {
             isMinifyEnabled = false
         }
         release {
-            isMinifyEnabled = false
+            // Code verkleinern (R8) und ungenutzte Ressourcen entfernen
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            // gleicher Schlüssel wie bisher -> Update über die alte Version möglich
             signingConfig = signingConfigs.getByName("debug")
         }
     }
