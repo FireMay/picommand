@@ -14,6 +14,7 @@ import androidx.core.content.ContextCompat
 import com.jcraft.jsch.ChannelShell
 import de.firemay.picommand.MainActivity
 import de.firemay.picommand.R
+import de.firemay.picommand.ssh.Tunnels
 import de.firemay.picommand.data.Device
 import de.firemay.picommand.ssh.HostKeyChangedException
 import de.firemay.picommand.ssh.SshClient
@@ -207,7 +208,7 @@ object TerminalSessions {
         val list = sessions.values.filter { !it.closed.value }
         active.value = list
         if (!::appContext.isInitialized) return
-        if (list.isEmpty()) {
+        if (list.isEmpty() && Tunnels.active.value.isEmpty()) {
             appContext.stopService(Intent(appContext, TerminalService::class.java))
         } else if (startService) {
             runCatching {
@@ -230,16 +231,17 @@ class TerminalService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == ACTION_STOP_ALL) {
             TerminalSessions.closeAll()
+            Tunnels.closeAll()
             stopSelf()
             return START_NOT_STICKY
         }
         if (intent?.action == ACTION_STOP_ONE) {
             intent.getStringExtra(EXTRA_DEVICE_ID)?.let { TerminalSessions.close(it) }
-            if (TerminalSessions.active.value.isEmpty()) stopSelf()
+            if (TerminalSessions.active.value.isEmpty() && Tunnels.active.value.isEmpty()) stopSelf()
             return START_NOT_STICKY
         }
         startForeground(NOTIFICATION_ID, buildNotification(this), ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
-        if (TerminalSessions.active.value.isEmpty()) stopSelf()
+        if (TerminalSessions.active.value.isEmpty() && Tunnels.active.value.isEmpty()) stopSelf()
         return START_NOT_STICKY
     }
 
@@ -275,12 +277,23 @@ class TerminalService : Service() {
                 Intent(context, TerminalService::class.java).setAction(ACTION_STOP_ALL),
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
             )
-            val oldest = list.minOfOrNull { it.startedAt } ?: System.currentTimeMillis()
+            val tunnels = Tunnels.active.value
+            val oldest = (list.map { it.startedAt } + tunnels.map { it.startedAt }).minOrNull() ?: System.currentTimeMillis()
+            val title = when {
+                list.isEmpty() && tunnels.size == 1 -> "Web-Tunnel offen: ${tunnels[0].link.name.ifBlank { tunnels[0].device.displayName }}"
+                list.isEmpty() -> "${tunnels.size} Web-Tunnel offen"
+                list.size == 1 -> "Terminal läuft: ${list[0].device.displayName}"
+                else -> "${list.size} Terminals laufen"
+            }
+            val text = buildList {
+                if (names.isNotEmpty()) add(names)
+                if (list.isNotEmpty() && tunnels.isNotEmpty()) add("${tunnels.size} Web-Tunnel")
+                if (list.isEmpty()) tunnels.forEach { add("127.0.0.1:${it.localPort} → ${it.device.displayName}") }
+            }.joinToString(" · ")
             val b = NotificationCompat.Builder(context, CHANNEL_ID)
                 .setSmallIcon(R.drawable.ic_stat_terminal)
-                .setContentTitle(if (list.size == 1) "Terminal läuft: ${list[0].device.displayName}"
-                                 else "${list.size} Terminals laufen")
-                .setContentText(names.ifEmpty { "Keine Sitzung" } + " · Tippen zum Öffnen")
+                .setContentTitle(title)
+                .setContentText(text.ifEmpty { "Keine Sitzung" } + " · Tippen zum Öffnen")
                 .setOngoing(true)
                 .setOnlyAlertOnce(true)
                 .setShowWhen(true)
@@ -289,7 +302,7 @@ class TerminalService : Service() {
                 .setCategory(NotificationCompat.CATEGORY_SERVICE)
                 .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
                 .setContentIntent(open)
-            if (list.size == 1) {
+            if (list.size == 1 && tunnels.isEmpty()) {
                 val one = PendingIntent.getService(
                     context, 12,
                     Intent(context, TerminalService::class.java).setAction(ACTION_STOP_ONE)
@@ -298,7 +311,7 @@ class TerminalService : Service() {
                 )
                 b.addAction(R.drawable.ic_stat_terminal, "Terminal schließen", one)
             } else {
-                b.addAction(R.drawable.ic_stat_terminal, "Alle schließen", stop)
+                b.addAction(R.drawable.ic_stat_terminal, if (list.isEmpty() && tunnels.size == 1) "Tunnel schließen" else "Alle schließen", stop)
             }
             return b.build()
         }

@@ -63,6 +63,10 @@ import de.firemay.picommand.screens.ServicesScreen
 import de.firemay.picommand.screens.DockerScreen
 import de.firemay.picommand.screens.LogsScreen
 import de.firemay.picommand.screens.NetworkToolsScreen
+import de.firemay.picommand.screens.WebScreen
+import de.firemay.picommand.screens.CronScreen
+import de.firemay.picommand.screens.BootConfigScreen
+import de.firemay.picommand.screens.HomeAssistantScreen
 import de.firemay.picommand.screens.OverviewScreen
 import de.firemay.picommand.screens.ScanScreen
 import de.firemay.picommand.screens.SensorsScreen
@@ -218,6 +222,10 @@ fun AppNav() {
                     "docker" -> DockerScreen(d, back)
                     "logs" -> LogsScreen(d, back)
                     "network" -> NetworkToolsScreen(d, back)
+                    "web" -> WebScreen(d, back)
+                    "cron" -> CronScreen(d, back)
+                    "bootconfig" -> BootConfigScreen(d, back)
+                    "homeassistant" -> HomeAssistantScreen(d, back)
                     "gpio" -> GpioScreen(d, back)
                     "camera" -> CameraScreen(d, back)
                     "sensors" -> SensorsScreen(d, back)

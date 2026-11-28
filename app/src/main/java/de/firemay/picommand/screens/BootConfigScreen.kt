@@ -1,0 +1,298 @@
+package de.firemay.picommand.screens
+
+import android.widget.Toast
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Restore
+import androidx.compose.material.icons.filled.Save
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Tab
+import androidx.compose.material3.TabRow
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import de.firemay.picommand.data.Device
+import de.firemay.picommand.ssh.SshManager
+import de.firemay.picommand.ssh.friendlyError
+import de.firemay.picommand.ssh.shQuote
+import de.firemay.picommand.ssh.writeFileCmd
+import de.firemay.picommand.ui.Amber
+import de.firemay.picommand.ui.Danger
+import de.firemay.picommand.ui.Muted
+import de.firemay.picommand.ui.PiScaffold
+import kotlinx.coroutines.launch
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+/** Ein Schalter für eine Zeile in config.txt */
+private data class BootToggle(val line: String, val title: String, val hint: String, val warn: Boolean = false)
+
+private val TOGGLES = listOf(
+    BootToggle("dtparam=i2c_arm=on", "I²C", "Für viele Sensoren und Displays (z. B. BME280, OLED)"),
+    BootToggle("dtparam=spi=on", "SPI", "Für SPI-Displays, ADCs und manche Funkmodule"),
+    BootToggle("enable_uart=1", "Serielle Schnittstelle (UART)", "GPIO 14/15, z. B. für GPS- oder Zigbee-Module"),
+    BootToggle("dtoverlay=w1-gpio", "1-Wire", "Für DS18B20-Temperatursensoren an GPIO 4"),
+    BootToggle("dtparam=audio=on", "Audio", "Analoger Ton / HDMI-Ton"),
+    BootToggle("camera_auto_detect=1", "Kamera automatisch erkennen", "Für Raspberry-Pi-Kameramodule"),
+    BootToggle("display_auto_detect=1", "Display automatisch erkennen", "Für offizielle DSI-Displays"),
+    BootToggle("dtoverlay=disable-bt", "Bluetooth abschalten", "Spart Strom; gibt den vollwertigen UART frei"),
+    BootToggle("dtoverlay=disable-wifi", "WLAN abschalten", "Nur wenn der Pi per Kabel angebunden ist!", warn = true),
+    BootToggle("hdmi_force_hotplug=1", "HDMI immer aktiv", "Bild auch, wenn der Monitor erst später eingeschaltet wird"),
+    BootToggle("disable_splash=1", "Regenbogen-Startbild aus", "Kein bunter Bildschirm beim Booten"),
+    BootToggle("dtparam=act_led_trigger=none", "Grüne Aktivitäts-LED aus", "Praktisch im Schlafzimmer"),
+    BootToggle("dtparam=pwr_led_trigger=none", "Rote Power-LED aus", "Nicht bei allen Modellen wirksam"),
+    BootToggle("arm_boost=1", "Turbo (arm_boost)", "Pi 4: höherer Takt, wenn die Kühlung reicht"),
+)
+
+private fun norm(l: String) = l.trim().replace(" ", "")
+
+/** Prüft, ob eine Zeile aktiv (nicht auskommentiert) in der Datei steht. */
+private fun isOn(text: String, line: String) = text.lines().any { norm(it) == norm(line) }
+
+/** Schaltet eine Zeile ein oder aus – ändert so wenig wie möglich an der Datei. */
+private fun setToggle(text: String, line: String, on: Boolean): String {
+    val lines = text.lines().toMutableList()
+    if (on) {
+        if (isOn(text, line)) return text
+        // Auskommentierte Variante wieder aktivieren
+        val i = lines.indexOfFirst { norm(it).trimStart('#') == norm(line) }
+        if (i >= 0) {
+            lines[i] = line
+            return lines.joinToString("\n")
+        }
+        // Sonst ans Ende, im [all]-Abschnitt (ein Modell-Filter am Ende könnte sie sonst einschränken)
+        while (lines.isNotEmpty() && lines.last().isBlank()) lines.removeAt(lines.size - 1)
+        val lastSection = lines.lastOrNull { it.trim().startsWith("[") }?.trim()
+        if (lastSection != null && lastSection != "[all]") lines.add("[all]")
+        lines.add(line)
+        return lines.joinToString("\n") + "\n"
+    } else {
+        return lines.joinToString("\n") { if (norm(it) == norm(line)) "#$it" else it }
+    }
+}
+
+private fun getValue(text: String, key: String): String? =
+    text.lines().lastOrNull { val t = it.trim(); !t.startsWith("#") && t.substringBefore('=').trim() == key }
+        ?.substringAfter('=')?.trim()
+
+private fun setValue(text: String, key: String, value: String?): String {
+    val lines = text.lines().toMutableList()
+    val idx = lines.indexOfLast { val t = it.trim(); !t.startsWith("#") && t.substringBefore('=').trim() == key }
+    if (value == null) {
+        if (idx >= 0) lines[idx] = "#" + lines[idx]
+        return lines.joinToString("\n")
+    }
+    if (idx >= 0) {
+        lines[idx] = "$key=$value"
+        return lines.joinToString("\n")
+    }
+    return setToggle(text, "$key=$value", true)
+}
+
+@Composable
+fun BootConfigScreen(device: Device, onBack: () -> Unit) {
+    val client = SshManager.get(device)
+    val scope = rememberCoroutineScope()
+    val context = LocalContext.current
+    var path by remember { mutableStateOf<String?>(null) }
+    var original by remember { mutableStateOf("") }
+    var text by remember { mutableStateOf("") }
+    var tab by remember { mutableStateOf(0) }
+    var busy by remember { mutableStateOf<String?>("Lade config.txt …") }
+    var error by remember { mutableStateOf<String?>(null) }
+    var askReboot by remember { mutableStateOf(false) }
+    var backups by remember { mutableStateOf<List<String>>(emptyList()) }
+    var restore by remember { mutableStateOf(false) }
+
+    suspend fun load() {
+        val r = client.exec(
+            "for f in /boot/firmware/config.txt /boot/config.txt; do [ -f \$f ] && ! grep -q 'moved to /boot/firmware' \$f && " +
+                    "{ echo \"@@PATH@@\$f\"; cat \$f; break; }; done", 15_000
+        )
+        val first = r.out.lineSequence().firstOrNull { it.startsWith("@@PATH@@") }
+            ?: throw IllegalStateException("config.txt nicht gefunden – ist das ein Raspberry Pi mit Raspberry Pi OS?")
+        path = first.removePrefix("@@PATH@@")
+        val content = r.out.substringAfter(first + "\n", "")
+        original = content
+        text = content
+        backups = client.exec("ls -1t ${shQuote(path!!)}.picommand-* 2>/dev/null | head -10", 10_000).out
+            .lines().filter { it.isNotBlank() }
+    }
+
+    LaunchedEffect(device.id) {
+        try { load() } catch (e: Exception) { error = friendlyError(e) } finally { busy = null }
+    }
+
+    fun save() {
+        val p = path ?: return
+        busy = "Speichere …"
+        error = null
+        scope.launch {
+            try {
+                val stamp = SimpleDateFormat("yyyyMMdd-HHmmss", Locale.ROOT).format(Date())
+                val content = if (text.endsWith("\n")) text else text + "\n"
+                val r = client.exec(client.sudo(
+                    "cp -p ${shQuote(p)} ${shQuote("$p.picommand-$stamp")} && " + writeFileCmd(p, content) + " && sync && echo '@@OK@@'"
+                ), 30_000)
+                if (!r.out.contains("@@OK@@")) throw IllegalStateException(r.text.ifBlank { "Speichern fehlgeschlagen" })
+                // Nur die letzten 10 Sicherungen behalten
+                client.exec(client.sudo("ls -1t ${shQuote(p)}.picommand-* 2>/dev/null | tail -n +11 | xargs -r rm -f"), 15_000)
+                load()
+                askReboot = true
+            } catch (e: Exception) {
+                error = friendlyError(e)
+            } finally {
+                busy = null
+            }
+        }
+    }
+
+    val changed = text != original
+    PiScaffold(
+        title = "config.txt", subtitle = path ?: device.displayName, onBack = onBack,
+        actions = {
+            if (backups.isNotEmpty()) IconButton(onClick = { restore = true }) { Icon(Icons.Filled.Restore, "Sicherung wiederherstellen") }
+            IconButton(onClick = { save() }, enabled = changed && busy == null) { Icon(Icons.Filled.Save, "Speichern") }
+        }
+    ) { pad ->
+        Column(Modifier.fillMaxSize().padding(pad)) {
+            TabRow(selectedTabIndex = tab) {
+                Tab(tab == 0, { tab = 0 }, text = { Text("Schalter") })
+                Tab(tab == 1, { tab = 1 }, text = { Text("Datei bearbeiten") })
+            }
+            busy?.let { LinearProgressIndicator(Modifier.fillMaxWidth()); Text(it, color = Muted, modifier = Modifier.padding(16.dp, 4.dp)) }
+            error?.let { Text(it, color = Danger, modifier = Modifier.padding(16.dp)) }
+            if (changed) {
+                Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text("Ungespeicherte Änderungen", color = Amber, modifier = Modifier.weight(1f))
+                    TextButton(onClick = { text = original }) { Text("Verwerfen") }
+                    TextButton(onClick = { save() }, enabled = busy == null) { Text("Speichern") }
+                }
+            }
+            if (path == null) return@Column
+            if (tab == 0) {
+                Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
+                    Text("Änderungen werden erst nach dem Speichern und einem Neustart wirksam. " +
+                            "Vor jedem Speichern legt PiCommand automatisch eine Sicherung an.",
+                        color = Muted, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(vertical = 8.dp))
+                    TOGGLES.forEach { t ->
+                        val on = isOn(text, t.line)
+                        Row(Modifier.fillMaxWidth().clickable { text = setToggle(text, t.line, !on) }.padding(vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text(t.title)
+                                Text(t.hint, color = if (t.warn) Amber else Muted, style = MaterialTheme.typography.bodySmall)
+                                Text(t.line, color = Muted, style = MaterialTheme.typography.labelSmall, fontFamily = FontFamily.Monospace)
+                            }
+                            Switch(on, { text = setToggle(text, t.line, it) })
+                        }
+                        HorizontalDivider()
+                    }
+                    Text("Grafikspeicher (gpu_mem)", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 14.dp))
+                    Text("Weniger = mehr RAM für Programme. Ohne Bildschirm reichen 16–64 MB. Bei Pi 5 ohne Wirkung.",
+                        color = Muted, style = MaterialTheme.typography.bodySmall)
+                    val gpu = getValue(text, "gpu_mem")
+                    Row(Modifier.horizontalScroll(rememberScrollState()).padding(vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        FilterChip(gpu == null, { text = setValue(text, "gpu_mem", null) }, { Text("Standard") })
+                        listOf("16", "32", "64", "128", "256").forEach { v ->
+                            FilterChip(gpu == v, { text = setValue(text, "gpu_mem", v) }, { Text("$v MB") })
+                        }
+                    }
+                    Text("", Modifier.padding(bottom = 32.dp))
+                }
+            } else {
+                OutlinedTextField(
+                    text, { text = it },
+                    modifier = Modifier.fillMaxSize().padding(12.dp),
+                    textStyle = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 13.sp),
+                    keyboardOptions = KeyboardOptions(autoCorrect = false, capitalization = KeyboardCapitalization.None)
+                )
+            }
+        }
+    }
+
+    if (askReboot) {
+        AlertDialog(
+            onDismissRequest = { askReboot = false },
+            title = { Text("Gespeichert") },
+            text = { Text("Die Änderungen werden nach einem Neustart wirksam. Jetzt neu starten?") },
+            confirmButton = {
+                TextButton(onClick = {
+                    askReboot = false
+                    scope.launch {
+                        runCatching { client.exec(client.sudo("nohup sh -c 'sleep 1; reboot' >/dev/null 2>&1 &"), 10_000) }
+                        SshManager.disconnect(device.id)
+                        Toast.makeText(context, "Pi startet neu …", Toast.LENGTH_LONG).show()
+                        onBack()
+                    }
+                }) { Text("Neu starten") }
+            },
+            dismissButton = { TextButton(onClick = { askReboot = false }) { Text("Später") } }
+        )
+    }
+
+    if (restore) {
+        AlertDialog(
+            onDismissRequest = { restore = false },
+            title = { Text("Sicherung wiederherstellen") },
+            text = {
+                Column {
+                    Text("Wähle eine Sicherung. Sie wird in den Editor geladen; erst mit „Speichern“ wird sie übernommen.",
+                        color = Muted, style = MaterialTheme.typography.bodySmall)
+                    backups.forEach { b ->
+                        val label = b.substringAfterLast(".picommand-").let {
+                            runCatching {
+                                SimpleDateFormat("dd.MM.yyyy HH:mm:ss", Locale.GERMANY)
+                                    .format(SimpleDateFormat("yyyyMMdd-HHmmss", Locale.ROOT).parse(it)!!)
+                            }.getOrDefault(it)
+                        }
+                        Text(label, modifier = Modifier.fillMaxWidth().clickable {
+                            restore = false
+                            scope.launch {
+                                try {
+                                    text = client.exec("cat ${shQuote(b)}", 15_000).out
+                                    tab = 1
+                                } catch (e: Exception) { error = friendlyError(e) }
+                            }
+                        }.padding(vertical = 10.dp))
+                    }
+                }
+            },
+            confirmButton = {},
+            dismissButton = { TextButton(onClick = { restore = false }) { Text("Abbrechen") } }
+        )
+    }
+}

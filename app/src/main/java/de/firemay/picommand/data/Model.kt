@@ -21,7 +21,8 @@ data class Device(
     val useTmux: Boolean = false,
     val commands: List<CustomCommand> = emptyList(),
     val sensors: List<SensorConfig> = emptyList(),
-    val gpioLabels: Map<Int, String> = emptyMap()
+    val gpioLabels: Map<Int, String> = emptyMap(),
+    val webLinks: List<WebLink> = emptyList()
 ) {
     val displayName: String get() = name.ifBlank { host }
 
@@ -33,6 +34,7 @@ data class Device(
         put("commands", JSONArray().apply { commands.forEach { put(it.toJson()) } })
         put("sensors", JSONArray().apply { sensors.forEach { put(it.toJson()) } })
         put("gpioLabels", JSONObject().apply { gpioLabels.forEach { (k, v) -> put(k.toString(), v) } })
+        put("webLinks", JSONArray().apply { webLinks.forEach { put(it.toJson()) } })
     }
 
     companion object {
@@ -59,9 +61,37 @@ data class Device(
                 useTmux = o.optBoolean("useTmux", false),
                 commands = (0 until cmds.length()).map { CustomCommand.fromJson(cmds.getJSONObject(it)) },
                 sensors = (0 until sens.length()).map { SensorConfig.fromJson(sens.getJSONObject(it)) },
-                gpioLabels = labelMap
+                gpioLabels = labelMap,
+                webLinks = (o.optJSONArray("webLinks") ?: JSONArray()).let { a ->
+                    (0 until a.length()).map { WebLink.fromJson(a.getJSONObject(it)) }
+                }
             )
         }
+    }
+}
+
+/** Web-Oberfläche auf dem Pi (oder in dessen Netz), erreichbar über einen SSH-Tunnel */
+data class WebLink(
+    val id: String = UUID.randomUUID().toString(),
+    val name: String = "",
+    val port: Int = 80,
+    val target: String = "localhost",
+    val path: String = "/",
+    val https: Boolean = false
+) {
+    fun toJson(): JSONObject = JSONObject().apply {
+        put("id", id); put("name", name); put("port", port); put("target", target); put("path", path); put("https", https)
+    }
+
+    companion object {
+        fun fromJson(o: JSONObject) = WebLink(
+            id = o.optString("id", UUID.randomUUID().toString()),
+            name = o.optString("name"),
+            port = o.optInt("port", 80),
+            target = o.optString("target", "localhost").ifBlank { "localhost" },
+            path = o.optString("path", "/").ifBlank { "/" },
+            https = o.optBoolean("https")
+        )
     }
 }
 
