@@ -62,6 +62,8 @@ import de.firemay.picommand.screens.ProcessesScreen
 import de.firemay.picommand.screens.ServicesScreen
 import de.firemay.picommand.screens.DockerScreen
 import de.firemay.picommand.screens.LogsScreen
+import de.firemay.picommand.screens.NetworkToolsScreen
+import de.firemay.picommand.screens.OverviewScreen
 import de.firemay.picommand.screens.ScanScreen
 import de.firemay.picommand.screens.SensorsScreen
 import de.firemay.picommand.screens.TerminalScreen
@@ -158,8 +160,12 @@ fun AppNav() {
                 onEdit = { nav.navigate("edit/$it") },
                 onScan = { nav.navigate("scan") },
                 onAbout = { nav.navigate("about") },
-                onSettings = { nav.navigate("settings") }
+                onSettings = { nav.navigate("settings") },
+                onOverview = { nav.navigate("overview") }
             )
+        }
+        composable("overview") {
+            OverviewScreen(onBack = { nav.popBackStack() }, onOpen = { nav.navigate("device/$it") })
         }
         composable("settings") { SettingsScreen(onBack = { nav.popBackStack() }) }
         composable("about") { AboutScreen(onBack = { nav.popBackStack() }) }
@@ -211,6 +217,7 @@ fun AppNav() {
                     "services" -> ServicesScreen(d, back)
                     "docker" -> DockerScreen(d, back)
                     "logs" -> LogsScreen(d, back)
+                    "network" -> NetworkToolsScreen(d, back)
                     "gpio" -> GpioScreen(d, back)
                     "camera" -> CameraScreen(d, back)
                     "sensors" -> SensorsScreen(d, back)

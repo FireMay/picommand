@@ -79,6 +79,7 @@ private val features = listOf(
     Feature("services", "Dienste", R.drawable.menu_services),
     Feature("docker", "Docker", R.drawable.menu_docker),
     Feature("logs", "Logs", R.drawable.menu_logs),
+    Feature("network", "Netzwerk", R.drawable.menu_network),
     Feature("gpio", "GPIO", R.drawable.menu_gpio),
     Feature("camera", "Kamera", R.drawable.menu_camera),
     Feature("sensors", "Sensoren", R.drawable.menu_sensors),
@@ -121,6 +122,7 @@ fun DeviceHomeScreen(device: Device, onBack: () -> Unit, onOpen: (String) -> Uni
             horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
+            item(span = { GridItemSpan(maxLineSpan) }) { UpdatesBanner(device) }
             items(features, key = { it.key }) { f ->
                 Card(
                     modifier = Modifier.aspectRatio(1f).clip(RoundedCornerShape(20.dp)).clickable { onOpen(f.key) },

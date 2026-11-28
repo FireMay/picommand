@@ -145,7 +145,9 @@ object Monitor {
                 temp = p.getOrNull(1)?.toDoubleOrNull()?.div(1000.0)?.takeIf { it > 0 },
                 disk = p.getOrNull(2)?.trim()?.toIntOrNull(),
                 throttled = p.getOrNull(3)?.trim()?.removePrefix("0x")?.toLongOrNull(16) ?: 0,
-                cpu = p.getOrNull(4)?.trim()?.toIntOrNull()
+                cpu = p.getOrNull(4)?.trim()?.toIntOrNull(),
+                mem = p.getOrNull(5)?.trim()?.toIntOrNull(),
+                uptime = p.getOrNull(6)?.trim()?.toLongOrNull()
             )
         } catch (e: Exception) {
             DeviceStatus(online = true, error = friendlyError(e))

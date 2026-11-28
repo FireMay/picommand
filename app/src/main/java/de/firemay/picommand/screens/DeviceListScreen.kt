@@ -42,6 +42,7 @@ import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.PowerSettingsNew
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Dashboard
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -92,7 +93,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 @Composable
-fun DeviceListScreen(onOpen: (String) -> Unit, onAdd: () -> Unit, onEdit: (String) -> Unit, onScan: () -> Unit, onAbout: () -> Unit, onSettings: () -> Unit) {
+fun DeviceListScreen(onOpen: (String) -> Unit, onAdd: () -> Unit, onEdit: (String) -> Unit, onScan: () -> Unit, onAbout: () -> Unit, onSettings: () -> Unit, onOverview: () -> Unit) {
     val devices by DeviceStore.devices.collectAsState()
     val status = remember { mutableStateMapOf<String, Boolean?>() }
     var refreshTick by remember { mutableIntStateOf(0) }
@@ -143,12 +144,17 @@ fun DeviceListScreen(onOpen: (String) -> Unit, onAdd: () -> Unit, onEdit: (Strin
         title = "PiCommand",
         subtitle = "${devices.size} Gerät(e)",
         actions = {
+            if (devices.size > 1) {
+                IconButton(onClick = onOverview) { Icon(Icons.Filled.Dashboard, "Übersicht aller Pis") }
+            }
             IconButton(onClick = onScan) { Icon(Icons.Filled.Search, "Netzwerk scannen") }
             IconButton(onClick = { refreshTick++ }) { Icon(Icons.Filled.Refresh, "Status aktualisieren") }
             var topMenu by remember { mutableStateOf(false) }
             Box {
                 IconButton(onClick = { topMenu = true }) { Icon(Icons.Filled.MoreVert, "Menü") }
                 DropdownMenu(expanded = topMenu, onDismissRequest = { topMenu = false }) {
+                    DropdownMenuItem(text = { Text("Übersicht aller Pis") }, leadingIcon = { Icon(Icons.Filled.Dashboard, null) },
+                        onClick = { topMenu = false; onOverview() })
                     DropdownMenuItem(text = { Text("QR-Code scannen") }, leadingIcon = { Icon(Icons.Filled.QrCodeScanner, null) },
                         onClick = { topMenu = false; startScan() })
                     DropdownMenuItem(text = { Text("Einstellungen") }, leadingIcon = { Icon(Icons.Filled.Settings, null) },

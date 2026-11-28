@@ -77,6 +77,10 @@ object AppSettings {
         return launchCount >= at && days >= 5
     }
 
+    var shareFolder: String
+        get() = prefs.getString("shareFolder", "~/Downloads") ?: "~/Downloads"
+        set(v) = prefs.edit().putString("shareFolder", v).apply()
+
     var appLock: Boolean
         get() = prefs.getBoolean("appLock", false)
         set(v) = prefs.edit().putBoolean("appLock", v).apply()
@@ -89,6 +93,8 @@ data class DeviceStatus(
     val cpu: Int? = null,
     val disk: Int? = null,
     val throttled: Long = 0,
+    val mem: Int? = null,
+    val uptime: Long? = null,
     val error: String? = null,
     val time: Long = System.currentTimeMillis()
 ) {
@@ -97,6 +103,8 @@ data class DeviceStatus(
         temp?.let { put("temp", it) }
         cpu?.let { put("cpu", it) }
         disk?.let { put("disk", it) }
+        mem?.let { put("mem", it) }
+        uptime?.let { put("uptime", it) }
         put("throttled", throttled)
         error?.let { put("error", it) }
         put("time", time)
@@ -108,6 +116,8 @@ data class DeviceStatus(
             temp = if (o.has("temp")) o.optDouble("temp") else null,
             cpu = if (o.has("cpu")) o.optInt("cpu") else null,
             disk = if (o.has("disk")) o.optInt("disk") else null,
+            mem = if (o.has("mem")) o.optInt("mem") else null,
+            uptime = if (o.has("uptime")) o.optLong("uptime") else null,
             throttled = o.optLong("throttled"),
             error = if (o.has("error")) o.optString("error") else null,
             time = o.optLong("time")
