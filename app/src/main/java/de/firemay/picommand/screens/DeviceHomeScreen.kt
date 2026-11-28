@@ -1,6 +1,7 @@
 package de.firemay.picommand.screens
 
 import android.widget.Toast
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -45,6 +46,10 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.res.painterResource
+import de.firemay.picommand.R
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
@@ -61,19 +66,19 @@ import de.firemay.picommand.ui.PiScaffold
 import de.firemay.picommand.ui.Raspberry
 import kotlinx.coroutines.launch
 
-private data class Feature(val key: String, val title: String, val icon: ImageVector, val color: Color)
+private data class Feature(val key: String, val title: String, val icon: Int)
 
 private val features = listOf(
-    Feature("dashboard", "Monitor", Icons.Filled.Speed, Raspberry),
-    Feature("terminal", "Terminal", Icons.Filled.Terminal, PiGreen),
-    Feature("files", "Dateien", Icons.Filled.Folder, Amber),
-    Feature("commands", "Befehle", Icons.Filled.TouchApp, Color(0xFF4FC3F7)),
-    Feature("processes", "Prozesse", Icons.Filled.ViewList, Color(0xFFBA68C8)),
-    Feature("gpio", "GPIO", Icons.Filled.Memory, Color(0xFFFF8A65)),
-    Feature("camera", "Kamera", Icons.Filled.CameraAlt, Color(0xFF4DB6AC)),
-    Feature("sensors", "Sensoren", Icons.Filled.Sensors, Color(0xFFAED581)),
-    Feature("info", "Info", Icons.Filled.Info, Color(0xFF90A4AE)),
-    Feature("pinout", "Pinout", Icons.Filled.ViewModule, Color(0xFFFFD54F)),
+    Feature("dashboard", "Monitor", R.drawable.menu_dashboard),
+    Feature("terminal", "Terminal", R.drawable.menu_terminal),
+    Feature("files", "Dateien", R.drawable.menu_files),
+    Feature("commands", "Befehle", R.drawable.menu_commands),
+    Feature("processes", "Prozesse", R.drawable.menu_processes),
+    Feature("gpio", "GPIO", R.drawable.menu_gpio),
+    Feature("camera", "Kamera", R.drawable.menu_camera),
+    Feature("sensors", "Sensoren", R.drawable.menu_sensors),
+    Feature("info", "Info", R.drawable.menu_info),
+    Feature("pinout", "Pinout", R.drawable.menu_pinout),
 )
 
 @Composable
@@ -112,7 +117,8 @@ fun DeviceHomeScreen(device: Device, onBack: () -> Unit, onOpen: (String) -> Uni
         ) {
             items(features, key = { it.key }) { f ->
                 Card(
-                    modifier = Modifier.aspectRatio(1f).clickable { onOpen(f.key) },
+                    modifier = Modifier.aspectRatio(1f).clip(RoundedCornerShape(20.dp)).clickable { onOpen(f.key) },
+                    shape = RoundedCornerShape(20.dp),
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)
                 ) {
                     Column(
@@ -120,10 +126,10 @@ fun DeviceHomeScreen(device: Device, onBack: () -> Unit, onOpen: (String) -> Uni
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.Center
                     ) {
-                        Icon(f.icon, null, tint = f.color, modifier = Modifier.size(34.dp))
+                        Image(painterResource(f.icon), contentDescription = null, modifier = Modifier.size(64.dp))
                         Text(
                             f.title,
-                            modifier = Modifier.padding(top = 8.dp),
+                            modifier = Modifier.padding(top = 2.dp),
                             fontWeight = FontWeight.Medium,
                             textAlign = TextAlign.Center,
                             style = MaterialTheme.typography.bodyMedium
