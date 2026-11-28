@@ -15,6 +15,9 @@ data class Device(
     val keyPassphrase: String = "",
     val mac: String = "",
     val python: String = "python3",
+    val hostKey: String = "",
+    val hostKeyType: String = "",
+    val monitor: Boolean = true,
     val commands: List<CustomCommand> = emptyList(),
     val sensors: List<SensorConfig> = emptyList(),
     val gpioLabels: Map<Int, String> = emptyMap()
@@ -25,6 +28,7 @@ data class Device(
         put("id", id); put("name", name); put("host", host); put("port", port)
         put("user", user); put("password", password); put("privateKey", privateKey)
         put("keyPassphrase", keyPassphrase); put("mac", mac); put("python", python)
+        put("hostKey", hostKey); put("hostKeyType", hostKeyType); put("monitor", monitor)
         put("commands", JSONArray().apply { commands.forEach { put(it.toJson()) } })
         put("sensors", JSONArray().apply { sensors.forEach { put(it.toJson()) } })
         put("gpioLabels", JSONObject().apply { gpioLabels.forEach { (k, v) -> put(k.toString(), v) } })
@@ -48,6 +52,9 @@ data class Device(
                 keyPassphrase = o.optString("keyPassphrase"),
                 mac = o.optString("mac"),
                 python = o.optString("python", "python3").ifBlank { "python3" },
+                hostKey = o.optString("hostKey"),
+                hostKeyType = o.optString("hostKeyType"),
+                monitor = o.optBoolean("monitor", true),
                 commands = (0 until cmds.length()).map { CustomCommand.fromJson(cmds.getJSONObject(it)) },
                 sensors = (0 until sens.length()).map { SensorConfig.fromJson(sens.getJSONObject(it)) },
                 gpioLabels = labelMap

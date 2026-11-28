@@ -2,7 +2,34 @@ package de.firemay.picommand
 
 import android.net.Uri
 import android.os.Bundle
-import androidx.activity.ComponentActivity
+import androidx.biometric.BiometricManager.Authenticators.BIOMETRIC_WEAK
+import androidx.biometric.BiometricManager.Authenticators.DEVICE_CREDENTIAL
+import androidx.biometric.BiometricPrompt
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Fingerprint
+import androidx.compose.material3.Button
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
+import androidx.fragment.app.FragmentActivity
+import de.firemay.picommand.data.AppSettings
+import de.firemay.picommand.monitor.Monitor
+import de.firemay.picommand.screens.SettingsScreen
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -28,20 +55,78 @@ import de.firemay.picommand.screens.GpioScreen
 import de.firemay.picommand.screens.InfoScreen
 import de.firemay.picommand.screens.PinoutScreen
 import de.firemay.picommand.screens.ProcessesScreen
+import de.firemay.picommand.screens.ServicesScreen
+import de.firemay.picommand.screens.DockerScreen
+import de.firemay.picommand.screens.LogsScreen
 import de.firemay.picommand.screens.ScanScreen
 import de.firemay.picommand.screens.SensorsScreen
 import de.firemay.picommand.screens.TerminalScreen
 import de.firemay.picommand.ssh.Scripts
 import de.firemay.picommand.ui.PiTheme
 
-class MainActivity : ComponentActivity() {
+class MainActivity : FragmentActivity() {
+    private val locked = mutableStateOf(false)
+    private var stoppedAt = 0L
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        DeviceStore.init(this)
-        Scripts.init(this)
+        Monitor.initAll(this)
+        Monitor.schedule(this)
+        locked.value = AppSettings.appLock
         setContent {
             PiTheme {
-                AppNav()
+                if (locked.value) {
+                    LockScreen(onUnlock = { promptUnlock() })
+                    LaunchedEffect(Unit) { promptUnlock() }
+                } else {
+                    AppNav()
+                }
+            }
+        }
+    }
+
+    override fun onStop() {
+        super.onStop()
+        stoppedAt = System.currentTimeMillis()
+    }
+
+    override fun onStart() {
+        super.onStart()
+        // Nach mehr als 30 Sekunden im Hintergrund erneut sperren
+        if (AppSettings.appLock && stoppedAt > 0 && System.currentTimeMillis() - stoppedAt > 30_000) {
+            locked.value = true
+        }
+    }
+
+    private fun promptUnlock() {
+        val prompt = BiometricPrompt(this, ContextCompat.getMainExecutor(this),
+            object : BiometricPrompt.AuthenticationCallback() {
+                override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
+                    locked.value = false
+                }
+            })
+        val info = BiometricPrompt.PromptInfo.Builder()
+            .setTitle("PiCommand entsperren")
+            .setSubtitle("Fingerabdruck, Gesicht oder Geräte-PIN")
+            .setAllowedAuthenticators(BIOMETRIC_WEAK or DEVICE_CREDENTIAL)
+            .build()
+        runCatching { prompt.authenticate(info) }
+    }
+}
+
+@Composable
+private fun LockScreen(onUnlock: () -> Unit) {
+    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background), contentAlignment = Alignment.Center) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Image(
+                painterResource(R.drawable.logo), contentDescription = null,
+                modifier = Modifier.size(120.dp).clip(RoundedCornerShape(28.dp))
+            )
+            Text("PiCommand ist gesperrt", style = MaterialTheme.typography.titleLarge,
+                modifier = Modifier.padding(top = 20.dp))
+            Button(onClick = onUnlock, modifier = Modifier.padding(top = 20.dp)) {
+                Icon(Icons.Filled.Fingerprint, null)
+                Text("Entsperren", Modifier.padding(start = 8.dp))
             }
         }
     }
@@ -57,9 +142,11 @@ fun AppNav() {
                 onAdd = { nav.navigate("edit/new") },
                 onEdit = { nav.navigate("edit/$it") },
                 onScan = { nav.navigate("scan") },
-                onAbout = { nav.navigate("about") }
+                onAbout = { nav.navigate("about") },
+                onSettings = { nav.navigate("settings") }
             )
         }
+        composable("settings") { SettingsScreen(onBack = { nav.popBackStack() }) }
         composable("about") { AboutScreen(onBack = { nav.popBackStack() }) }
         composable("scan") {
             ScanScreen(
@@ -106,6 +193,9 @@ fun AppNav() {
                     "files" -> FilesScreen(d, back)
                     "commands" -> CommandsScreen(d, back)
                     "processes" -> ProcessesScreen(d, back)
+                    "services" -> ServicesScreen(d, back)
+                    "docker" -> DockerScreen(d, back)
+                    "logs" -> LogsScreen(d, back)
                     "gpio" -> GpioScreen(d, back)
                     "camera" -> CameraScreen(d, back)
                     "sensors" -> SensorsScreen(d, back)

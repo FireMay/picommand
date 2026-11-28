@@ -31,6 +31,7 @@ import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.PowerSettingsNew
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -62,6 +63,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import de.firemay.picommand.data.Device
 import de.firemay.picommand.data.DeviceStore
+import de.firemay.picommand.data.StatusStore
 import de.firemay.picommand.ssh.SshManager
 import de.firemay.picommand.ssh.WakeOnLan
 import de.firemay.picommand.ssh.isReachable
@@ -75,7 +77,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 @Composable
-fun DeviceListScreen(onOpen: (String) -> Unit, onAdd: () -> Unit, onEdit: (String) -> Unit, onScan: () -> Unit, onAbout: () -> Unit) {
+fun DeviceListScreen(onOpen: (String) -> Unit, onAdd: () -> Unit, onEdit: (String) -> Unit, onScan: () -> Unit, onAbout: () -> Unit, onSettings: () -> Unit) {
     val devices by DeviceStore.devices.collectAsState()
     val status = remember { mutableStateMapOf<String, Boolean?>() }
     var refreshTick by remember { mutableIntStateOf(0) }
@@ -96,7 +98,16 @@ fun DeviceListScreen(onOpen: (String) -> Unit, onAdd: () -> Unit, onEdit: (Strin
         actions = {
             IconButton(onClick = onScan) { Icon(Icons.Filled.Search, "Netzwerk scannen") }
             IconButton(onClick = { refreshTick++ }) { Icon(Icons.Filled.Refresh, "Status aktualisieren") }
-            IconButton(onClick = onAbout) { Icon(Icons.Filled.Info, "Über PiCommand") }
+            var topMenu by remember { mutableStateOf(false) }
+            Box {
+                IconButton(onClick = { topMenu = true }) { Icon(Icons.Filled.MoreVert, "Menü") }
+                DropdownMenu(expanded = topMenu, onDismissRequest = { topMenu = false }) {
+                    DropdownMenuItem(text = { Text("Einstellungen") }, leadingIcon = { Icon(Icons.Filled.Settings, null) },
+                        onClick = { topMenu = false; onSettings() })
+                    DropdownMenuItem(text = { Text("Über PiCommand") }, leadingIcon = { Icon(Icons.Filled.Info, null) },
+                        onClick = { topMenu = false; onAbout() })
+                }
+            }
         },
         floatingActionButton = {
             Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -207,6 +218,13 @@ private fun DeviceRow(
                     }
                     Box(Modifier.size(8.dp).background(c, CircleShape))
                     Text(t, color = c, style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(start = 6.dp))
+                    val st = remember(online) { StatusStore.get(device.id) }
+                    if (online == true && st != null && st.online && st.temp != null) {
+                        Text(
+                            " · " + String.format(java.util.Locale.GERMANY, "%.0f °C", st.temp) + (st.cpu?.let { " · CPU $it %" } ?: ""),
+                            color = Muted, style = MaterialTheme.typography.labelMedium
+                        )
+                    }
                 }
             }
             if (device.mac.isNotBlank() && online == false) {

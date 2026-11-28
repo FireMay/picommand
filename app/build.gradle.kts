@@ -11,8 +11,8 @@ android {
         applicationId = "de.firemay.picommand"
         minSdk = 29
         targetSdk = 34
-        versionCode = 7
-        versionName = "1.4.1"
+        versionCode = 8
+        versionName = "1.5.0"
     }
 
     // Release-Schlüssel kommt aus GitHub-Secrets (siehe Workflow), nie aus dem Repo.
@@ -82,6 +82,9 @@ dependencies {
     implementation("androidx.compose.material:material-icons-extended")
     implementation("androidx.navigation:navigation-compose:2.7.7")
     implementation("androidx.security:security-crypto:1.0.0")
+    implementation("androidx.work:work-runtime-ktx:2.9.0")
+    implementation("androidx.biometric:biometric:1.1.0")
+    implementation("androidx.fragment:fragment-ktx:1.6.2")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1")
 
     // SSH / SFTP (gepflegter JSch-Fork) + Bouncy Castle für ed25519/curve25519

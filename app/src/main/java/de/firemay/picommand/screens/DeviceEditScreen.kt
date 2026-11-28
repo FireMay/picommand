@@ -24,6 +24,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -38,6 +39,8 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import de.firemay.picommand.data.Device
 import de.firemay.picommand.data.DeviceStore
+import de.firemay.picommand.ssh.HostKeyUtil
+import de.firemay.picommand.ssh.KeyTools
 import de.firemay.picommand.ssh.SshClient
 import de.firemay.picommand.ssh.friendlyError
 import de.firemay.picommand.ui.Danger
@@ -69,9 +72,15 @@ fun DeviceEditScreen(
     var passphrase by remember { mutableStateOf(original.keyPassphrase) }
     var mac by remember { mutableStateOf(original.mac) }
     var python by remember { mutableStateOf(original.python) }
+    var monitor by remember { mutableStateOf(original.monitor) }
     var showPw by remember { mutableStateOf(false) }
     var testResult by remember { mutableStateOf<Pair<Boolean, String>?>(null) }
     var testing by remember { mutableStateOf(false) }
+    var resetHostKey by remember { mutableStateOf(false) }
+    var keyBusy by remember { mutableStateOf(false) }
+    var keyResult by remember { mutableStateOf<Pair<Boolean, String>?>(null) }
+    val storedDevices by DeviceStore.devices.collectAsState()
+    val currentHostKey = if (resetHostKey) "" else (storedDevices.firstOrNull { it.id == deviceId }?.hostKey ?: original.hostKey)
     val scope = rememberCoroutineScope()
 
     fun build(): Device = original.copy(
@@ -83,7 +92,11 @@ fun DeviceEditScreen(
         privateKey = if (useKey) key else "",
         keyPassphrase = if (useKey) passphrase else "",
         mac = mac.trim(),
-        python = python.trim().ifBlank { "python3" }
+        python = python.trim().ifBlank { "python3" },
+        monitor = monitor,
+        hostKey = currentHostKey,
+        hostKeyType = if (currentHostKey.isEmpty()) "" else
+            (DeviceStore.get(deviceId)?.hostKeyType ?: original.hostKeyType)
     )
 
     val valid = host.isNotBlank() && user.isNotBlank() && (password.isNotEmpty() || (useKey && key.isNotBlank()))
@@ -148,6 +161,7 @@ fun DeviceEditScreen(
                 placeholder = { Text("AA:BB:CC:DD:EE:FF") }, modifier = Modifier.fillMaxWidth())
             OutlinedTextField(python, { python = it }, label = { Text("Python für Sensoren") }, singleLine = true,
                 supportingText = { Text("z. B. python3 oder /home/pi/venv/bin/python") }, modifier = Modifier.fillMaxWidth())
+            CheckRow("In Hintergrund-Überwachung und Widget einbeziehen", monitor) { monitor = it }
 
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 OutlinedButton(
@@ -176,6 +190,60 @@ fun DeviceEditScreen(
                     (if (ok) "✓ Verbunden: " else "✗ ") + msg,
                     color = if (ok) PiGreen else Danger
                 )
+            }
+
+            // ---------- Anmeldung per Schlüssel ----------
+            Text("Anmeldung ohne Passwort", style = MaterialTheme.typography.titleSmall, color = Muted,
+                modifier = Modifier.padding(top = 16.dp))
+            Text(
+                "Erzeugt einen sicheren SSH-Schlüssel auf dem Handy und trägt ihn auf dem Pi ein. " +
+                        "Danach meldet sich die App mit dem Schlüssel an. Das Passwort bleibt nur für sudo gespeichert.",
+                style = MaterialTheme.typography.bodySmall, color = Muted
+            )
+            OutlinedButton(
+                enabled = valid && !keyBusy && password.isNotEmpty(),
+                onClick = {
+                    keyBusy = true
+                    keyResult = null
+                    scope.launch {
+                        keyResult = try {
+                            val (updated, type) = KeyTools.setupKeyLogin(build())
+                            key = updated.privateKey
+                            passphrase = ""
+                            useKey = true
+                            DeviceStore.save(updated)
+                            true to "$type-Schlüssel eingerichtet und gespeichert."
+                        } catch (e: Exception) {
+                            false to friendlyError(e)
+                        } finally {
+                            keyBusy = false
+                        }
+                    }
+                }
+            ) { Text(if (keyBusy) "Richte ein …" else "SSH-Schlüssel erzeugen & übertragen") }
+            if (password.isEmpty()) {
+                Text("Dafür muss zuerst das Passwort eingetragen sein.", style = MaterialTheme.typography.bodySmall, color = Muted)
+            }
+            keyResult?.let { (ok, msg) -> Text((if (ok) "✓ " else "✗ ") + msg, color = if (ok) PiGreen else Danger) }
+
+            // ---------- Host-Schlüssel ----------
+            Text("Host-Schlüssel des Pi", style = MaterialTheme.typography.titleSmall, color = Muted,
+                modifier = Modifier.padding(top = 16.dp))
+            if (currentHostKey.isEmpty()) {
+                Text(
+                    "Noch nicht gespeichert – wird bei der nächsten Verbindung gemerkt. Ändert er sich später, warnt die App.",
+                    style = MaterialTheme.typography.bodySmall, color = Muted
+                )
+            } else {
+                Text(
+                    HostKeyUtil.fingerprint(currentHostKey),
+                    style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace)
+                )
+                OutlinedButton(onClick = { resetHostKey = true }) { Text("Zurücksetzen (nach Neuinstallation des Pi)") }
+            }
+            if (resetHostKey) {
+                Text("Wird beim Speichern zurückgesetzt und bei der nächsten Verbindung neu gemerkt.",
+                    style = MaterialTheme.typography.bodySmall, color = Danger)
             }
         }
     }

@@ -16,6 +16,11 @@
 - **File manager** – browse, upload/download, rename, delete, create folders, text editor
 - **Commands** – one-tap commands/scripts, optional sudo, confirmation and dashboard widgets
 - **Processes** – sort by CPU/RAM, filter, terminate/kill
+- **Services** – list systemd services, start/stop/restart, enable/disable autostart
+- **Docker** – containers: start/stop/restart, logs, stats
+- **Logs** – journalctl viewer with service/priority filter, search and live mode
+- **Background monitoring** – notifications when a Pi goes offline, overheats, runs out of space or reports under-voltage, plus a home-screen widget
+- **Security** – host key pinning (warns if a Pi's identity changes), in-app SSH key generation and setup, biometric app lock, encrypted backup/restore
 - **GPIO** – on/off or pulse, custom pin names (`pinctrl` or `raspi-gpio`)
 - **Camera** – photo and live mode (camera module or USB webcam), save to gallery
 - **Sensors** – DS18B20, DHT11, DHT22, BMP180, BMP280, BME280, Sense HAT
@@ -38,6 +43,7 @@ Get the latest APK from [Releases](../../releases).
 - GPIO: `pinctrl` (current Raspberry Pi OS) or `raspi-gpio`
 - Camera: `rpicam-still`/`libcamera-still` or `fswebcam` (USB)
 - Sensors: see hint in the sensor dialog; set a venv Python path if needed
+- Docker (optional): user in the `docker` group, otherwise sudo is used
 
 ## Building
 
@@ -56,7 +62,7 @@ Raspberry Pi is a trademark of Raspberry Pi Ltd. PiCommand is an independent pro
 
 PiCommand ist eine kostenlose Android-App zum Fernsteuern von Raspberry Pis per SSH – inspiriert von RaspController, aber ohne Werbung und ohne Abo.
 
-**Funktionen:** Netzwerk-Scan, mehrere Geräte, Monitor, Terminal, Dateimanager, Ein-Klick-Befehle, Prozesse, GPIO, Kamera, Sensoren, Geräte-Info, Pinout, Neustart/Herunterfahren und Wake-on-LAN.
+**Funktionen:** Netzwerk-Scan, mehrere Geräte, Monitor, Terminal, Dateimanager, Ein-Klick-Befehle, Prozesse, Dienste, Docker, Logs, Hintergrund-Überwachung mit Benachrichtigungen und Widget, Host-Schlüssel-Prüfung, SSH-Schlüssel per Knopfdruck, App-Sperre, verschlüsselte Sicherung, GPIO, Kamera, Sensoren, Geräte-Info, Pinout, Neustart/Herunterfahren und Wake-on-LAN.
 
 **Unterstützen:** PiCommand ist kostenlos. Wenn dir die App gefällt, freue ich mich über einen [Kaffee auf Ko-fi](https://ko-fi.com/firemay95701).
 
@@ -64,6 +70,6 @@ PiCommand ist eine kostenlose Android-App zum Fernsteuern von Raspberry Pis per 
 
 **Voraussetzungen auf dem Pi:** SSH aktiviert; für Neustart und sudo-Befehle Passwort im Gerät hinterlegen. Details siehe oben.
 
-**Hinweise:** Der Host-Schlüssel des Pi wird nicht geprüft – nur im eigenen Netz oder per VPN nutzen. Das Terminal ist ein einfacher Emulator; Vollbild-Programme wie `nano` oder `htop` laufen nur eingeschränkt.
+**Hinweise:** Das Terminal ist ein einfacher Emulator; Vollbild-Programme wie `nano` oder `htop` laufen nur eingeschränkt.
 
 Raspberry Pi ist eine Marke von Raspberry Pi Ltd. PiCommand ist ein unabhängiges Projekt ohne Verbindung zu Raspberry Pi Ltd.

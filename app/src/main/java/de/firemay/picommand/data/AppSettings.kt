@@ -1,0 +1,92 @@
+package de.firemay.picommand.data
+
+import android.content.Context
+import android.content.SharedPreferences
+import org.json.JSONObject
+
+/** Allgemeine App-Einstellungen (nicht geheim). */
+object AppSettings {
+    private lateinit var prefs: SharedPreferences
+
+    fun init(context: Context) {
+        if (!::prefs.isInitialized) {
+            prefs = context.applicationContext.getSharedPreferences("settings", Context.MODE_PRIVATE)
+        }
+    }
+
+    var monitorEnabled: Boolean
+        get() = prefs.getBoolean("monitorEnabled", false)
+        set(v) = prefs.edit().putBoolean("monitorEnabled", v).apply()
+
+    /** Prüfintervall in Minuten (mind. 15, Vorgabe von Android) */
+    var intervalMin: Int
+        get() = prefs.getInt("intervalMin", 15)
+        set(v) = prefs.edit().putInt("intervalMin", v.coerceAtLeast(15)).apply()
+
+    var tempLimit: Int
+        get() = prefs.getInt("tempLimit", 75)
+        set(v) = prefs.edit().putInt("tempLimit", v).apply()
+
+    var diskLimit: Int
+        get() = prefs.getInt("diskLimit", 90)
+        set(v) = prefs.edit().putInt("diskLimit", v).apply()
+
+    var notifyBackOnline: Boolean
+        get() = prefs.getBoolean("notifyBackOnline", true)
+        set(v) = prefs.edit().putBoolean("notifyBackOnline", v).apply()
+
+    var appLock: Boolean
+        get() = prefs.getBoolean("appLock", false)
+        set(v) = prefs.edit().putBoolean("appLock", v).apply()
+}
+
+/** Zuletzt gemessener Zustand eines Geräts (für Widget, Liste und Benachrichtigungen). */
+data class DeviceStatus(
+    val online: Boolean,
+    val temp: Double? = null,
+    val cpu: Int? = null,
+    val disk: Int? = null,
+    val throttled: Long = 0,
+    val error: String? = null,
+    val time: Long = System.currentTimeMillis()
+) {
+    fun toJson(): JSONObject = JSONObject().apply {
+        put("online", online)
+        temp?.let { put("temp", it) }
+        cpu?.let { put("cpu", it) }
+        disk?.let { put("disk", it) }
+        put("throttled", throttled)
+        error?.let { put("error", it) }
+        put("time", time)
+    }
+
+    companion object {
+        fun fromJson(o: JSONObject) = DeviceStatus(
+            online = o.optBoolean("online"),
+            temp = if (o.has("temp")) o.optDouble("temp") else null,
+            cpu = if (o.has("cpu")) o.optInt("cpu") else null,
+            disk = if (o.has("disk")) o.optInt("disk") else null,
+            throttled = o.optLong("throttled"),
+            error = if (o.has("error")) o.optString("error") else null,
+            time = o.optLong("time")
+        )
+    }
+}
+
+object StatusStore {
+    private lateinit var prefs: SharedPreferences
+
+    fun init(context: Context) {
+        if (!::prefs.isInitialized) {
+            prefs = context.applicationContext.getSharedPreferences("status", Context.MODE_PRIVATE)
+        }
+    }
+
+    fun get(id: String): DeviceStatus? = prefs.getString(id, null)?.let {
+        runCatching { DeviceStatus.fromJson(JSONObject(it)) }.getOrNull()
+    }
+
+    fun put(id: String, status: DeviceStatus) {
+        prefs.edit().putString(id, status.toJson().toString()).apply()
+    }
+}
