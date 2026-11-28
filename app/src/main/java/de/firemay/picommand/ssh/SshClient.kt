@@ -76,7 +76,8 @@ class SshClient(val device: Device, private val onHostKeyLearned: ((String, Stri
             jsch.addIdentity("key-${device.id}", device.privateKey.trim().toByteArray(), null, pass)
         }
         val s = jsch.getSession(device.user, device.host, device.port)
-        if (device.password.isNotEmpty()) s.setPassword(device.password)
+        // Umlaute in die übliche (zusammengesetzte) Form bringen – manche Tastaturen liefern sie zerlegt
+        if (device.password.isNotEmpty()) s.setPassword(java.text.Normalizer.normalize(device.password, java.text.Normalizer.Form.NFC))
         // Liefert das Passwort auch für "keyboard-interactive" (manche Pis/PAM-Setups verlangen das)
         s.userInfo = PasswordUserInfo(device.password)
         val cfg = Properties()

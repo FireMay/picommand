@@ -1,5 +1,7 @@
 package de.firemay.picommand.screens
 
+import java.text.Normalizer
+
 /** Erkennt Zeichen, die wie normale ASCII-Zeichen aussehen, es aber nicht sind. */
 object CharCheck {
     private val replacements = mapOf(
@@ -20,12 +22,17 @@ object CharCheck {
             val odd = c in replacements || c in invisible || Character.isISOControl(c)
             if (odd && c !in out) out.add(c)
         }
+        // Umlaute in zerlegter Form (z. B. "a" + Pünktchen statt "ä")
+        if (!Normalizer.isNormalized(s, Normalizer.Form.NFC)) {
+            s.firstOrNull { Character.getType(it) == Character.NON_SPACING_MARK.toInt() }?.let { if (it !in out) out.add(it) }
+        }
         // Leerzeichen am Anfang/Ende ebenfalls melden
         if ((s.startsWith(" ") || s.endsWith(" ")) && ' ' !in out) out.add(' ')
         return out
     }
 
-    fun canFix(s: String): Boolean = s.any { it in replacements || it in invisible || Character.isISOControl(it) }
+    fun canFix(s: String): Boolean = !Normalizer.isNormalized(s, Normalizer.Form.NFC) ||
+            s.any { it in replacements || it in invisible || Character.isISOControl(it) }
 
     fun fix(s: String): String {
         val sb = StringBuilder()
@@ -36,13 +43,15 @@ object CharCheck {
                 else -> sb.append(c)
             }
         }
-        return sb.toString()
+        return Normalizer.normalize(sb.toString(), Normalizer.Form.NFC)
     }
 
     fun describe(c: Char): String {
         val code = "U+" + Integer.toHexString(c.code).uppercase().padStart(4, '0')
         return when {
             c == ' ' -> "Leerzeichen am Anfang oder Ende"
+            Character.getType(c) == Character.NON_SPACING_MARK.toInt() ->
+                "Umlaut/Akzent in zerlegter Form ($code) – sieht gleich aus, ist aber anders gespeichert"
             c in invisible -> "unsichtbares Zeichen ($code) – wird entfernt"
             Character.isISOControl(c) -> "Steuerzeichen ($code) – wird entfernt"
             c in replacements -> "„$c“ ($code) statt „${replacements.getValue(c)}“"
