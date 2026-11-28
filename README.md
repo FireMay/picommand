@@ -7,6 +7,16 @@
 
 [Deutsch weiter unten](#deutsch)
 
+<p align="center">
+  <img src="fastlane/metadata/android/de-DE/images/phoneScreenshots/01-geraete.png" width="200" alt="01-geraete">
+  <img src="fastlane/metadata/android/de-DE/images/phoneScreenshots/02-menue.png" width="200" alt="02-menue">
+  <img src="fastlane/metadata/android/de-DE/images/phoneScreenshots/03-monitor.png" width="200" alt="03-monitor">
+  <img src="fastlane/metadata/android/de-DE/images/phoneScreenshots/09-dateien.png" width="200" alt="09-dateien">
+  <img src="fastlane/metadata/android/de-DE/images/phoneScreenshots/04-dienste.png" width="200" alt="04-dienste">
+  <img src="fastlane/metadata/android/de-DE/images/phoneScreenshots/05-gpio.png" width="200" alt="05-gpio">
+</p>
+
+
 ## Features
 
 - **Network scan** – finds SSH devices on your Wi-Fi and flags likely Raspberry Pis

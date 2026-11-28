@@ -1,0 +1,18 @@
+PiCommand ist eine kostenlose, quelloffene App zum Fernsteuern von Raspberry Pis per SSH – ohne Werbung, ohne Abo, ohne Tracking.
+
+<b>Funktionen</b>
+<ul>
+<li>Netzwerk-Scan: findet Raspberry Pis im WLAN</li>
+<li>Monitor: CPU, Temperatur mit Verlauf, RAM, Speicher, Netzwerk</li>
+<li>Terminal, das im Hintergrund weiterläuft</li>
+<li>Dateimanager mit Texteditor, Upload und Download</li>
+<li>Ein-Klick-Befehle und Skripte, auch als Widget im Monitor</li>
+<li>Prozesse, systemd-Dienste, Docker-Container und Logs</li>
+<li>GPIO schalten (Ein/Aus oder Impuls), Pinout-Plan</li>
+<li>Kamera (Kameramodul oder USB) und Sensoren (DS18B20, DHT11/22, BMP/BME280, Sense HAT)</li>
+<li>Hintergrund-Überwachung mit Benachrichtigungen und Homescreen-Widget</li>
+<li>Sicherheit: Host-Schlüssel-Prüfung, SSH-Schlüssel per Knopfdruck, App-Sperre, verschlüsselte Sicherung</li>
+<li>Neustart, Herunterfahren, Wake-on-LAN</li>
+</ul>
+
+Raspberry Pi ist eine Marke von Raspberry Pi Ltd. PiCommand ist ein unabhängiges Projekt.

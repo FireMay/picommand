@@ -1,0 +1,18 @@
+PiCommand is a free, open-source app to control your Raspberry Pi over SSH – no ads, no subscription, no tracking.
+
+<b>Features</b>
+<ul>
+<li>Network scan: finds Raspberry Pis on your Wi-Fi</li>
+<li>Monitor: CPU, temperature with history, RAM, storage, network</li>
+<li>Terminal that keeps running in the background</li>
+<li>File manager with text editor, upload and download</li>
+<li>One-tap commands and scripts, also as dashboard widgets</li>
+<li>Processes, systemd services, Docker containers and logs</li>
+<li>GPIO control (on/off or pulse), pinout chart</li>
+<li>Camera (camera module or USB) and sensors (DS18B20, DHT11/22, BMP/BME280, Sense HAT)</li>
+<li>Background monitoring with notifications and a home-screen widget</li>
+<li>Security: host key pinning, one-tap SSH key setup, biometric app lock, encrypted backup</li>
+<li>Reboot, shutdown, Wake-on-LAN</li>
+</ul>
+
+Raspberry Pi is a trademark of Raspberry Pi Ltd. PiCommand is an independent project.
