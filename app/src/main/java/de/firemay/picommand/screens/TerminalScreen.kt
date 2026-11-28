@@ -46,6 +46,11 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -142,6 +147,8 @@ fun TerminalScreen(device: Device, onBack: () -> Unit) {
     val focus = remember { FocusRequester() }
     val keyboard = LocalSoftwareKeyboardController.current
     val history = session.history
+    var historyIndex by remember { mutableIntStateOf(-1) }
+    var showSelect by remember { mutableStateOf(false) }
 
     // Vollbild-Programme (nano, htop, mc …) schalten automatisch auf Direkteingabe
     val altScreen = remember(version) { emulator.useAlt }
@@ -183,9 +190,24 @@ fun TerminalScreen(device: Device, onBack: () -> Unit) {
         if (lineInput.isNotBlank()) {
             history.remove(lineInput)
             history.add(lineInput)
+            while (history.size > 100) history.removeAt(0)
         }
+        historyIndex = -1
         send(lineInput + "\r")
         lineInput = ""
+    }
+
+    /** Zeilenmodus: ↑/↓ blättern durch die letzten Befehle im Eingabefeld */
+    fun historyStep(up: Boolean) {
+        if (history.isEmpty()) return
+        historyIndex = when {
+            up && historyIndex == -1 -> history.size - 1
+            up -> (historyIndex - 1).coerceAtLeast(0)
+            historyIndex == -1 -> -1
+            else -> historyIndex + 1
+        }
+        if (historyIndex >= history.size) historyIndex = -1
+        lineInput = if (historyIndex == -1) "" else history[historyIndex]
     }
 
     fun paste() {
@@ -233,6 +255,7 @@ fun TerminalScreen(device: Device, onBack: () -> Unit) {
                         onClick = { menu = false; directManual = !directManual }
                     )
                     DropdownMenuItem(text = { Text("Einfügen") }, onClick = { menu = false; paste() })
+                    DropdownMenuItem(text = { Text("Text markieren & kopieren") }, onClick = { menu = false; showSelect = true })
                     DropdownMenuItem(text = { Text("Alles kopieren") }, onClick = { menu = false; copyAll() })
                     DropdownMenuItem(text = { Text("Bildschirm leeren") }, onClick = { menu = false; session.clear() })
                 }
@@ -256,6 +279,7 @@ fun TerminalScreen(device: Device, onBack: () -> Unit) {
                 onResize = { c, r -> session.resize(c, r) },
                 onScroll = { delta -> scrollOffset = (scrollOffset + delta).coerceIn(0, emulator.scrollbackSize()) },
                 onTap = { if (direct) showKeyboard() },
+                onLongPress = { showSelect = true },
                 modifier = Modifier.weight(1f).fillMaxWidth()
             )
             KeyBar(
@@ -264,7 +288,7 @@ fun TerminalScreen(device: Device, onBack: () -> Unit) {
                 direct = direct,
                 onCtrl = { ctrlArmed = !ctrlArmed },
                 onSend = { send(it) },
-                onHistory = if (!direct && history.isNotEmpty()) ({ lineInput = history.last() }) else null
+                onHistory = { up -> historyStep(up) }
             )
             if (direct) {
                 Row(
@@ -341,6 +365,25 @@ fun TerminalScreen(device: Device, onBack: () -> Unit) {
         }
     }
 
+    if (showSelect) {
+        val text = remember { emulator.allText() }
+        Dialog(onDismissRequest = { showSelect = false }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+            Column(Modifier.fillMaxSize().background(TERM_BG).padding(8.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("Text markieren: lange drücken und ziehen", color = Muted,
+                        style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
+                    TextButton(onClick = { copyAll(); showSelect = false }) { Text("Alles kopieren") }
+                    TextButton(onClick = { showSelect = false }) { Text("Schließen") }
+                }
+                val vs = rememberScrollState()
+                LaunchedEffect(Unit) { vs.scrollTo(vs.maxValue) }
+                SelectionContainer(Modifier.weight(1f).fillMaxWidth().verticalScroll(vs)) {
+                    Text(text, color = TERM_FG, fontFamily = FontFamily.Monospace, fontSize = fontSize.sp)
+                }
+            }
+        }
+    }
+
     if (confirmClose) {
         ConfirmDialog(
             title = "Sitzung beenden?",
@@ -365,6 +408,7 @@ private fun TerminalCanvas(
     onResize: (Int, Int) -> Unit,
     onScroll: (Int) -> Unit,
     onTap: () -> Unit,
+    onLongPress: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val density = LocalDensity.current
@@ -397,7 +441,7 @@ private fun TerminalCanvas(
                     }
                 }
             }
-            .pointerInput(Unit) { detectTapGestures { onTap() } }
+            .pointerInput(Unit) { detectTapGestures(onTap = { onTap() }, onLongPress = { onLongPress() }) }
     ) {
         val wPx = with(density) { maxWidth.toPx() }
         val hPx = with(density) { maxHeight.toPx() }
@@ -474,7 +518,7 @@ private fun KeyBar(
     direct: Boolean,
     onCtrl: () -> Unit,
     onSend: (String) -> Unit,
-    onHistory: (() -> Unit)?
+    onHistory: (Boolean) -> Unit
 ) {
     fun arrow(c: Char) = if (appCursor) "\u001bO$c" else "\u001b[$c"
     val keys = listOf(
@@ -503,7 +547,17 @@ private fun KeyBar(
                 else AssistChipDefaults.assistChipColors()
             )
         }
-        keys.forEach { (label, seq) -> AssistChip(onClick = { onSend(seq) }, label = { Text(label) }) }
-        if (onHistory != null) AssistChip(onClick = onHistory, label = { Text("Letzter Befehl") })
+        keys.forEach { (label, seq) ->
+            AssistChip(
+                onClick = {
+                    when {
+                        !direct && label == "↑" -> onHistory(true)
+                        !direct && label == "↓" -> onHistory(false)
+                        else -> onSend(seq)
+                    }
+                },
+                label = { Text(label) }
+            )
+        }
     }
 }

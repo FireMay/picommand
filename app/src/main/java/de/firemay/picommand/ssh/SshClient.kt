@@ -252,6 +252,9 @@ fun friendlyError(e: Throwable): String {
         msg.contains("Auth fail", true) || msg.contains("Auth cancel", true) ||
                 msg.contains("Too many authentication failures", true) ->
             "Anmeldung fehlgeschlagen – Benutzer, Passwort oder Schlüssel prüfen (Groß-/Kleinschreibung beachten, z. B. „pi“ statt „Pi“).\n\nTechnische Details: $msg"
+        msg.contains("EHOSTUNREACH", true) || msg.contains("No route to host", true) ||
+                msg.contains("ENETUNREACH", true) || msg.contains("Network is unreachable", true) ->
+            "Pi nicht erreichbar – ist er eingeschaltet und ist dein Handy im selben WLAN?"
         cause is UnknownHostException || e is UnknownHostException ->
             "Host nicht gefunden – IP-Adresse oder Hostname prüfen."
         cause is SocketTimeoutException || msg.contains("timeout", true) ->

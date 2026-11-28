@@ -18,6 +18,7 @@ import de.firemay.picommand.data.Device
 import de.firemay.picommand.ssh.HostKeyChangedException
 import de.firemay.picommand.ssh.SshClient
 import de.firemay.picommand.ssh.friendlyError
+import androidx.compose.runtime.mutableStateListOf
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -57,7 +58,7 @@ class TerminalSession(val device: Device) {
     private val _status = MutableStateFlow<String?>("Verbinde mit ${device.host} …")
     val status: StateFlow<String?> = _status
 
-    val history = mutableListOf<String>()
+    val history = mutableStateListOf<String>()
     val startedAt = System.currentTimeMillis()
 
     fun start() {
