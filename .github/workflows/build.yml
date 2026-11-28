@@ -3,6 +3,13 @@ name: APK bauen
 on:
   push:
     branches: [ main ]
+    # Reine Doku-/Bild-Änderungen erzeugen keinen neuen Build bzw. kein Update
+    paths-ignore:
+      - 'README.md'
+      - 'LICENSE'
+      - 'logo.svg'
+      - 'fastlane/**'
+      - '.github/FUNDING.yml'
     tags: [ 'v*' ]
   workflow_dispatch:
 
