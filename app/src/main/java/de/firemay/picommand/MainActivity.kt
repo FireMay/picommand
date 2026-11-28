@@ -16,6 +16,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import de.firemay.picommand.data.Device
 import de.firemay.picommand.data.DeviceStore
+import de.firemay.picommand.screens.AboutScreen
 import de.firemay.picommand.screens.CameraScreen
 import de.firemay.picommand.screens.CommandsScreen
 import de.firemay.picommand.screens.DashboardScreen
@@ -55,9 +56,11 @@ fun AppNav() {
                 onOpen = { nav.navigate("device/$it") },
                 onAdd = { nav.navigate("edit/new") },
                 onEdit = { nav.navigate("edit/$it") },
-                onScan = { nav.navigate("scan") }
+                onScan = { nav.navigate("scan") },
+                onAbout = { nav.navigate("about") }
             )
         }
+        composable("about") { AboutScreen(onBack = { nav.popBackStack() }) }
         composable("scan") {
             ScanScreen(
                 onBack = { nav.popBackStack() },

@@ -11,18 +11,20 @@ android {
         applicationId = "de.firemay.picommand"
         minSdk = 29
         targetSdk = 34
-        versionCode = 5
-        versionName = "1.3.1"
+        versionCode = 6
+        versionName = "1.4.0"
     }
 
-    // Fester Debug-Schlüssel im Repo: so lassen sich neue Builds
-    // ohne Deinstallation über die alte Version installieren.
+    // Release-Schlüssel kommt aus GitHub-Secrets (siehe Workflow), nie aus dem Repo.
+    val releaseStore = System.getenv("KEYSTORE_FILE")?.let { file(it) }?.takeIf { it.exists() }
     signingConfigs {
-        getByName("debug") {
-            storeFile = file("debug.keystore")
-            storePassword = "android"
-            keyAlias = "androiddebugkey"
-            keyPassword = "android"
+        if (releaseStore != null) {
+            create("release") {
+                storeFile = releaseStore
+                storePassword = System.getenv("KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("KEY_ALIAS") ?: "picommand"
+                keyPassword = System.getenv("KEYSTORE_PASSWORD")
+            }
         }
     }
 
@@ -35,8 +37,9 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            // gleicher Schlüssel wie bisher -> Update über die alte Version möglich
-            signingConfig = signingConfigs.getByName("debug")
+            // Ohne Secrets (z. B. in Forks) wird mit dem lokalen Debug-Schlüssel signiert
+            signingConfig = if (releaseStore != null) signingConfigs.getByName("release")
+                            else signingConfigs.getByName("debug")
         }
     }
 

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="ic_launcher_background">#1A2422</color>
+    <color name="ic_launcher_background">#16211F</color>
     <color name="app_background">#101114</color>
 
     <style name="Theme.PiCommand" parent="android:Theme.Material.NoActionBar">
