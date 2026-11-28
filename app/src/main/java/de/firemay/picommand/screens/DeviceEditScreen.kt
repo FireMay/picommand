@@ -80,6 +80,7 @@ fun DeviceEditScreen(
     var mac by remember { mutableStateOf(original.mac) }
     var python by remember { mutableStateOf(original.python) }
     var monitor by remember { mutableStateOf(original.monitor) }
+    var useTmux by remember { mutableStateOf(original.useTmux) }
     var showPw by remember { mutableStateOf(false) }
     var testResult by remember { mutableStateOf<Pair<Boolean, String>?>(null) }
     var testing by remember { mutableStateOf(false) }
@@ -101,6 +102,7 @@ fun DeviceEditScreen(
         mac = mac.trim(),
         python = python.trim().ifBlank { "python3" },
         monitor = monitor,
+        useTmux = useTmux,
         hostKey = currentHostKey,
         hostKeyType = if (currentHostKey.isEmpty()) "" else
             (DeviceStore.get(deviceId)?.hostKeyType ?: original.hostKeyType)
@@ -219,6 +221,14 @@ fun DeviceEditScreen(
             OutlinedTextField(python, { python = it }, label = { Text("Python für Sensoren") }, singleLine = true,
                 supportingText = { Text("z. B. python3 oder /home/pi/venv/bin/python") }, modifier = Modifier.fillMaxWidth())
             CheckRow("In Hintergrund-Überwachung und Widget einbeziehen", monitor) { monitor = it }
+            CheckRow("Terminal in tmux starten (übersteht Verbindungsabbrüche)", useTmux) { useTmux = it }
+            if (useTmux) {
+                Text(
+                    "Programme laufen auf dem Pi weiter, auch wenn die Verbindung abreißt. Die App verbindet sich " +
+                            "automatisch neu. Voraussetzung auf dem Pi: sudo apt install tmux",
+                    style = MaterialTheme.typography.bodySmall, color = Muted
+                )
+            }
 
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 OutlinedButton(

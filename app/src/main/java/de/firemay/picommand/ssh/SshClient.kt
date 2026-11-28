@@ -85,6 +85,7 @@ class SshClient(val device: Device, private val onHostKeyLearned: ((String, Stri
         cfg.setProperty("PreferredAuthentications", "publickey,password,keyboard-interactive")
         s.setConfig(cfg)
         s.setServerAliveInterval(15000)
+        s.setServerAliveCountMax(3)
         try {
             s.connect(10000)
         } catch (e: JSchException) {
@@ -195,7 +196,7 @@ class SshClient(val device: Device, private val onHostKeyLearned: ((String, Stri
     suspend fun openShell(cols: Int, rows: Int): ChannelShell = withContext(Dispatchers.IO) {
         withRetry { s ->
             val ch = s.openChannel("shell") as ChannelShell
-            ch.setPtyType("xterm")
+            ch.setPtyType("xterm-256color")
             ch.setPtySize(cols, rows, cols * 8, rows * 16)
             ch
         }

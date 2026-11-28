@@ -15,13 +15,14 @@ import com.jcraft.jsch.ChannelShell
 import de.firemay.picommand.MainActivity
 import de.firemay.picommand.R
 import de.firemay.picommand.data.Device
-import de.firemay.picommand.screens.TerminalBuffer
+import de.firemay.picommand.ssh.HostKeyChangedException
 import de.firemay.picommand.ssh.SshClient
 import de.firemay.picommand.ssh.friendlyError
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.isActive
@@ -32,51 +33,99 @@ import java.util.concurrent.ConcurrentHashMap
 
 /**
  * Eine Terminal-Sitzung, die unabhängig vom Bildschirm weiterläuft.
- * Sie nutzt eine eigene SSH-Verbindung, damit andere Funktionen sie nicht beeinflussen.
+ * Sie nutzt eine eigene SSH-Verbindung und einen vollwertigen Terminal-Emulator.
+ * Mit tmux-Option verbindet sie sich nach Abbrüchen automatisch neu.
  */
 class TerminalSession(val device: Device) {
-    private val buffer = TerminalBuffer()
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-    private val client = SshClient(device)
-    private var channel: ChannelShell? = null
+    @Volatile private var client: SshClient? = null
+    @Volatile private var channel: ChannelShell? = null
     @Volatile private var out: OutputStream? = null
+    @Volatile private var userClosed = false
+    @Volatile private var cols = 80
+    @Volatile private var rows = 24
 
-    private val _text = MutableStateFlow("Verbinde mit ${device.host} …\n")
-    val text: StateFlow<String> = _text
+    val emulator = TerminalEmulator(cols, rows) { reply -> send(reply) }
+
+    /** Zählt bei jeder Änderung hoch – der Bildschirm zeichnet dann neu */
+    private val _version = MutableStateFlow(0L)
+    val version: StateFlow<Long> = _version
     private val _connected = MutableStateFlow(false)
     val connected: StateFlow<Boolean> = _connected
     private val _closed = MutableStateFlow(false)
     val closed: StateFlow<Boolean> = _closed
+    private val _status = MutableStateFlow<String?>("Verbinde mit ${device.host} …")
+    val status: StateFlow<String?> = _status
 
     val history = mutableListOf<String>()
     val startedAt = System.currentTimeMillis()
 
     fun start() {
         scope.launch {
-            try {
-                val ch = client.openShell(cols = 64, rows = 40)
-                val input = ch.inputStream
-                out = ch.outputStream
-                ch.connect(10_000)
-                channel = ch
-                _connected.value = true
-                // Reader dekodiert UTF-8 korrekt, auch wenn Zeichen über zwei Pakete verteilt sind
-                val reader = InputStreamReader(input, Charsets.UTF_8)
-                val buf = CharArray(8192)
-                while (isActive) {
-                    val n = reader.read(buf)
-                    if (n < 0) break
-                    buffer.feed(String(buf, 0, n))
-                    _text.value = buffer.text()
-                }
-                _text.value = buffer.text() + "\n\n[Verbindung beendet]"
-            } catch (e: Exception) {
-                if (!_closed.value) _text.value = buffer.text() + "\n[Fehler] " + friendlyError(e)
+            var attempt = 0
+            while (!userClosed) {
+                val stop = connectOnce()
+                if (userClosed || stop || !device.useTmux) break
+                attempt++
+                if (attempt > 40) break
+                _status.value = "Verbindung verloren – verbinde neu (Versuch $attempt) …"
+                delay(minOf(30_000L, 3_000L * attempt))
             }
             _connected.value = false
             _closed.value = true
-            runCatching { client.disconnect() }
+            _status.value = null
             TerminalSessions.changed()
+        }
+    }
+
+    private fun info(msg: String) {
+        emulator.feed(msg)
+        _version.value = _version.value + 1
+    }
+
+    /** Eine Verbindung aufbauen und lesen, bis sie endet. true = nicht erneut verbinden. */
+    private suspend fun connectOnce(): Boolean {
+        val c = SshClient(device)
+        client = c
+        try {
+            val ch = c.openShell(cols, rows)
+            val input = ch.inputStream
+            out = ch.outputStream
+            ch.connect(10_000)
+            channel = ch
+            _connected.value = true
+            _status.value = null
+            if (device.useTmux) {
+                send("command -v tmux >/dev/null 2>&1 && exec tmux new-session -A -s picommand || " +
+                        "echo 'Hinweis: tmux ist nicht installiert – sudo apt install tmux'\r")
+            }
+            // Reader dekodiert UTF-8 korrekt, auch wenn Zeichen über zwei Pakete verteilt sind
+            val reader = InputStreamReader(input, Charsets.UTF_8)
+            val buf = CharArray(8192)
+            while (scope.isActive) {
+                val n = reader.read(buf)
+                if (n < 0) break
+                emulator.feed(String(buf, 0, n))
+                _version.value = _version.value + 1
+            }
+            _connected.value = false
+            if (userClosed) return true
+            return if (ch.exitStatus >= 0) {
+                info("\r\n[Sitzung beendet]\r\n"); true
+            } else {
+                info("\r\n[Verbindung getrennt]\r\n"); false
+            }
+        } catch (e: Exception) {
+            _connected.value = false
+            if (userClosed) return true
+            info("\r\n[Fehler] " + friendlyError(e).replace("\n", "\r\n") + "\r\n")
+            // Bei Anmelde- oder Schlüsselproblemen nicht endlos neu versuchen
+            val msg = e.message ?: ""
+            return e is HostKeyChangedException || msg.contains("Auth", true)
+        } finally {
+            channel = null
+            out = null
+            runCatching { c.disconnect() }
         }
     }
 
@@ -90,17 +139,29 @@ class TerminalSession(val device: Device) {
         }
     }
 
+    /** Terminalgröße anpassen (z. B. Drehen, Tastatur ein/aus) */
+    fun resize(newCols: Int, newRows: Int) {
+        if (newCols == cols && newRows == rows) return
+        cols = newCols
+        rows = newRows
+        emulator.resize(newCols, newRows)
+        _version.value = _version.value + 1
+        val ch = channel ?: return
+        scope.launch { runCatching { ch.setPtySize(newCols, newRows, newCols * 8, newRows * 16) } }
+    }
+
     fun clear() {
-        buffer.clear()
-        _text.value = ""
-        send("\n")
+        emulator.clearAll()
+        _version.value = _version.value + 1
+        if (!emulator.useAlt) send("\u000c")
     }
 
     fun close() {
+        userClosed = true
         _closed.value = true
         _connected.value = false
         runCatching { channel?.disconnect() }
-        runCatching { client.disconnect() }
+        runCatching { client?.disconnect() }
         scope.cancel()
     }
 }
