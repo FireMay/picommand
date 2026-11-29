@@ -42,7 +42,7 @@ object AppSettings {
         set(v) = prefs.edit().putBoolean("notifyBackOnline", v).apply()
 
     var autoUpdateCheck: Boolean
-        get() = prefs.getBoolean("autoUpdateCheck", true)
+        get() = prefs.getBoolean("autoUpdateCheck", false)
         set(v) = prefs.edit().putBoolean("autoUpdateCheck", v).apply()
 
     var lastUpdateCheck: Long
@@ -72,6 +72,11 @@ object AppSettings {
         set(v) = prefs.edit().putInt("donateHintAt", v).apply()
 
     fun registerLaunch() {
+        // Update-Suche: bei Neuinstallation aus (Opt-in), bestehende Installationen behalten sie
+        if (!prefs.contains("autoUpdateCheck")) {
+            val existing = launchCount > 0
+            prefs.edit().putBoolean("autoUpdateCheck", existing).putBoolean("updatePromptPending", !existing).apply()
+        }
         if (firstLaunch == 0L) firstLaunch = System.currentTimeMillis()
         launchCount = launchCount + 1
     }
@@ -82,6 +87,11 @@ object AppSettings {
         val days = (System.currentTimeMillis() - firstLaunch) / 86_400_000L
         return launchCount >= at && days >= 5
     }
+
+    /** Einmalige Frage, ob nach Updates gesucht werden soll */
+    var updatePromptPending: Boolean
+        get() = prefs.getBoolean("updatePromptPending", false)
+        set(v) = prefs.edit().putBoolean("updatePromptPending", v).apply()
 
     var shareFolder: String
         get() = prefs.getString("shareFolder", "~/Downloads") ?: "~/Downloads"

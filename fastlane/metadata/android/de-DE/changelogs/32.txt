@@ -1,0 +1,2 @@
+- Englische Übersetzung und Sprachwahl
+- Update-Suche ist bei Neuinstallation jetzt freiwillig (Opt-in)

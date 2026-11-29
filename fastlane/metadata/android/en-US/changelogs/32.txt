@@ -1,0 +1,2 @@
+- English translation and language setting
+- Update check is now opt-in for new installs

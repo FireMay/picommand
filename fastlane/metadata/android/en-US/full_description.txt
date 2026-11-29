@@ -1,18 +1,26 @@
-PiCommand is a free, open-source app to control your Raspberry Pi over SSH – no ads, no subscription, no tracking.
+PiCommand is a free, open-source app to control your Raspberry Pis over SSH – no ads, no subscription, no tracking.
 
 <b>Features</b>
 <ul>
 <li>Network scan: finds Raspberry Pis on your Wi-Fi</li>
+<li>Overview of all Pis at a glance: CPU, temperature, RAM, storage, uptime</li>
 <li>Monitor: CPU, temperature with history, RAM, storage, network</li>
-<li>Terminal that keeps running in the background</li>
-<li>File manager with text editor, upload and download</li>
+<li>Full terminal (nano, htop, mc …) that keeps running in the background, optionally inside tmux</li>
+<li>File manager with text editor, upload and download – share files from any app straight to your Pi</li>
 <li>One-tap commands and scripts, also as dashboard widgets</li>
 <li>Processes, systemd services, Docker containers and logs</li>
+<li>System updates with one tap, running safely on the Pi in the background</li>
+<li>Network tools: interfaces, Wi-Fi signal, ping, port check, open ports, DNS, traceroute, speed test</li>
+<li>Web interfaces (Pi-hole, Portainer, Node-RED …) through a secure SSH tunnel</li>
+<li>Home Assistant: the Pi registers itself via MQTT with all its sensors, optional restart/shutdown buttons</li>
+<li>config.txt editor with switches for I²C, SPI, UART, 1-Wire, LEDs and automatic backups</li>
+<li>Cron scheduler: readable list, wizard for new schedules, on/off switch, test run</li>
 <li>GPIO control (on/off or pulse), pinout chart</li>
 <li>Camera (camera module or USB) and sensors (DS18B20, DHT11/22, BMP/BME280, Sense HAT)</li>
 <li>Background monitoring with notifications and a home-screen widget</li>
-<li>Security: host key pinning, one-tap SSH key setup, biometric app lock, encrypted backup</li>
+<li>Security: host key pinning, one-tap SSH key setup, biometric app lock, encrypted backup, transfer devices via QR code</li>
 <li>Reboot, shutdown, Wake-on-LAN</li>
+<li>English and German</li>
 </ul>
 
 Raspberry Pi is a trademark of Raspberry Pi Ltd. PiCommand is an independent project.

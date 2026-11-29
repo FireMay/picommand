@@ -20,15 +20,23 @@
 ## Features
 
 - **Network scan** – finds SSH devices on your Wi-Fi and flags likely Raspberry Pis
+- **Overview** – all Pis at a glance with CPU, temperature, RAM, storage and uptime
 - **Multiple devices** – password or SSH key (RSA/ED25519), online status, credentials stored encrypted
 - **Monitor** – CPU, temperature (with history), RAM, swap, storage, network, uptime, load
-- **Terminal** – SSH shell with special keys (Tab, Ctrl+C, arrows …)
+- **Terminal** – full xterm-compatible terminal (nano, htop, mc …), keeps running in the background, optional tmux with auto-reconnect
 - **File manager** – browse, upload/download, rename, delete, create folders, text editor
+- **Share to Pi** – send files from any app to a Pi via the Android share menu
 - **Commands** – one-tap commands/scripts, optional sudo, confirmation and dashboard widgets
 - **Processes** – sort by CPU/RAM, filter, terminate/kill
 - **Services** – list systemd services, start/stop/restart, enable/disable autostart
 - **Docker** – containers: start/stop/restart, logs, stats
 - **Logs** – journalctl viewer with service/priority filter, search and live mode
+- **System updates** – shows available apt updates, upgrades in the background on the Pi with live log
+- **Network tools** – interfaces, Wi-Fi signal, ping, port check, open ports, DNS, traceroute, speed test
+- **Web interfaces** – open Pi-hole, Portainer, Node-RED & co. through an SSH tunnel, even if the port is not exposed
+- **Home Assistant** – the Pi registers itself via MQTT discovery (temperature, CPU, RAM, storage, uptime, updates, Wi-Fi, under-voltage), optional restart/shutdown buttons
+- **config.txt editor** – switches for I²C, SPI, UART, 1-Wire, LEDs, GPU memory, raw editor, automatic backups
+- **Cron scheduler** – readable list, schedule wizard, enable/disable, test run, user or root
 - **Background monitoring** – notifications when a Pi goes offline, overheats, runs out of space or reports under-voltage, plus a home-screen widget
 - **Security** – host key pinning (warns if a Pi's identity changes), in-app SSH key generation and setup, biometric app lock, encrypted backup/restore
 - **GPIO** – on/off or pulse, custom pin names (`pinctrl` or `raspi-gpio`)
@@ -37,6 +45,13 @@
 - **Info** – model, OS, kernel, IP, serial, firmware, under-voltage/throttling
 - **Pinout** – colour-coded 40-pin header
 - **Reboot, shutdown, Wake-on-LAN**
+- **Languages** – English and German
+
+## Translations
+
+UI texts live in the code in German; translations are plain JSON files in
+[`app/src/main/assets/lang/`](app/src/main/assets/lang/) (`"German text": "translation"`, `{}` = placeholder).
+To add a language, copy `en.json`, translate the values and add the language code to `I18n.LANGUAGES`. Pull requests welcome!
 
 ## Support
 
@@ -72,14 +87,12 @@ Raspberry Pi is a trademark of Raspberry Pi Ltd. PiCommand is an independent pro
 
 PiCommand ist eine kostenlose Android-App zum Fernsteuern von Raspberry Pis per SSH – ohne Werbung, ohne Abo, ohne Tracking.
 
-**Funktionen:** Netzwerk-Scan, mehrere Geräte, Monitor, Terminal, Dateimanager, Ein-Klick-Befehle, Prozesse, Dienste, Docker, Logs, Hintergrund-Überwachung mit Benachrichtigungen und Widget, Host-Schlüssel-Prüfung, SSH-Schlüssel per Knopfdruck, App-Sperre, verschlüsselte Sicherung, GPIO, Kamera, Sensoren, Geräte-Info, Pinout, Neustart/Herunterfahren und Wake-on-LAN.
+**Funktionen:** Netzwerk-Scan, Übersicht aller Pis, Monitor, vollwertiges Terminal (auch mit tmux), Dateimanager, Teilen auf den Pi, Ein-Klick-Befehle, Prozesse, Dienste, Docker, Logs, System-Updates, Netzwerk-Werkzeuge, Weboberflächen per SSH-Tunnel, Home-Assistant-Anbindung per MQTT, config.txt-Editor, Cron-Planer, Hintergrund-Überwachung mit Benachrichtigungen und Widget, Host-Schlüssel-Prüfung, SSH-Schlüssel per Knopfdruck, App-Sperre, verschlüsselte Sicherung, GPIO, Kamera, Sensoren, Geräte-Info, Pinout, Neustart/Herunterfahren und Wake-on-LAN.
 
 **Unterstützen:** PiCommand ist kostenlos. Wenn dir die App gefällt, freue ich mich über einen [Kaffee auf Ko-fi](https://ko-fi.com/firemay95701).
 
 **Download:** aktuelle APK unter [Releases](../../releases).
 
 **Voraussetzungen auf dem Pi:** SSH aktiviert; für Neustart und sudo-Befehle Passwort im Gerät hinterlegen. Details siehe oben.
-
-**Hinweise:** Das Terminal ist ein einfacher Emulator; Vollbild-Programme wie `nano` oder `htop` laufen nur eingeschränkt.
 
 Raspberry Pi ist eine Marke von Raspberry Pi Ltd. PiCommand ist ein unabhängiges Projekt ohne Verbindung zu Raspberry Pi Ltd.

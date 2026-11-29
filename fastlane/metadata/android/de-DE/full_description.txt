@@ -3,16 +3,24 @@ PiCommand ist eine kostenlose, quelloffene App zum Fernsteuern von Raspberry Pis
 <b>Funktionen</b>
 <ul>
 <li>Netzwerk-Scan: findet Raspberry Pis im WLAN</li>
+<li>Übersicht aller Pis auf einen Blick: CPU, Temperatur, RAM, Speicher, Laufzeit</li>
 <li>Monitor: CPU, Temperatur mit Verlauf, RAM, Speicher, Netzwerk</li>
-<li>Terminal, das im Hintergrund weiterläuft</li>
-<li>Dateimanager mit Texteditor, Upload und Download</li>
+<li>Vollwertiges Terminal (nano, htop, mc …), das im Hintergrund weiterläuft – auf Wunsch in tmux</li>
+<li>Dateimanager mit Texteditor, Upload und Download – Dateien aus jeder App direkt auf den Pi teilen</li>
 <li>Ein-Klick-Befehle und Skripte, auch als Widget im Monitor</li>
 <li>Prozesse, systemd-Dienste, Docker-Container und Logs</li>
+<li>System-Updates per Knopfdruck, laufen sicher im Hintergrund auf dem Pi</li>
+<li>Netzwerk-Werkzeuge: Schnittstellen, WLAN-Signal, Ping, Port-Check, offene Ports, DNS, Traceroute, Speedtest</li>
+<li>Weboberflächen (Pi-hole, Portainer, Node-RED …) über einen sicheren SSH-Tunnel</li>
+<li>Home Assistant: Der Pi meldet sich per MQTT mit allen Sensoren an, optional mit Neustart-/Aus-Knöpfen</li>
+<li>config.txt-Editor mit Schaltern für I²C, SPI, UART, 1-Wire, LEDs und automatischen Sicherungen</li>
+<li>Cron-Planer: verständliche Liste, Assistent für neue Zeitpläne, Ein/Aus-Schalter, Testlauf</li>
 <li>GPIO schalten (Ein/Aus oder Impuls), Pinout-Plan</li>
 <li>Kamera (Kameramodul oder USB) und Sensoren (DS18B20, DHT11/22, BMP/BME280, Sense HAT)</li>
 <li>Hintergrund-Überwachung mit Benachrichtigungen und Homescreen-Widget</li>
-<li>Sicherheit: Host-Schlüssel-Prüfung, SSH-Schlüssel per Knopfdruck, App-Sperre, verschlüsselte Sicherung</li>
+<li>Sicherheit: Host-Schlüssel-Prüfung, SSH-Schlüssel per Knopfdruck, App-Sperre, verschlüsselte Sicherung, Geräte per QR-Code übertragen</li>
 <li>Neustart, Herunterfahren, Wake-on-LAN</li>
+<li>Deutsch und Englisch</li>
 </ul>
 
 Raspberry Pi ist eine Marke von Raspberry Pi Ltd. PiCommand ist ein unabhängiges Projekt.

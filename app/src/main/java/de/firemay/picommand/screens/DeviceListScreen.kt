@@ -1,6 +1,7 @@
 package de.firemay.picommand.screens
 
 import de.firemay.picommand.i18n.tr
+import de.firemay.picommand.monitor.Monitor
 
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -131,6 +132,7 @@ fun DeviceListScreen(onOpen: (String) -> Unit, onAdd: () -> Unit, onEdit: (Strin
         )
     }
     var showDonate by remember { mutableStateOf(DONATE_URL.isNotBlank() && AppSettings.shouldShowDonateHint()) }
+    var showUpdatePrompt by remember { mutableStateOf(AppSettings.updatePromptPending) }
     LaunchedEffect(Unit) {
         val now = System.currentTimeMillis()
         if (AppSettings.autoUpdateCheck && now - AppSettings.lastUpdateCheck > 6 * 3600_000L) {
@@ -208,7 +210,17 @@ fun DeviceListScreen(onOpen: (String) -> Unit, onAdd: () -> Unit, onEdit: (Strin
                 contentPadding = PaddingValues(16.dp, 8.dp, 16.dp, 170.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                if (showDonate) {
+                if (showUpdatePrompt) {
+                    item(key = "updateprompt") {
+                        UpdatePromptCard { enable ->
+                            AppSettings.autoUpdateCheck = enable
+                            AppSettings.updatePromptPending = false
+                            showUpdatePrompt = false
+                            if (enable) Monitor.schedule(context)
+                        }
+                    }
+                }
+                if (showDonate && !showUpdatePrompt) {
                     item(key = "donate") {
                         DonateHintCard(
                             onDonate = {
@@ -365,6 +377,28 @@ private fun DeviceRow(
 }
 
 
+
+@Composable
+private fun UpdatePromptCard(onChoice: (Boolean) -> Unit) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)
+    ) {
+        Column(Modifier.padding(16.dp)) {
+            Text(tr("Automatisch nach Updates suchen?"), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+            Text(
+                tr("PiCommand kann bei GitHub nachsehen, ob es eine neue Version gibt. Dabei wird nur die Versionsnummer abgefragt, es werden keine Daten über dich gesendet. Du kannst das jederzeit in den Einstellungen ändern."),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSecondaryContainer,
+                modifier = Modifier.padding(top = 6.dp)
+            )
+            Row(Modifier.padding(top = 4.dp)) {
+                TextButton(onClick = { onChoice(true) }) { Text(tr("Ja, aktivieren")) }
+                TextButton(onClick = { onChoice(false) }) { Text(tr("Nein danke"), color = Muted) }
+            }
+        }
+    }
+}
 
 @Composable
 private fun DonateHintCard(onDonate: () -> Unit, onLater: () -> Unit, onNever: () -> Unit) {
