@@ -4,6 +4,11 @@ plugins {
 }
 
 android {
+    // Kein verschlüsselter Google-Abhängigkeitsblock in der APK (Vorgabe von IzzyOnDroid/F-Droid)
+    dependenciesInfo {
+        includeInApk = false
+        includeInBundle = false
+    }
     namespace = "de.firemay.picommand"
     compileSdk = 34
 
