@@ -60,6 +60,9 @@ import de.firemay.picommand.ui.PiGreen
 import de.firemay.picommand.ui.PiScaffold
 import kotlinx.coroutines.launch
 
+/** Ports, die sicher keine Weboberfläche sind */
+private val NOT_WEB = setOf(22, 25, 53, 111, 139, 445, 631, 1883, 1884, 5353, 3306, 5432, 6379, 27017)
+
 /** Bekannte Web-Oberflächen, die beim Suchen erkannt werden */
 private val KNOWN_PORTS = mapOf(
     80 to "Webserver", 443 to tr("Webserver (HTTPS)"), 8123 to "Home Assistant", 9000 to "Portainer",
@@ -107,14 +110,32 @@ fun WebScreen(device: Device, onBack: () -> Unit) {
         searching = true
         scope.launch {
             found = try {
-                val r = SshManager.get(device).exec("ss -tlnH 2>/dev/null", 15_000)
+                val client = SshManager.get(device)
+                val r = client.exec("ss -tlnH 2>/dev/null", 15_000)
                 val known = device.webLinks.map { it.port }.toSet()
-                r.out.lines().mapNotNull { l ->
+                val ports = r.out.lines().mapNotNull { l ->
                     val local = l.trim().split(Regex("\\s+")).getOrNull(3) ?: return@mapNotNull null
                     local.substringAfterLast(':').toIntOrNull()
                 }.distinct().sorted()
-                    .filter { it != 22 && it !in known && it != 53 && it != 631 && it !in 1883..1884 && it != 5353 }
-                    .map { p -> WebLink(name = KNOWN_PORTS[p] ?: tr("Port $p"), port = p, https = p in setOf(443, 8443, 9443, 5001)) }
+                    .filter { it !in known && it !in NOT_WEB }
+                // Nur Ports anzeigen, die wirklich per HTTP(S) antworten (curl ist auf Raspberry Pi OS vorhanden)
+                val probe = if (ports.isEmpty()) "" else client.exec(
+                    "command -v curl >/dev/null || { echo NOCURL; exit 0; }; for p in ${ports.joinToString(" ")}; do " +
+                            "c=$(curl -s -o /dev/null -m 2 -w '%{http_code}' http://127.0.0.1:\$p/ 2>/dev/null); " +
+                            "[ \"\$c\" = 000 ] && c=$(curl -sk -o /dev/null -m 2 -w 'S%{http_code}' https://127.0.0.1:\$p/ 2>/dev/null); " +
+                            "echo \"\$p \$c\"; done", 60_000
+                ).out
+                val web: Map<Int, Boolean>? = if (probe.contains("NOCURL")) null else probe.lines().mapNotNull { l ->
+                    val f = l.trim().split(" ")
+                    val port = f.getOrNull(0)?.toIntOrNull() ?: return@mapNotNull null
+                    val code = f.getOrNull(1) ?: ""
+                    if (code.isEmpty() || code == "000" || code == "S000") null else port to code.startsWith("S")
+                }.toMap()
+                ports.filter { web == null || it in web }
+                    .map { p ->
+                        WebLink(name = KNOWN_PORTS[p] ?: "", port = p,
+                            https = web?.get(p) ?: (p in setOf(443, 8443, 9443, 5001)))
+                    }
             } catch (e: Exception) {
                 Toast.makeText(context, friendlyError(e), Toast.LENGTH_LONG).show()
                 null
@@ -204,8 +225,12 @@ fun WebScreen(device: Device, onBack: () -> Unit) {
                     }) {
                         Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
-                                Text(l.name)
-                                Text(tr("Port ${l.port}"), color = Muted, style = MaterialTheme.typography.bodySmall)
+                                Text(l.name.ifBlank { tr("Port ${l.port}") })
+                                Text(
+                                    (if (l.name.isBlank()) tr("Weboberfläche gefunden") else tr("Port ${l.port}")) +
+                                            if (l.https) " · HTTPS" else "",
+                                    color = Muted, style = MaterialTheme.typography.bodySmall
+                                )
                             }
                             Icon(Icons.Filled.Add, tr("Übernehmen"))
                         }

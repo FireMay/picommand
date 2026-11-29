@@ -527,6 +527,7 @@
  "Web-Oberflächen": "Web interfaces",
  "Web-Tunnel offen: {}": "Web tunnel open: {}",
  "Web-UIs": "Web UIs",
+ "Weboberfläche gefunden": "Web interface found",
  "Webserver (HTTPS)": "Web server (HTTPS)",
  "Weder 'pinctrl' noch 'raspi-gpio' gefunden. Installieren: sudo apt install raspi-gpio": "Neither 'pinctrl' nor 'raspi-gpio' found. Install: sudo apt install raspi-gpio",
  "Weniger = mehr RAM für Programme. Ohne Bildschirm reichen 16–64 MB. Bei Pi 5 ohne Wirkung.": "Less = more RAM for programs. Without a display 16–64 MB is enough. No effect on Pi 5.",

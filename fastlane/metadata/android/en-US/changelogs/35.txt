@@ -1,0 +1,3 @@
+- Process list no longer shows its own ps command
+- Web UI search only lists ports that really answer HTTP(S)
+- New screenshots

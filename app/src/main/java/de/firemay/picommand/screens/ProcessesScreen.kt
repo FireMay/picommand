@@ -83,7 +83,7 @@ fun ProcessesScreen(device: Device, onBack: () -> Unit) {
                         name = p[4],
                         args = p.getOrElse(5) { "" }
                     )
-                }
+                }.filterNot { (it.name == "ps" && it.args.startsWith("ps -eo pid=")) || (it.name == "head" && it.args == "head -n 150") }
                 error = null
             } catch (e: Exception) {
                 error = friendlyError(e)

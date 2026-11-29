@@ -1,0 +1,3 @@
+- Prozessliste zeigt den eigenen ps-Befehl nicht mehr
+- Web-UI-Suche zeigt nur Ports, die wirklich per HTTP(S) antworten
+- Neue Screenshots

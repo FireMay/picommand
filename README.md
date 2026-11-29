@@ -10,10 +10,12 @@
 <p align="center">
   <img src="fastlane/metadata/android/de-DE/images/phoneScreenshots/01-geraete.png" width="200" alt="01-geraete">
   <img src="fastlane/metadata/android/de-DE/images/phoneScreenshots/02-menue.png" width="200" alt="02-menue">
-  <img src="fastlane/metadata/android/de-DE/images/phoneScreenshots/03-monitor.png" width="200" alt="03-monitor">
-  <img src="fastlane/metadata/android/de-DE/images/phoneScreenshots/09-dateien.png" width="200" alt="09-dateien">
-  <img src="fastlane/metadata/android/de-DE/images/phoneScreenshots/04-dienste.png" width="200" alt="04-dienste">
-  <img src="fastlane/metadata/android/de-DE/images/phoneScreenshots/05-gpio.png" width="200" alt="05-gpio">
+  <img src="fastlane/metadata/android/de-DE/images/phoneScreenshots/04-monitor.png" width="200" alt="04-monitor">
+  <img src="fastlane/metadata/android/de-DE/images/phoneScreenshots/05-terminal.png" width="200" alt="05-terminal">
+  <img src="fastlane/metadata/android/de-DE/images/phoneScreenshots/06-dateien.png" width="200" alt="06-dateien">
+  <img src="fastlane/metadata/android/de-DE/images/phoneScreenshots/09-homeassistant.png" width="200" alt="09-homeassistant">
+  <img src="fastlane/metadata/android/de-DE/images/phoneScreenshots/10-config.png" width="200" alt="10-config">
+  <img src="fastlane/metadata/android/de-DE/images/phoneScreenshots/12-scan.png" width="200" alt="12-scan">
 </p>
 
 
