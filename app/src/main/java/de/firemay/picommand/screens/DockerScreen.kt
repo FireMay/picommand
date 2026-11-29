@@ -1,5 +1,7 @@
 package de.firemay.picommand.screens
 
+import de.firemay.picommand.i18n.tr
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -77,7 +79,7 @@ fun DockerScreen(device: Device, onBack: () -> Unit) {
         try {
             val check = client.exec("command -v docker >/dev/null 2>&1 && echo YES || echo NO")
             if (check.out.trim() != "YES") {
-                error = "Docker ist auf diesem Pi nicht installiert.\nInstallation: curl -fsSL https://get.docker.com | sh"
+                error = tr("Docker ist auf diesem Pi nicht installiert.\nInstallation: curl -fsSL https://get.docker.com | sh")
                 containers = emptyList()
             } else {
                 val listCmd = "ps -a --format '{{json .}}'"
@@ -113,7 +115,7 @@ fun DockerScreen(device: Device, onBack: () -> Unit) {
         scope.launch {
             val text = try {
                 val r = client.exec(docker(args), 120_000)
-                if (r.ok) r.text.ifBlank { "Erledigt." } else "Fehler (Exit ${r.code}):\n${r.text}"
+                if (r.ok) r.text.ifBlank { tr("Erledigt.") } else tr("Fehler (Exit ${r.code}):\n${r.text}")
             } catch (e: Exception) {
                 friendlyError(e)
             }
@@ -125,15 +127,15 @@ fun DockerScreen(device: Device, onBack: () -> Unit) {
 
     PiScaffold(
         title = "Docker",
-        subtitle = "${containers.count { it.state == "running" }} von ${containers.size} laufen · ${device.displayName}",
+        subtitle = tr("${containers.count { it.state == "running" }} von ${containers.size} laufen · ${device.displayName}"),
         onBack = onBack,
-        actions = { IconButton(onClick = { refresh++ }) { Icon(Icons.Filled.Refresh, "Aktualisieren") } }
+        actions = { IconButton(onClick = { refresh++ }) { Icon(Icons.Filled.Refresh, tr("Aktualisieren")) } }
     ) { pad ->
         Column(Modifier.fillMaxSize().padding(pad)) {
             if (loading) LinearProgressIndicator(Modifier.fillMaxWidth())
             error?.let { ErrorCard(it, Modifier.padding(12.dp)) }
             if (!loading && error == null && containers.isEmpty()) {
-                Text("Keine Container vorhanden.", color = Muted, modifier = Modifier.padding(16.dp))
+                Text(tr("Keine Container vorhanden."), color = Muted, modifier = Modifier.padding(16.dp))
             }
             LazyColumn(
                 contentPadding = PaddingValues(16.dp, 8.dp, 16.dp, 24.dp),
@@ -179,19 +181,19 @@ fun DockerScreen(device: Device, onBack: () -> Unit) {
                     Text(c.status, modifier = Modifier.padding(top = 4.dp))
                     Row(Modifier.padding(top = 12.dp).horizontalScroll(rememberScrollState())) {
                         if (c.state == "running") {
-                            TextButton(onClick = { selected = null; run("${c.name}: Neustart", "restart $id", true) }) { Text("Neustart") }
-                            TextButton(onClick = { selected = null; run("${c.name}: Stopp", "stop $id", true) }) { Text("Stopp", color = Danger) }
+                            TextButton(onClick = { selected = null; run(tr("${c.name}: Neustart"), "restart $id", true) }) { Text(tr("Neustart")) }
+                            TextButton(onClick = { selected = null; run(tr("${c.name}: Stopp"), "stop $id", true) }) { Text(tr("Stopp"), color = Danger) }
                         } else {
-                            TextButton(onClick = { selected = null; run("${c.name}: Start", "start $id", true) }) { Text("Start") }
+                            TextButton(onClick = { selected = null; run(tr("${c.name}: Start"), "start $id", true) }) { Text("Start") }
                         }
                     }
                     Row(Modifier.horizontalScroll(rememberScrollState())) {
-                        TextButton(onClick = { selected = null; run("${c.name}: Logs", "logs --tail 200 $id 2>&1", false) }) { Text("Logs") }
-                        TextButton(onClick = { selected = null; run("${c.name}: Statistik", "stats --no-stream $id", false) }) { Text("Auslastung") }
+                        TextButton(onClick = { selected = null; run(tr("${c.name}: Logs"), "logs --tail 200 $id 2>&1", false) }) { Text("Logs") }
+                        TextButton(onClick = { selected = null; run(tr("${c.name}: Statistik"), "stats --no-stream $id", false) }) { Text(tr("Auslastung")) }
                     }
                 }
             },
-            confirmButton = { TextButton(onClick = { selected = null }) { Text("Schließen") } }
+            confirmButton = { TextButton(onClick = { selected = null }) { Text(tr("Schließen")) } }
         )
     }
     output?.let { (title, text) ->

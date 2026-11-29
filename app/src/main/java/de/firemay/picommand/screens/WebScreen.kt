@@ -1,5 +1,7 @@
 package de.firemay.picommand.screens
 
+import de.firemay.picommand.i18n.tr
+
 import android.content.Intent
 import android.net.Uri
 import android.widget.Toast
@@ -60,12 +62,12 @@ import kotlinx.coroutines.launch
 
 /** Bekannte Web-Oberflächen, die beim Suchen erkannt werden */
 private val KNOWN_PORTS = mapOf(
-    80 to "Webserver", 443 to "Webserver (HTTPS)", 8123 to "Home Assistant", 9000 to "Portainer",
-    9443 to "Portainer (HTTPS)", 1880 to "Node-RED", 3000 to "Grafana", 8080 to "Web-Oberfläche",
-    8081 to "Web-Oberfläche", 8096 to "Jellyfin", 32400 to "Plex", 19999 to "Netdata", 9090 to "Cockpit / Prometheus",
-    8086 to "InfluxDB", 5000 to "Web-App", 8000 to "Web-App", 8443 to "Web-Oberfläche (HTTPS)", 81 to "Nginx Proxy Manager",
-    8384 to "Syncthing", 8090 to "Web-Oberfläche", 3001 to "Uptime Kuma", 8888 to "Web-Oberfläche", 9091 to "Transmission",
-    10000 to "Webmin", 4533 to "Navidrome", 8989 to "Sonarr", 7878 to "Radarr", 5001 to "Web-App (HTTPS)"
+    80 to "Webserver", 443 to tr("Webserver (HTTPS)"), 8123 to "Home Assistant", 9000 to "Portainer",
+    9443 to tr("Portainer (HTTPS)"), 1880 to "Node-RED", 3000 to "Grafana", 8080 to tr("Web-Oberfläche"),
+    8081 to tr("Web-Oberfläche"), 8096 to "Jellyfin", 32400 to "Plex", 19999 to "Netdata", 9090 to tr("Cockpit / Prometheus"),
+    8086 to "InfluxDB", 5000 to tr("Web-App"), 8000 to tr("Web-App"), 8443 to tr("Web-Oberfläche (HTTPS)"), 81 to "Nginx Proxy Manager",
+    8384 to "Syncthing", 8090 to tr("Web-Oberfläche"), 3001 to "Uptime Kuma", 8888 to tr("Web-Oberfläche"), 9091 to "Transmission",
+    10000 to "Webmin", 4533 to "Navidrome", 8989 to "Sonarr", 7878 to "Radarr", 5001 to tr("Web-App (HTTPS)")
 )
 
 @Composable
@@ -94,7 +96,7 @@ fun WebScreen(device: Device, onBack: () -> Unit) {
                 val t = Tunnels.open(device, link)
                 context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(t.url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
             } catch (e: Exception) {
-                Toast.makeText(context, "Tunnel fehlgeschlagen: " + friendlyError(e), Toast.LENGTH_LONG).show()
+                Toast.makeText(context, tr("Tunnel fehlgeschlagen: ") + friendlyError(e), Toast.LENGTH_LONG).show()
             } finally {
                 opening = null
             }
@@ -112,7 +114,7 @@ fun WebScreen(device: Device, onBack: () -> Unit) {
                     local.substringAfterLast(':').toIntOrNull()
                 }.distinct().sorted()
                     .filter { it != 22 && it !in known && it != 53 && it != 631 && it !in 1883..1884 && it != 5353 }
-                    .map { p -> WebLink(name = KNOWN_PORTS[p] ?: "Port $p", port = p, https = p in setOf(443, 8443, 9443, 5001)) }
+                    .map { p -> WebLink(name = KNOWN_PORTS[p] ?: tr("Port $p"), port = p, https = p in setOf(443, 8443, 9443, 5001)) }
             } catch (e: Exception) {
                 Toast.makeText(context, friendlyError(e), Toast.LENGTH_LONG).show()
                 null
@@ -122,11 +124,11 @@ fun WebScreen(device: Device, onBack: () -> Unit) {
     }
 
     PiScaffold(
-        title = "Web-Oberflächen", subtitle = device.displayName, onBack = onBack,
+        title = tr("Web-Oberflächen"), subtitle = device.displayName, onBack = onBack,
         floatingActionButton = {
             ExtendedFloatingActionButton(
                 onClick = { edit = WebLink(name = "", port = 80) },
-                icon = { Icon(Icons.Filled.Add, null) }, text = { Text("Hinzufügen") }
+                icon = { Icon(Icons.Filled.Add, null) }, text = { Text(tr("Hinzufügen")) }
             )
         }
     ) { pad ->
@@ -136,15 +138,15 @@ fun WebScreen(device: Device, onBack: () -> Unit) {
         ) {
             item {
                 Text(
-                    "Öffnet Weboberflächen des Pi (z. B. Home Assistant, Portainer, Pi-hole) sicher über SSH – " +
-                            "auch wenn der Port im Netzwerk nicht freigegeben ist. Der Tunnel bleibt offen, " +
-                            "solange er in der Benachrichtigung angezeigt wird.",
+                    tr("Öffnet Weboberflächen des Pi (z. B. Home Assistant, Portainer, Pi-hole) sicher über SSH – ") +
+                            tr("auch wenn der Port im Netzwerk nicht freigegeben ist. Der Tunnel bleibt offen, ") +
+                            tr("solange er in der Benachrichtigung angezeigt wird."),
                     color = Muted, style = MaterialTheme.typography.bodySmall
                 )
             }
             if (device.webLinks.isEmpty()) {
                 item {
-                    Text("Noch keine Web-Oberfläche angelegt. Tippe auf „Dienste suchen“ oder „Hinzufügen“.",
+                    Text(tr("Noch keine Web-Oberfläche angelegt. Tippe auf „Dienste suchen“ oder „Hinzufügen“."),
                         modifier = Modifier.padding(vertical = 12.dp))
                 }
             }
@@ -157,7 +159,7 @@ fun WebScreen(device: Device, onBack: () -> Unit) {
                 ) {
                     Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
-                            Text(link.name.ifBlank { "Port ${link.port}" }, style = MaterialTheme.typography.titleMedium)
+                            Text(link.name.ifBlank { tr("Port ${link.port}") }, style = MaterialTheme.typography.titleMedium)
                             Text(
                                 (if (link.https) "https://" else "http://") +
                                         (if (link.target == "localhost") "Pi" else link.target) + ":${link.port}${link.path}",
@@ -165,7 +167,7 @@ fun WebScreen(device: Device, onBack: () -> Unit) {
                             )
                             if (tunnel != null) {
                                 Text(
-                                    if (up) "● Tunnel offen: 127.0.0.1:${tunnel.localPort}" else "● Verbinde neu …",
+                                    if (up) tr("● Tunnel offen: 127.0.0.1:${tunnel.localPort}") else tr("● Verbinde neu …"),
                                     color = if (up) PiGreen else Muted, style = MaterialTheme.typography.labelSmall
                                 )
                             }
@@ -173,25 +175,25 @@ fun WebScreen(device: Device, onBack: () -> Unit) {
                         if (opening == link.id) {
                             CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp)
                         } else {
-                            IconButton(onClick = { open(link) }) { Icon(Icons.Filled.OpenInBrowser, "Öffnen") }
+                            IconButton(onClick = { open(link) }) { Icon(Icons.Filled.OpenInBrowser, tr("Öffnen")) }
                         }
                         if (tunnel != null) {
-                            IconButton(onClick = { Tunnels.close(tunnel) }) { Icon(Icons.Filled.Close, "Tunnel schließen") }
+                            IconButton(onClick = { Tunnels.close(tunnel) }) { Icon(Icons.Filled.Close, tr("Tunnel schließen")) }
                         }
-                        IconButton(onClick = { edit = link }) { Icon(Icons.Filled.Edit, "Bearbeiten") }
+                        IconButton(onClick = { edit = link }) { Icon(Icons.Filled.Edit, tr("Bearbeiten")) }
                     }
                 }
             }
             item {
                 OutlinedButton(onClick = { search() }, enabled = !searching) {
                     Icon(Icons.Filled.Search, null)
-                    Text(if (searching) "  Suche …" else "  Dienste auf dem Pi suchen")
+                    Text(if (searching) tr("  Suche …") else tr("  Dienste auf dem Pi suchen"))
                 }
             }
             found?.let { list ->
                 item {
                     Text(
-                        if (list.isEmpty()) "Keine weiteren Dienste gefunden." else "Gefunden – antippen zum Übernehmen:",
+                        if (list.isEmpty()) tr("Keine weiteren Dienste gefunden.") else tr("Gefunden – antippen zum Übernehmen:"),
                         style = MaterialTheme.typography.titleSmall
                     )
                 }
@@ -203,9 +205,9 @@ fun WebScreen(device: Device, onBack: () -> Unit) {
                         Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
                                 Text(l.name)
-                                Text("Port ${l.port}", color = Muted, style = MaterialTheme.typography.bodySmall)
+                                Text(tr("Port ${l.port}"), color = Muted, style = MaterialTheme.typography.bodySmall)
                             }
-                            Icon(Icons.Filled.Add, "Übernehmen")
+                            Icon(Icons.Filled.Add, tr("Übernehmen"))
                         }
                     }
                 }
@@ -239,23 +241,23 @@ private fun WebLinkDialog(initial: WebLink, isNew: Boolean, onSave: (WebLink) ->
     val p = port.toIntOrNull()
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(if (isNew) "Web-Oberfläche hinzufügen" else "Web-Oberfläche bearbeiten") },
+        title = { Text(if (isNew) tr("Web-Oberfläche hinzufügen") else tr("Web-Oberfläche bearbeiten")) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(name, { name = it }, label = { Text("Name") }, singleLine = true,
-                    placeholder = { Text("z. B. Pi-hole") })
+                    placeholder = { Text(tr("z. B. Pi-hole")) })
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(port, { port = it.filter(Char::isDigit).take(5) }, label = { Text("Port") },
                         singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         modifier = Modifier.width(100.dp))
-                    OutlinedTextField(path, { path = it }, label = { Text("Pfad") }, singleLine = true,
+                    OutlinedTextField(path, { path = it }, label = { Text(tr("Pfad")) }, singleLine = true,
                         placeholder = { Text("/admin") }, modifier = Modifier.weight(1f))
                 }
-                OutlinedTextField(target, { target = it.trim() }, label = { Text("Ziel aus Sicht des Pi") }, singleLine = true,
-                    supportingText = { Text("„localhost“ = der Pi selbst. Oder ein anderes Gerät in seinem Netz, z. B. 192.168.1.1") })
+                OutlinedTextField(target, { target = it.trim() }, label = { Text(tr("Ziel aus Sicht des Pi")) }, singleLine = true,
+                    supportingText = { Text(tr("„localhost“ = der Pi selbst. Oder ein anderes Gerät in seinem Netz, z. B. 192.168.1.1")) })
                 Row(Modifier.clickable { https = !https }, verticalAlignment = Alignment.CenterVertically) {
                     Checkbox(https, { https = it })
-                    Text("HTTPS verwenden")
+                    Text(tr("HTTPS verwenden"))
                 }
             }
         },
@@ -265,12 +267,12 @@ private fun WebLinkDialog(initial: WebLink, isNew: Boolean, onSave: (WebLink) ->
                     name = name.trim(), port = p ?: 80, target = target.ifBlank { "localhost" },
                     path = path.trim().ifBlank { "/" }.let { if (it.startsWith("/")) it else "/$it" }, https = https
                 ))
-            }) { Text("Speichern") }
+            }) { Text(tr("Speichern")) }
         },
         dismissButton = {
             Row {
-                if (!isNew) TextButton(onClick = onDelete) { Icon(Icons.Filled.Delete, null); Text(" Löschen") }
-                TextButton(onClick = onDismiss) { Text("Abbrechen") }
+                if (!isNew) TextButton(onClick = onDelete) { Icon(Icons.Filled.Delete, null); Text(tr(" Löschen")) }
+                TextButton(onClick = onDismiss) { Text(tr("Abbrechen")) }
             }
         }
     )

@@ -1,5 +1,7 @@
 package de.firemay.picommand.screens
 
+import de.firemay.picommand.i18n.tr
+
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -63,10 +65,10 @@ import de.firemay.picommand.ui.PiScaffold
 import kotlinx.coroutines.launch
 
 private val examples = listOf(
-    CustomCommand(name = "System aktualisieren", command = "apt update && apt -y full-upgrade", sudo = true, confirm = true),
-    CustomCommand(name = "Python-Skript starten", command = "python3 /home/pi/skript.py"),
-    CustomCommand(name = "Freier Speicher", command = "df -h /", widget = true),
-    CustomCommand(name = "Dienst neu starten", command = "systemctl restart DIENSTNAME", sudo = true, confirm = true),
+    CustomCommand(name = tr("System aktualisieren"), command = "apt update && apt -y full-upgrade", sudo = true, confirm = true),
+    CustomCommand(name = tr("Python-Skript starten"), command = "python3 /home/pi/skript.py"),
+    CustomCommand(name = tr("Freier Speicher"), command = "df -h /", widget = true),
+    CustomCommand(name = tr("Dienst neu starten"), command = "systemctl restart DIENSTNAME", sudo = true, confirm = true),
 )
 
 @Composable
@@ -85,9 +87,9 @@ fun CommandsScreen(device: Device, onBack: () -> Unit) {
         scope.launch {
             val text = try {
                 val r = client.exec(if (c.sudo) client.sudo(c.command) else c.command, 15 * 60_000)
-                (if (r.ok) "" else "[Exit-Code ${r.code}]\n") + r.text
+                (if (r.ok) "" else tr("[Exit-Code ${r.code}]\n")) + r.text
             } catch (e: Exception) {
-                "Fehler: " + friendlyError(e)
+                tr("Fehler: ") + friendlyError(e)
             }
             output = c.name to text
             running = false
@@ -104,14 +106,14 @@ fun CommandsScreen(device: Device, onBack: () -> Unit) {
     }
 
     PiScaffold(
-        title = "Befehle",
+        title = tr("Befehle"),
         subtitle = device.displayName,
         onBack = onBack,
         floatingActionButton = {
             ExtendedFloatingActionButton(
                 onClick = { editing = CustomCommand() },
                 icon = { Icon(Icons.Filled.Add, null) },
-                text = { Text("Neuer Befehl") }
+                text = { Text(tr("Neuer Befehl")) }
             )
         }
     ) { pad ->
@@ -122,13 +124,13 @@ fun CommandsScreen(device: Device, onBack: () -> Unit) {
                 verticalArrangement = Arrangement.Center
             ) {
                 Icon(Icons.Filled.TouchApp, null, tint = MaterialTheme.colorScheme.primary)
-                Text("Ein-Klick-Befehle", style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(top = 8.dp))
+                Text(tr("Ein-Klick-Befehle"), style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(top = 8.dp))
                 Text(
-                    "Lege Befehle oder Skripte an, die du mit einem Tipp startest. Mit \"Widget\" erscheint die Ausgabe im Monitor.",
+                    tr("Lege Befehle oder Skripte an, die du mit einem Tipp startest. Mit \"Widget\" erscheint die Ausgabe im Monitor."),
                     color = Muted, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 8.dp, bottom = 16.dp)
                 )
                 TextButton(onClick = { examples.forEach { saveCommand(it.copy(id = java.util.UUID.randomUUID().toString())) } }) {
-                    Text("Beispiele hinzufügen")
+                    Text(tr("Beispiele hinzufügen"))
                 }
             }
         } else {
@@ -151,7 +153,7 @@ fun CommandsScreen(device: Device, onBack: () -> Unit) {
                                     style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
                                 val tags = listOfNotNull(
                                     if (c.sudo) "sudo" else null,
-                                    if (c.confirm) "mit Rückfrage" else null,
+                                    if (c.confirm) tr("mit Rückfrage") else null,
                                     if (c.widget) "Widget" else null
                                 )
                                 if (tags.isNotEmpty()) {
@@ -160,11 +162,11 @@ fun CommandsScreen(device: Device, onBack: () -> Unit) {
                                 }
                             }
                             Box {
-                                IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, "Menü") }
+                                IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, tr("Menü")) }
                                 DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                                    DropdownMenuItem(text = { Text("Bearbeiten") }, leadingIcon = { Icon(Icons.Filled.Edit, null) },
+                                    DropdownMenuItem(text = { Text(tr("Bearbeiten")) }, leadingIcon = { Icon(Icons.Filled.Edit, null) },
                                         onClick = { menu = false; editing = c })
-                                    DropdownMenuItem(text = { Text("Löschen", color = Danger) },
+                                    DropdownMenuItem(text = { Text(tr("Löschen"), color = Danger) },
                                         leadingIcon = { Icon(Icons.Filled.Delete, null, tint = Danger) },
                                         onClick = { menu = false; toDelete = c })
                                 }
@@ -180,11 +182,11 @@ fun CommandsScreen(device: Device, onBack: () -> Unit) {
         CommandEditDialog(c, onDismiss = { editing = null }, onSave = { saveCommand(it); editing = null })
     }
     confirmRun?.let { c ->
-        ConfirmDialog("Ausführen?", "\"${c.name}\" jetzt ausführen?\n\n${c.command}", "Ausführen",
+        ConfirmDialog(tr("Ausführen?"), tr("\"${c.name}\" jetzt ausführen?\n\n${c.command}"), tr("Ausführen"),
             onConfirm = { execute(c) }, onDismiss = { confirmRun = null })
     }
     toDelete?.let { c ->
-        ConfirmDialog("Löschen?", "Befehl \"${c.name}\" löschen?", "Löschen", danger = true,
+        ConfirmDialog(tr("Löschen?"), tr("Befehl \"${c.name}\" löschen?"), tr("Löschen"), danger = true,
             onConfirm = { DeviceStore.update(device.id) { d -> d.copy(commands = d.commands.filterNot { it.id == c.id }) } },
             onDismiss = { toDelete = null })
     }
@@ -202,28 +204,28 @@ private fun CommandEditDialog(initial: CustomCommand, onDismiss: () -> Unit, onS
     var widget by remember { mutableStateOf(initial.widget) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(if (initial.name.isEmpty()) "Neuer Befehl" else "Befehl bearbeiten") },
+        title = { Text(if (initial.name.isEmpty()) tr("Neuer Befehl") else tr("Befehl bearbeiten")) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(name, { name = it }, label = { Text("Name") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(
-                    command, { command = it }, label = { Text("Befehl / Skript") },
+                    command, { command = it }, label = { Text(tr("Befehl / Skript")) },
                     textStyle = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace),
                     keyboardOptions = KeyboardOptions(autoCorrect = false, capitalization = KeyboardCapitalization.None),
                     modifier = Modifier.fillMaxWidth().height(130.dp)
                 )
                 CheckRow("Mit sudo (Root-Rechte)", sudo) { sudo = it }
-                CheckRow("Vor dem Ausführen nachfragen", confirm) { confirm = it }
-                CheckRow("Als Widget im Monitor anzeigen", widget) { widget = it }
+                CheckRow(tr("Vor dem Ausführen nachfragen"), confirm) { confirm = it }
+                CheckRow(tr("Als Widget im Monitor anzeigen"), widget) { widget = it }
             }
         },
         confirmButton = {
             TextButton(
                 enabled = name.isNotBlank() && command.isNotBlank(),
                 onClick = { onSave(initial.copy(name = name.trim(), command = command.trim(), sudo = sudo, confirm = confirm, widget = widget)) }
-            ) { Text("Speichern") }
+            ) { Text(tr("Speichern")) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Abbrechen") } }
+        dismissButton = { TextButton(onClick = onDismiss) { Text(tr("Abbrechen")) } }
     )
 }
 

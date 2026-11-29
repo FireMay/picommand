@@ -1,5 +1,7 @@
 package de.firemay.picommand.screens
 
+import de.firemay.picommand.i18n.tr
+
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.material.icons.filled.QrCode
@@ -116,14 +118,14 @@ fun DeviceListScreen(onOpen: (String) -> Unit, onAdd: () -> Unit, onEdit: (Strin
         when {
             text == null -> {}
             QrShare.looksValid(text) -> scannedQr = text
-            else -> Toast.makeText(context, "Das ist kein PiCommand-QR-Code.", Toast.LENGTH_LONG).show()
+            else -> Toast.makeText(context, tr("Das ist kein PiCommand-QR-Code."), Toast.LENGTH_LONG).show()
         }
     }
     fun startScan() {
         scanLauncher.launch(
             ScanOptions()
                 .setDesiredBarcodeFormats(ScanOptions.QR_CODE)
-                .setPrompt("QR-Code vom anderen Gerät scannen")
+                .setPrompt(tr("QR-Code vom anderen Gerät scannen"))
                 .setBeepEnabled(false)
                 .setOrientationLocked(false)
         )
@@ -142,24 +144,24 @@ fun DeviceListScreen(onOpen: (String) -> Unit, onAdd: () -> Unit, onEdit: (Strin
 
     PiScaffold(
         title = "PiCommand",
-        subtitle = "${devices.size} Gerät(e)",
+        subtitle = tr("${devices.size} Gerät(e)"),
         actions = {
             if (devices.size > 1) {
-                IconButton(onClick = onOverview) { Icon(Icons.Filled.Dashboard, "Übersicht aller Pis") }
+                IconButton(onClick = onOverview) { Icon(Icons.Filled.Dashboard, tr("Übersicht aller Pis")) }
             }
-            IconButton(onClick = onScan) { Icon(Icons.Filled.Search, "Netzwerk scannen") }
-            IconButton(onClick = { refreshTick++ }) { Icon(Icons.Filled.Refresh, "Status aktualisieren") }
+            IconButton(onClick = onScan) { Icon(Icons.Filled.Search, tr("Netzwerk scannen")) }
+            IconButton(onClick = { refreshTick++ }) { Icon(Icons.Filled.Refresh, tr("Status aktualisieren")) }
             var topMenu by remember { mutableStateOf(false) }
             Box {
-                IconButton(onClick = { topMenu = true }) { Icon(Icons.Filled.MoreVert, "Menü") }
+                IconButton(onClick = { topMenu = true }) { Icon(Icons.Filled.MoreVert, tr("Menü")) }
                 DropdownMenu(expanded = topMenu, onDismissRequest = { topMenu = false }) {
-                    DropdownMenuItem(text = { Text("Übersicht aller Pis") }, leadingIcon = { Icon(Icons.Filled.Dashboard, null) },
+                    DropdownMenuItem(text = { Text(tr("Übersicht aller Pis")) }, leadingIcon = { Icon(Icons.Filled.Dashboard, null) },
                         onClick = { topMenu = false; onOverview() })
-                    DropdownMenuItem(text = { Text("QR-Code scannen") }, leadingIcon = { Icon(Icons.Filled.QrCodeScanner, null) },
+                    DropdownMenuItem(text = { Text(tr("QR-Code scannen")) }, leadingIcon = { Icon(Icons.Filled.QrCodeScanner, null) },
                         onClick = { topMenu = false; startScan() })
-                    DropdownMenuItem(text = { Text("Einstellungen") }, leadingIcon = { Icon(Icons.Filled.Settings, null) },
+                    DropdownMenuItem(text = { Text(tr("Einstellungen")) }, leadingIcon = { Icon(Icons.Filled.Settings, null) },
                         onClick = { topMenu = false; onSettings() })
-                    DropdownMenuItem(text = { Text("Über PiCommand") }, leadingIcon = { Icon(Icons.Filled.Info, null) },
+                    DropdownMenuItem(text = { Text(tr("Über PiCommand")) }, leadingIcon = { Icon(Icons.Filled.Info, null) },
                         onClick = { topMenu = false; onAbout() })
                 }
             }
@@ -169,14 +171,14 @@ fun DeviceListScreen(onOpen: (String) -> Unit, onAdd: () -> Unit, onEdit: (Strin
                 ExtendedFloatingActionButton(
                     onClick = onScan,
                     icon = { Icon(Icons.Filled.Search, null) },
-                    text = { Text("Netzwerk scannen") },
+                    text = { Text(tr("Netzwerk scannen")) },
                     containerColor = MaterialTheme.colorScheme.secondaryContainer,
                     contentColor = MaterialTheme.colorScheme.onSecondaryContainer
                 )
                 ExtendedFloatingActionButton(
                     onClick = onAdd,
                     icon = { Icon(Icons.Filled.Add, null) },
-                    text = { Text("Raspberry Pi hinzufügen") }
+                    text = { Text(tr("Raspberry Pi hinzufügen")) }
                 )
             }
         }
@@ -189,14 +191,14 @@ fun DeviceListScreen(onOpen: (String) -> Unit, onAdd: () -> Unit, onEdit: (Strin
                         modifier = Modifier.size(140.dp).clip(RoundedCornerShape(28.dp))
                     )
                     Spacer(Modifier.size(16.dp))
-                    Text("Noch kein Gerät", style = MaterialTheme.typography.titleLarge)
+                    Text(tr("Noch kein Gerät"), style = MaterialTheme.typography.titleLarge)
                     Text(
-                        "Füge deinen Raspberry Pi mit IP-Adresse, Benutzer und Passwort oder SSH-Schlüssel hinzu.",
+                        tr("Füge deinen Raspberry Pi mit IP-Adresse, Benutzer und Passwort oder SSH-Schlüssel hinzu."),
                         color = Muted, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 8.dp)
                     )
                     TextButton(onClick = { startScan() }, modifier = Modifier.padding(top = 12.dp)) {
                         Icon(Icons.Filled.QrCodeScanner, null)
-                        Text("Von anderem Gerät per QR-Code übernehmen", Modifier.padding(start = 8.dp))
+                        Text(tr("Von anderem Gerät per QR-Code übernehmen"), Modifier.padding(start = 8.dp))
                     }
                 }
             }
@@ -240,9 +242,9 @@ fun DeviceListScreen(onOpen: (String) -> Unit, onAdd: () -> Unit, onEdit: (Strin
                             scope.launch {
                                 val msg = try {
                                     withContext(Dispatchers.IO) { WakeOnLan.send(d.mac) }
-                                    "Wake-on-LAN gesendet an ${d.mac}"
+                                    tr("Wake-on-LAN gesendet an ${d.mac}")
                                 } catch (e: Exception) {
-                                    "Fehler: ${e.message}"
+                                    tr("Fehler: ${e.message}")
                                 }
                                 Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
                             }
@@ -263,10 +265,10 @@ fun DeviceListScreen(onOpen: (String) -> Unit, onAdd: () -> Unit, onEdit: (Strin
                     SshManager.disconnect(d.id)
                     DeviceStore.save(d)
                     scannedQr = null
-                    Toast.makeText(context, "\"${d.displayName}\" übernommen", Toast.LENGTH_LONG).show()
+                    Toast.makeText(context, tr("\"${d.displayName}\" übernommen"), Toast.LENGTH_LONG).show()
                     null
                 } catch (e: Exception) {
-                    e.message ?: "Fehler beim Übernehmen"
+                    e.message ?: tr("Fehler beim Übernehmen")
                 }
             }
         )
@@ -282,9 +284,9 @@ fun DeviceListScreen(onOpen: (String) -> Unit, onAdd: () -> Unit, onEdit: (Strin
 
     toDelete?.let { d ->
         ConfirmDialog(
-            title = "Gerät löschen?",
-            text = "\"${d.displayName}\" mit allen Befehlen und Sensoren entfernen?",
-            confirmLabel = "Löschen",
+            title = tr("Gerät löschen?"),
+            text = tr("\"${d.displayName}\" mit allen Befehlen und Sensoren entfernen?"),
+            confirmLabel = tr("Löschen"),
             danger = true,
             onConfirm = { SshManager.disconnect(d.id); DeviceStore.delete(d.id) },
             onDismiss = { toDelete = null }
@@ -323,38 +325,38 @@ private fun DeviceRow(
                     val (c, t) = when (online) {
                         true -> PiGreen to "Online"
                         false -> Danger to "Offline"
-                        null -> Muted to "Prüfe …"
+                        null -> Muted to tr("Prüfe …")
                     }
                     Box(Modifier.size(8.dp).background(c, CircleShape))
                     Text(t, color = c, style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(start = 6.dp))
                     val st = remember(online) { StatusStore.get(device.id) }
                     if (online == true && st != null && st.online && st.temp != null) {
                         Text(
-                            " · " + String.format(java.util.Locale.GERMANY, "%.0f °C", st.temp) + (st.cpu?.let { " · CPU $it %" } ?: ""),
+                            " · " + String.format(java.util.Locale.GERMANY, "%.0f °C", st.temp) + (st.cpu?.let { tr(" · CPU $it %") } ?: ""),
                             color = Muted, style = MaterialTheme.typography.labelMedium
                         )
                     }
                 }
             }
             if (device.mac.isNotBlank() && online == false) {
-                IconButton(onClick = onWake) { Icon(Icons.Filled.PowerSettingsNew, "Aufwecken", tint = PiGreen) }
+                IconButton(onClick = onWake) { Icon(Icons.Filled.PowerSettingsNew, tr("Aufwecken"), tint = PiGreen) }
             }
             Box {
-                IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, "Menü") }
+                IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, tr("Menü")) }
                 DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                    DropdownMenuItem(text = { Text("Bearbeiten") }, leadingIcon = { Icon(Icons.Filled.Edit, null) },
+                    DropdownMenuItem(text = { Text(tr("Bearbeiten")) }, leadingIcon = { Icon(Icons.Filled.Edit, null) },
                         onClick = { menu = false; onEdit() })
-                    DropdownMenuItem(text = { Text("Per QR-Code teilen") }, leadingIcon = { Icon(Icons.Filled.QrCode, null) },
+                    DropdownMenuItem(text = { Text(tr("Per QR-Code teilen")) }, leadingIcon = { Icon(Icons.Filled.QrCode, null) },
                         onClick = { menu = false; onShare() })
                     if (device.mac.isNotBlank()) {
-                        DropdownMenuItem(text = { Text("Wake-on-LAN") }, leadingIcon = { Icon(Icons.Filled.PowerSettingsNew, null) },
+                        DropdownMenuItem(text = { Text(tr("Wake-on-LAN")) }, leadingIcon = { Icon(Icons.Filled.PowerSettingsNew, null) },
                             onClick = { menu = false; onWake() })
                     }
-                    DropdownMenuItem(text = { Text("Nach oben") }, leadingIcon = { Icon(Icons.Filled.ArrowUpward, null) },
+                    DropdownMenuItem(text = { Text(tr("Nach oben")) }, leadingIcon = { Icon(Icons.Filled.ArrowUpward, null) },
                         onClick = { menu = false; onMove(true) })
-                    DropdownMenuItem(text = { Text("Nach unten") }, leadingIcon = { Icon(Icons.Filled.ArrowDownward, null) },
+                    DropdownMenuItem(text = { Text(tr("Nach unten")) }, leadingIcon = { Icon(Icons.Filled.ArrowDownward, null) },
                         onClick = { menu = false; onMove(false) })
-                    DropdownMenuItem(text = { Text("Löschen", color = Danger) }, leadingIcon = { Icon(Icons.Filled.Delete, null, tint = Danger) },
+                    DropdownMenuItem(text = { Text(tr("Löschen"), color = Danger) }, leadingIcon = { Icon(Icons.Filled.Delete, null, tint = Danger) },
                         onClick = { menu = false; onDelete() })
                 }
             }
@@ -374,23 +376,23 @@ private fun DonateHintCard(onDonate: () -> Unit, onLater: () -> Unit, onNever: (
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Filled.Favorite, null, tint = Raspberry)
                 Text(
-                    "Gefällt dir PiCommand?",
+                    tr("Gefällt dir PiCommand?"),
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.SemiBold,
                     modifier = Modifier.padding(start = 8.dp)
                 )
             }
             Text(
-                "Die App ist kostenlos, ohne Werbung und ohne Abo – und bleibt es auch. " +
-                        "Wenn sie dir hilft, freue ich mich über einen Kaffee. ☕",
+                tr("Die App ist kostenlos, ohne Werbung und ohne Abo – und bleibt es auch. ") +
+                        tr("Wenn sie dir hilft, freue ich mich über einen Kaffee. ☕"),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSecondaryContainer,
                 modifier = Modifier.padding(top = 6.dp)
             )
             Row(Modifier.padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                TextButton(onClick = onDonate) { Text("Kaffee spendieren") }
-                TextButton(onClick = onLater) { Text("Später", color = Muted) }
-                TextButton(onClick = onNever) { Text("Nicht mehr zeigen", color = Muted) }
+                TextButton(onClick = onDonate) { Text(tr("Kaffee spendieren")) }
+                TextButton(onClick = onLater) { Text(tr("Später"), color = Muted) }
+                TextButton(onClick = onNever) { Text(tr("Nicht mehr zeigen"), color = Muted) }
             }
         }
     }

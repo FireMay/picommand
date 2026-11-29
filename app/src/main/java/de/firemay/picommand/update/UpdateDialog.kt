@@ -1,5 +1,7 @@
 package de.firemay.picommand.update
 
+import de.firemay.picommand.i18n.tr
+
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -25,18 +27,18 @@ fun UpdateDialog(info: UpdateInfo, onDismiss: () -> Unit, onSkip: (() -> Unit)? 
     val context = LocalContext.current
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Update verfügbar") },
+        title = { Text(tr("Update verfügbar")) },
         text = {
             Column {
-                Text("${info.title} (Build ${info.build})")
+                Text(tr("${info.title} (Build ${info.build})"))
                 Text(
-                    "Installiert: ${Updater.currentVersionName(context)} (Build ${Updater.currentBuild(context)})" +
-                            (if (info.size > 0) " · Download ${formatBytes(info.size)}" else ""),
+                    tr("Installiert: ${Updater.currentVersionName(context)} (Build ${Updater.currentBuild(context)})") +
+                            (if (info.size > 0) tr(" · Download ${formatBytes(info.size)}") else ""),
                     color = Muted, style = MaterialTheme.typography.bodySmall,
                     modifier = Modifier.padding(top = 4.dp)
                 )
                 if (info.notes.isNotBlank()) {
-                    Text("Neu:", style = MaterialTheme.typography.labelMedium, color = Muted, modifier = Modifier.padding(top = 12.dp))
+                    Text(tr("Neu:"), style = MaterialTheme.typography.labelMedium, color = Muted, modifier = Modifier.padding(top = 12.dp))
                     Text(
                         info.notes,
                         style = MaterialTheme.typography.bodySmall,
@@ -44,20 +46,20 @@ fun UpdateDialog(info: UpdateInfo, onDismiss: () -> Unit, onSkip: (() -> Unit)? 
                     )
                 }
                 Text(
-                    "Der Download startet im Browser. Danach die heruntergeladene Datei antippen und " +
-                            "„Aktualisieren“ wählen – deine Geräte und Einstellungen bleiben erhalten.",
+                    tr("Der Download startet im Browser. Danach die heruntergeladene Datei antippen und ") +
+                            tr("„Aktualisieren“ wählen – deine Geräte und Einstellungen bleiben erhalten."),
                     color = Muted, style = MaterialTheme.typography.bodySmall,
                     modifier = Modifier.padding(top = 12.dp)
                 )
             }
         },
         confirmButton = {
-            TextButton(onClick = { Updater.openDownload(context, info); onDismiss() }) { Text("Jetzt aktualisieren") }
+            TextButton(onClick = { Updater.openDownload(context, info); onDismiss() }) { Text(tr("Jetzt aktualisieren")) }
         },
         dismissButton = {
             Column {
-                TextButton(onClick = onDismiss) { Text("Später") }
-                if (onSkip != null) TextButton(onClick = onSkip) { Text("Diese Version überspringen") }
+                TextButton(onClick = onDismiss) { Text(tr("Später")) }
+                if (onSkip != null) TextButton(onClick = onSkip) { Text(tr("Diese Version überspringen")) }
             }
         }
     )

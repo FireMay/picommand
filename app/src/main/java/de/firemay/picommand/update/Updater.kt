@@ -1,5 +1,7 @@
 package de.firemay.picommand.update
 
+import de.firemay.picommand.i18n.tr
+
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -40,14 +42,14 @@ object Updater {
             when (conn.responseCode) {
                 200 -> {}
                 404 -> throw IllegalStateException(
-                    "Keine Releases gefunden. Ist das GitHub-Repository öffentlich?")
-                403 -> throw IllegalStateException("GitHub-Limit erreicht – später erneut versuchen.")
-                else -> throw IllegalStateException("GitHub antwortet mit Fehler ${conn.responseCode}")
+                    tr("Keine Releases gefunden. Ist das GitHub-Repository öffentlich?"))
+                403 -> throw IllegalStateException(tr("GitHub-Limit erreicht – später erneut versuchen."))
+                else -> throw IllegalStateException(tr("GitHub antwortet mit Fehler ${conn.responseCode}"))
             }
             val o = JSONObject(conn.inputStream.bufferedReader().use { it.readText() })
             val tag = o.optString("tag_name")
             val build = tag.removePrefix("build-").toLongOrNull()
-                ?: throw IllegalStateException("Unbekanntes Release-Format: $tag")
+                ?: throw IllegalStateException(tr("Unbekanntes Release-Format: $tag"))
             val assets = o.optJSONArray("assets")
             var url = ""
             var size = 0L
@@ -61,7 +63,7 @@ object Updater {
                     }
                 }
             }
-            if (url.isEmpty()) throw IllegalStateException("Im Release ist keine APK enthalten.")
+            if (url.isEmpty()) throw IllegalStateException(tr("Im Release ist keine APK enthalten."))
             UpdateInfo(
                 build = build,
                 title = o.optString("name", tag),

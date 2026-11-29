@@ -1,5 +1,7 @@
 package de.firemay.picommand.screens
 
+import de.firemay.picommand.i18n.tr
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -48,7 +50,7 @@ import de.firemay.picommand.ui.PiScaffold
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 
-private val priorities = listOf("alle" to "", "Warnungen" to "4", "Fehler" to "3")
+private val priorities = listOf("alle" to "", tr("Warnungen") to "4", tr("Fehler") to "3")
 private val lineCounts = listOf(100, 300, 1000)
 
 private fun lineColor(l: String): Color {
@@ -96,7 +98,7 @@ fun LogsScreen(device: Device, onBack: () -> Unit) {
                     if (r2.out.isNotBlank()) r = r2
                 }
                 lines = r.out.lines().filter { it.isNotBlank() }
-                error = if (lines.isEmpty()) r.text.ifBlank { "Keine Einträge gefunden." } else null
+                error = if (lines.isEmpty()) r.text.ifBlank { tr("Keine Einträge gefunden.") } else null
             } catch (e: Exception) {
                 error = friendlyError(e)
             }
@@ -110,13 +112,13 @@ fun LogsScreen(device: Device, onBack: () -> Unit) {
 
     PiScaffold(
         title = "Logs",
-        subtitle = (if (appliedUnit.isBlank()) "System-Journal" else appliedUnit) + " · ${device.displayName}",
+        subtitle = (if (appliedUnit.isBlank()) tr("System-Journal") else appliedUnit) + " · ${device.displayName}",
         onBack = onBack,
         actions = {
             IconButton(onClick = { live = !live }) {
-                Icon(if (live) Icons.Filled.Pause else Icons.Filled.PlayArrow, if (live) "Live stoppen" else "Live")
+                Icon(if (live) Icons.Filled.Pause else Icons.Filled.PlayArrow, if (live) tr("Live stoppen") else "Live")
             }
-            IconButton(onClick = { refresh++ }) { Icon(Icons.Filled.Refresh, "Aktualisieren") }
+            IconButton(onClick = { refresh++ }) { Icon(Icons.Filled.Refresh, tr("Aktualisieren")) }
         }
     ) { pad ->
         Column(Modifier.fillMaxSize().padding(pad)) {
@@ -124,17 +126,17 @@ fun LogsScreen(device: Device, onBack: () -> Unit) {
             Row(Modifier.padding(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(
                     unit, { unit = it }, singleLine = true,
-                    label = { Text("Dienst (leer = alle)") },
+                    label = { Text(tr("Dienst (leer = alle)")) },
                     keyboardOptions = KeyboardOptions(autoCorrect = false, capitalization = KeyboardCapitalization.None),
                     modifier = Modifier.weight(1f)
                 )
                 IconButton(onClick = { appliedUnit = unit.trim() }, modifier = Modifier.padding(top = 8.dp)) {
-                    Icon(Icons.Filled.Search, "Anwenden")
+                    Icon(Icons.Filled.Search, tr("Anwenden"))
                 }
             }
             OutlinedTextField(
                 search, { search = it }, singleLine = true,
-                label = { Text("Text filtern") },
+                label = { Text(tr("Text filtern")) },
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp)
             )
             Row(
@@ -142,9 +144,9 @@ fun LogsScreen(device: Device, onBack: () -> Unit) {
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 priorities.forEach { (label, p) -> FilterChip(prio == p, { prio = p }, { Text(label) }) }
-                lineCounts.forEach { n -> FilterChip(count == n, { count = n }, { Text("$n Zeilen") }) }
+                lineCounts.forEach { n -> FilterChip(count == n, { count = n }, { Text(tr("$n Zeilen")) }) }
             }
-            if (live) Text("Live – aktualisiert alle 3 Sekunden", color = Muted, fontSize = 12.sp,
+            if (live) Text(tr("Live – aktualisiert alle 3 Sekunden"), color = Muted, fontSize = 12.sp,
                 modifier = Modifier.padding(horizontal = 16.dp))
             error?.let { ErrorCard(it, Modifier.padding(12.dp)) }
             Box(

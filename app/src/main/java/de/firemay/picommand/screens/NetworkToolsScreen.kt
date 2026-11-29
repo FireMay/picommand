@@ -1,5 +1,7 @@
 package de.firemay.picommand.screens
 
+import de.firemay.picommand.i18n.tr
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -59,13 +61,13 @@ fun NetworkToolsScreen(device: Device, onBack: () -> Unit) {
     var running by remember { mutableStateOf(false) }
 
     val tools = listOf(
-        "info" to "Schnittstellen",
+        "info" to tr("Schnittstellen"),
         "ping" to "Ping",
-        "port" to "Port prüfen",
-        "ports" to "Offene Ports",
+        "port" to tr("Port prüfen"),
+        "ports" to tr("Offene Ports"),
         "dns" to "DNS",
         "trace" to "Traceroute",
-        "speed" to "Geschwindigkeit"
+        "speed" to tr("Geschwindigkeit")
     )
 
     fun run() {
@@ -83,7 +85,7 @@ fun NetworkToolsScreen(device: Device, onBack: () -> Unit) {
                                 "echo '== WLAN =='; (iwgetid -r 2>/dev/null && iwconfig wlan0 2>/dev/null | " +
                                 "grep -i -E 'Bit Rate|Quality|Signal') || " +
                                 "awk 'NR>2{print \"Signal: \" \$4 \" dBm (\" \$1 \")\"}' /proc/net/wireless; " +
-                                "echo; echo '== Öffentliche IP =='; curl -s --max-time 5 https://api.ipify.org || echo '(nicht ermittelbar)'",
+                                tr("echo; echo '== Öffentliche IP =='; curl -s --max-time 5 https://api.ipify.org || echo '(nicht ermittelbar)'"),
                         30_000
                     ).text
                     "ping" -> client.exec("ping -c 5 -W 2 ${shQuote(host)} 2>&1", 30_000).text
@@ -96,7 +98,7 @@ fun NetworkToolsScreen(device: Device, onBack: () -> Unit) {
                         val r = client.exec(client.sudo("ss -tulnpH 2>/dev/null || ss -tulnH"), 20_000)
                         val lines = r.out.lines().filter { it.isNotBlank() }
                         if (lines.isEmpty()) r.text else buildString {
-                            appendLine("Proto  Adresse:Port              Programm")
+                            appendLine(tr("Proto  Adresse:Port              Programm"))
                             lines.forEach { l ->
                                 val f = l.trim().split(Regex("\\s+"))
                                 val proto = f.getOrElse(0) { "" }
@@ -108,7 +110,7 @@ fun NetworkToolsScreen(device: Device, onBack: () -> Unit) {
                     }
                     "dns" -> client.exec(
                         "getent ahosts ${shQuote(host)} 2>&1 | awk '{print \$1}' | sort -u || echo 'nicht auflösbar'", 15_000
-                    ).text.ifBlank { "Name konnte nicht aufgelöst werden." }
+                    ).text.ifBlank { tr("Name konnte nicht aufgelöst werden.") }
                     "trace" -> client.exec(
                         "if command -v traceroute >/dev/null; then traceroute -m 15 -w 2 ${shQuote(host)}; " +
                                 "elif command -v tracepath >/dev/null; then tracepath -m 15 ${shQuote(host)}; " +
@@ -126,23 +128,23 @@ fun NetworkToolsScreen(device: Device, onBack: () -> Unit) {
                                     "-X POST --data-binary @- 'https://speed.cloudflare.com/__up'", 30_000
                         ).out.trim().toDoubleOrNull()
                         fun mbit(b: Double?) = b?.let { String.format(Locale.GERMANY, "%.1f Mbit/s", it * 8 / 1_000_000) } ?: "–"
-                        "Internet-Geschwindigkeit des Pi (Cloudflare):\n\n" +
-                                "Ping:      ${ping.ifBlank { "–" }} ms\n" +
-                                "Download:  ${mbit(down)}\n" +
-                                "Upload:    ${mbit(up)}\n\n" +
-                                "Hinweis: Beim Pi Zero begrenzt oft das WLAN-Modul die Geschwindigkeit."
+                        tr("Internet-Geschwindigkeit des Pi (Cloudflare):\n\n") +
+                                tr("Ping:      ${ping.ifBlank { "–" }} ms\n") +
+                                tr("Download:  ${mbit(down)}\n") +
+                                tr("Upload:    ${mbit(up)}\n\n") +
+                                tr("Hinweis: Beim Pi Zero begrenzt oft das WLAN-Modul die Geschwindigkeit.")
                     }
                     else -> ""
-                }.ifBlank { "(keine Ausgabe)" }
+                }.ifBlank { tr("(keine Ausgabe)") }
             } catch (e: Exception) {
-                "Fehler: " + friendlyError(e)
+                tr("Fehler: ") + friendlyError(e)
             }
             running = false
         }
     }
 
     val needsHost = tool in setOf("ping", "port", "dns", "trace")
-    PiScaffold(title = "Netzwerk", subtitle = device.displayName, onBack = onBack) { pad ->
+    PiScaffold(title = tr("Netzwerk"), subtitle = device.displayName, onBack = onBack) { pad ->
         Column(Modifier.fillMaxSize().padding(pad).padding(horizontal = 16.dp)) {
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 tools.forEach { (key, label) ->
@@ -152,7 +154,7 @@ fun NetworkToolsScreen(device: Device, onBack: () -> Unit) {
             if (needsHost) {
                 Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(
-                        target, { target = it }, singleLine = true, label = { Text("Ziel (IP oder Name)") },
+                        target, { target = it }, singleLine = true, label = { Text(tr("Ziel (IP oder Name)")) },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, autoCorrect = false,
                             capitalization = KeyboardCapitalization.None),
                         modifier = Modifier.weight(1f)
@@ -168,18 +170,18 @@ fun NetworkToolsScreen(device: Device, onBack: () -> Unit) {
             }
             Text(
                 when (tool) {
-                    "info" -> "IP-Adressen, Gateway, DNS-Server, WLAN-Signal und öffentliche IP des Pi."
-                    "ping" -> "Prüft, ob der Pi ein Ziel erreicht und wie schnell es antwortet."
-                    "port" -> "Prüft vom Pi aus, ob ein Dienst (Port) auf einem Gerät erreichbar ist."
-                    "ports" -> "Zeigt, welche Dienste auf dem Pi lauschen (z. B. 22 = SSH, 80 = Web)."
-                    "dns" -> "Löst einen Namen in IP-Adressen auf."
-                    "trace" -> "Zeigt den Weg der Pakete bis zum Ziel."
-                    else -> "Misst Ping, Download und Upload des Pi ins Internet (dauert ca. 30 Sekunden)."
+                    "info" -> tr("IP-Adressen, Gateway, DNS-Server, WLAN-Signal und öffentliche IP des Pi.")
+                    "ping" -> tr("Prüft, ob der Pi ein Ziel erreicht und wie schnell es antwortet.")
+                    "port" -> tr("Prüft vom Pi aus, ob ein Dienst (Port) auf einem Gerät erreichbar ist.")
+                    "ports" -> tr("Zeigt, welche Dienste auf dem Pi lauschen (z. B. 22 = SSH, 80 = Web).")
+                    "dns" -> tr("Löst einen Namen in IP-Adressen auf.")
+                    "trace" -> tr("Zeigt den Weg der Pakete bis zum Ziel.")
+                    else -> tr("Misst Ping, Download und Upload des Pi ins Internet (dauert ca. 30 Sekunden).")
                 },
                 color = Muted, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 8.dp)
             )
             OutlinedButton(onClick = { run() }, enabled = !running, modifier = Modifier.padding(top = 8.dp)) {
-                Text(if (running) "Läuft …" else "Ausführen")
+                Text(if (running) tr("Läuft …") else tr("Ausführen"))
             }
             if (running) LinearProgressIndicator(Modifier.fillMaxWidth().padding(top = 8.dp))
             if (output.isNotEmpty()) {

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_description">Status, Temperatur und CPU deiner Raspberry Pis</string>
+    <string name="share_label">Auf Pi hochladen</string>
+    <string name="widget_empty">Noch keine Geräte – App öffnen</string>
+</resources>

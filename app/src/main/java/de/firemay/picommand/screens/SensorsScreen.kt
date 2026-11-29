@@ -1,5 +1,7 @@
 package de.firemay.picommand.screens
 
+import de.firemay.picommand.i18n.tr
+
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -79,7 +81,7 @@ private suspend fun readSensor(client: SshClient, s: SensorConfig): SensorReadin
         val r = client.script("ds18b20.sh", timeoutMs = 20_000)
         val lines = r.out.lines().filter { it.isNotBlank() }
         if (lines.isEmpty() || lines.first().trim() == "NONE") {
-            SensorReading(error = "Kein 1-Wire-Sensor gefunden.", missingLib = true)
+            SensorReading(error = tr("Kein 1-Wire-Sensor gefunden."), missingLib = true)
         } else {
             SensorReading(lines.mapNotNull { l ->
                 val p = l.trim().split(" ")
@@ -92,18 +94,18 @@ private suspend fun readSensor(client: SshClient, s: SensorConfig): SensorReadin
         val r = client.exec(cmd, 40_000)
         val jsonLine = r.out.lines().lastOrNull { it.trim().startsWith("{") }
         if (jsonLine == null) {
-            SensorReading(error = r.text.ifBlank { "Keine Antwort (Exit ${r.code})" })
+            SensorReading(error = r.text.ifBlank { tr("Keine Antwort (Exit ${r.code})") })
         } else {
             val o = JSONObject(jsonLine)
             if (o.has("error")) {
                 SensorReading(error = o.getString("error"), missingLib = o.optBoolean("missing"))
             } else {
                 val vals = mutableListOf<Pair<String, String>>()
-                if (o.has("temperature") && !o.isNull("temperature")) vals += "Temperatur" to "${fmt(o.getDouble("temperature"))} °C"
-                if (o.has("humidity") && !o.isNull("humidity")) vals += "Luftfeuchte" to "${fmt(o.getDouble("humidity"))} %"
-                if (o.has("pressure") && !o.isNull("pressure")) vals += "Luftdruck" to "${fmt(o.getDouble("pressure"))} hPa"
-                if (o.has("altitude") && !o.isNull("altitude")) vals += "Höhe (geschätzt)" to "${fmt(o.getDouble("altitude"), 0)} m"
-                if (vals.isEmpty()) SensorReading(error = "Sensor lieferte keine Werte") else SensorReading(vals)
+                if (o.has("temperature") && !o.isNull("temperature")) vals += tr("Temperatur") to "${fmt(o.getDouble("temperature"))} °C"
+                if (o.has("humidity") && !o.isNull("humidity")) vals += tr("Luftfeuchte") to "${fmt(o.getDouble("humidity"))} %"
+                if (o.has("pressure") && !o.isNull("pressure")) vals += tr("Luftdruck") to tr("${fmt(o.getDouble("pressure"))} hPa")
+                if (o.has("altitude") && !o.isNull("altitude")) vals += tr("Höhe (geschätzt)") to "${fmt(o.getDouble("altitude"), 0)} m"
+                if (vals.isEmpty()) SensorReading(error = tr("Sensor lieferte keine Werte")) else SensorReading(vals)
             }
         }
     }
@@ -135,14 +137,14 @@ fun SensorsScreen(device: Device, onBack: () -> Unit) {
     }
 
     PiScaffold(
-        title = "Sensoren",
+        title = tr("Sensoren"),
         subtitle = device.displayName,
         onBack = onBack,
         actions = {
             IconButton(onClick = { auto = !auto }) {
-                Icon(if (auto) Icons.Filled.Pause else Icons.Filled.PlayArrow, "Automatisch alle 10 s")
+                Icon(if (auto) Icons.Filled.Pause else Icons.Filled.PlayArrow, tr("Automatisch alle 10 s"))
             }
-            IconButton(onClick = { refresh++ }) { Icon(Icons.Filled.Refresh, "Jetzt messen") }
+            IconButton(onClick = { refresh++ }) { Icon(Icons.Filled.Refresh, tr("Jetzt messen")) }
         },
         floatingActionButton = {
             ExtendedFloatingActionButton(
@@ -161,9 +163,9 @@ fun SensorsScreen(device: Device, onBack: () -> Unit) {
                     verticalArrangement = Arrangement.Center
                 ) {
                     Icon(Icons.Filled.Thermostat, null, tint = MaterialTheme.colorScheme.primary)
-                    Text("Keine Sensoren", style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(top = 8.dp))
+                    Text(tr("Keine Sensoren"), style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(top = 8.dp))
                     Text(
-                        "Unterstützt: DS18B20, DHT11, DHT22, BMP180, BMP280, BME280 und Sense HAT.",
+                        tr("Unterstützt: DS18B20, DHT11, DHT22, BMP180, BMP280, BME280 und Sense HAT."),
                         color = Muted, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 8.dp)
                     )
                 }
@@ -213,7 +215,7 @@ private fun SensorCard(s: SensorConfig, r: SensorReading?, onEdit: () -> Unit, o
                     Text(s.name.ifBlank { s.type.label }, fontWeight = FontWeight.SemiBold)
                     Text(
                         s.type.label + when {
-                            s.type.usesPin -> " · GPIO ${s.pin}"
+                            s.type.usesPin -> tr(" · GPIO ${s.pin}")
                             s.type.usesAddress -> " · ${s.address}"
                             else -> ""
                         },
@@ -221,22 +223,22 @@ private fun SensorCard(s: SensorConfig, r: SensorReading?, onEdit: () -> Unit, o
                     )
                 }
                 Box {
-                    IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, "Menü") }
+                    IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, tr("Menü")) }
                     DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                        DropdownMenuItem(text = { Text("Bearbeiten") }, leadingIcon = { Icon(Icons.Filled.Edit, null) },
+                        DropdownMenuItem(text = { Text(tr("Bearbeiten")) }, leadingIcon = { Icon(Icons.Filled.Edit, null) },
                             onClick = { menu = false; onEdit() })
-                        DropdownMenuItem(text = { Text("Löschen", color = Danger) }, leadingIcon = { Icon(Icons.Filled.Delete, null, tint = Danger) },
+                        DropdownMenuItem(text = { Text(tr("Löschen"), color = Danger) }, leadingIcon = { Icon(Icons.Filled.Delete, null, tint = Danger) },
                             onClick = { menu = false; onDelete() })
                     }
                 }
             }
             Column(Modifier.padding(end = 16.dp, top = 6.dp)) {
                 when {
-                    r == null -> Text("Messe …", color = Muted)
+                    r == null -> Text(tr("Messe …"), color = Muted)
                     r.error != null -> {
                         Text(r.error, color = Amber)
                         if (r.missingLib) {
-                            Text("Einrichtung:", style = MaterialTheme.typography.labelMedium, color = Muted, modifier = Modifier.padding(top = 6.dp))
+                            Text(tr("Einrichtung:"), style = MaterialTheme.typography.labelMedium, color = Muted, modifier = Modifier.padding(top = 6.dp))
                             Text(s.type.installHint, fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodySmall)
                         }
                     }
@@ -263,9 +265,9 @@ private fun SensorEditDialog(initial: SensorConfig, onDismiss: () -> Unit, onSav
         title = { Text("Sensor") },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
-                OutlinedTextField(name, { name = it }, label = { Text("Name (z. B. Gewächshaus)") }, singleLine = true,
+                OutlinedTextField(name, { name = it }, label = { Text(tr("Name (z. B. Gewächshaus)")) }, singleLine = true,
                     modifier = Modifier.fillMaxWidth())
-                Text("Typ", style = MaterialTheme.typography.labelMedium, color = Muted, modifier = Modifier.padding(top = 10.dp))
+                Text(tr("Typ"), style = MaterialTheme.typography.labelMedium, color = Muted, modifier = Modifier.padding(top = 10.dp))
                 SensorType.values().forEach { t ->
                     Row(Modifier.fillMaxWidth().clickable { type = t }, verticalAlignment = Alignment.CenterVertically) {
                         RadioButton(selected = type == t, onClick = { type = t })
@@ -273,11 +275,11 @@ private fun SensorEditDialog(initial: SensorConfig, onDismiss: () -> Unit, onSav
                     }
                 }
                 if (type.usesPin) {
-                    OutlinedTextField(pin, { pin = it.filter(Char::isDigit).take(2) }, label = { Text("GPIO (BCM)") }, singleLine = true,
+                    OutlinedTextField(pin, { pin = it.filter(Char::isDigit).take(2) }, label = { Text(tr("GPIO (BCM)")) }, singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.fillMaxWidth())
                 }
                 if (type.usesAddress) {
-                    OutlinedTextField(address, { address = it }, label = { Text("I²C-Adresse (0x76 oder 0x77)") }, singleLine = true,
+                    OutlinedTextField(address, { address = it }, label = { Text(tr("I²C-Adresse (0x76 oder 0x77)")) }, singleLine = true,
                         modifier = Modifier.fillMaxWidth())
                 }
                 Text(type.installHint, color = Muted, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 8.dp))
@@ -286,8 +288,8 @@ private fun SensorEditDialog(initial: SensorConfig, onDismiss: () -> Unit, onSav
         confirmButton = {
             TextButton(onClick = {
                 onSave(initial.copy(name = name.trim(), type = type, pin = pin.toIntOrNull() ?: 4, address = address.trim()))
-            }) { Text("Speichern") }
+            }) { Text(tr("Speichern")) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Abbrechen") } }
+        dismissButton = { TextButton(onClick = onDismiss) { Text(tr("Abbrechen")) } }
     )
 }

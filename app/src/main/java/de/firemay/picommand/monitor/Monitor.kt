@@ -1,5 +1,7 @@
 package de.firemay.picommand.monitor
 
+import de.firemay.picommand.i18n.tr
+
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -79,8 +81,8 @@ object Monitor {
             val nm = context.getSystemService(NotificationManager::class.java)
             if (nm.getNotificationChannel(CHANNEL_ID) == null) {
                 nm.createNotificationChannel(
-                    NotificationChannel(CHANNEL_ID, "Pi-Warnungen", NotificationManager.IMPORTANCE_DEFAULT).apply {
-                        description = "Offline, Temperatur, Speicher und Unterspannung"
+                    NotificationChannel(CHANNEL_ID, tr("Pi-Warnungen"), NotificationManager.IMPORTANCE_DEFAULT).apply {
+                        description = tr("Offline, Temperatur, Speicher und Unterspannung")
                     }
                 )
             }
@@ -119,8 +121,8 @@ object Monitor {
         val pi = PendingIntent.getActivity(context, 5, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         val n = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_launcher_foreground)
-            .setContentTitle("PiCommand-Update verfügbar")
-            .setContentText("$title – zum Installieren tippen")
+            .setContentTitle(tr("PiCommand-Update verfügbar"))
+            .setContentText(tr("$title – zum Installieren tippen"))
             .setContentIntent(pi)
             .setAutoCancel(true)
             .build()
@@ -136,7 +138,7 @@ object Monitor {
         val client = SshClient(device)
         return try {
             val r = withTimeoutOrNull(25_000) { client.script("status.sh", timeoutMs = 20_000) }
-                ?: return DeviceStatus(online = true, error = "Zeitüberschreitung")
+                ?: return DeviceStatus(online = true, error = tr("Zeitüberschreitung"))
             val line = r.out.lines().firstOrNull { it.startsWith("STATUS|") }
                 ?: return DeviceStatus(online = true, error = r.text.take(200))
             val p = line.split("|")
@@ -162,28 +164,28 @@ object Monitor {
         val tLimit = AppSettings.tempLimit
         val dLimit = AppSettings.diskLimit
         if (old != null && old.online && !now.online) {
-            notify(context, d, "offline", "$name ist offline", "${d.host} ist nicht mehr erreichbar.")
+            notify(context, d, "offline", tr("$name ist offline"), tr("${d.host} ist nicht mehr erreichbar."))
         }
         if (old != null && !old.online && now.online && AppSettings.notifyBackOnline) {
-            notify(context, d, "offline", "$name ist wieder online", "${d.host} ist wieder erreichbar.")
+            notify(context, d, "offline", tr("$name ist wieder online"), tr("${d.host} ist wieder erreichbar."))
         }
         val t = now.temp
         if (t != null && t >= tLimit && (old?.temp ?: 0.0) < tLimit) {
-            notify(context, d, "temp", "$name ist zu heiß",
-                String.format(Locale.GERMANY, "Temperatur %.1f °C (Grenze %d °C).", t, tLimit))
+            notify(context, d, "temp", tr("$name ist zu heiß"),
+                String.format(Locale.GERMANY, tr("Temperatur %.1f °C (Grenze %d °C)."), t, tLimit))
         }
         val disk = now.disk
         if (disk != null && disk >= dLimit && (old?.disk ?: 0) < dLimit) {
-            notify(context, d, "disk", "Speicher von $name fast voll", "SD-Karte/Speicher zu $disk % belegt.")
+            notify(context, d, "disk", tr("Speicher von $name fast voll"), tr("SD-Karte/Speicher zu $disk % belegt."))
         }
         val underNow = now.throttled and 0x1L != 0L
         val underNew = (now.throttled and 0x10000L != 0L) && (old?.throttled ?: 0L) and 0x10000L == 0L
         if (underNow || underNew) {
             val wasNow = old != null && old.throttled and 0x1L != 0L
             if (!wasNow || underNew) {
-                notify(context, d, "volt", "Unterspannung bei $name",
-                    if (underNow) "Das Netzteil liefert gerade zu wenig Spannung. Besseres Netzteil/Kabel verwenden."
-                    else "Seit dem letzten Start ist Unterspannung aufgetreten.")
+                notify(context, d, "volt", tr("Unterspannung bei $name"),
+                    if (underNow) tr("Das Netzteil liefert gerade zu wenig Spannung. Besseres Netzteil/Kabel verwenden.")
+                    else tr("Seit dem letzten Start ist Unterspannung aufgetreten."))
             }
         }
     }

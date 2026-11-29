@@ -25,7 +25,7 @@
     </LinearLayout>
 
     <TextView android:id="@+id/empty" android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:text="Noch keine Geräte – App öffnen" android:textColor="#9AA0A6" android:textSize="13sp"
+        android:text="@string/widget_empty" android:textColor="#9AA0A6" android:textSize="13sp"
         android:paddingTop="8dp" android:visibility="gone" />
 
     <LinearLayout

@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">PiCommand</string>
-    <string name="widget_description">Status, Temperatur und CPU deiner Raspberry Pis</string>
+    <string name="widget_description">Status, temperature and CPU of your Raspberry Pis</string>
+    <string name="share_label">Upload to Pi</string>
+    <string name="widget_empty">No devices yet – open the app</string>
 </resources>

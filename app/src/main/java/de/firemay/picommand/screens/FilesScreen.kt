@@ -1,5 +1,7 @@
 package de.firemay.picommand.screens
 
+import de.firemay.picommand.i18n.tr
+
 import android.net.Uri
 import android.provider.OpenableColumns
 import android.widget.Toast
@@ -144,7 +146,7 @@ fun FilesScreen(device: Device, onBack: () -> Unit) {
             try {
                 block()
             } catch (e: Exception) {
-                toast("Fehler: " + friendlyError(e))
+                toast(tr("Fehler: ") + friendlyError(e))
             } finally {
                 busy = null
             }
@@ -186,12 +188,12 @@ fun FilesScreen(device: Device, onBack: () -> Unit) {
         val f = pendingDownload
         pendingDownload = null
         if (uri != null && f != null) {
-            run("Lade ${f.name} herunter …") {
+            run(tr("Lade ${f.name} herunter …")) {
                 withContext(Dispatchers.IO) {
-                    val os = context.contentResolver.openOutputStream(uri) ?: throw IllegalStateException("Ziel nicht beschreibbar")
+                    val os = context.contentResolver.openOutputStream(uri) ?: throw IllegalStateException(tr("Ziel nicht beschreibbar"))
                     os.use { stream -> client.sftp { it.get(f.path, stream) } }
                 }
-                toast("${f.name} gespeichert")
+                toast(tr("${f.name} gespeichert"))
             }
         }
     }
@@ -199,17 +201,17 @@ fun FilesScreen(device: Device, onBack: () -> Unit) {
     val uploadLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris: List<Uri> ->
         val dir = path ?: return@rememberLauncherForActivityResult
         if (uris.isEmpty()) return@rememberLauncherForActivityResult
-        run("Lade ${uris.size} Datei(en) hoch …") {
+        run(tr("Lade ${uris.size} Datei(en) hoch …")) {
             uris.forEach { uri ->
                 val name = context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
                     if (c.moveToFirst()) c.getString(0) else null
                 } ?: "upload_${System.currentTimeMillis()}"
                 withContext(Dispatchers.IO) {
-                    val input = context.contentResolver.openInputStream(uri) ?: throw IllegalStateException("Datei nicht lesbar")
+                    val input = context.contentResolver.openInputStream(uri) ?: throw IllegalStateException(tr("Datei nicht lesbar"))
                     input.use { stream -> client.sftp { it.put(stream, join(dir, name)) } }
                 }
             }
-            toast("Hochgeladen")
+            toast(tr("Hochgeladen"))
             reload++
         }
     }
@@ -222,18 +224,18 @@ fun FilesScreen(device: Device, onBack: () -> Unit) {
         BackHandler { close() }
         PiScaffold(
             title = edit.name,
-            subtitle = if (editDirty) "geändert" else edit.path,
+            subtitle = if (editDirty) tr("geändert") else edit.path,
             onBack = close,
             actions = {
                 IconButton(onClick = {
-                    run("Speichere …") {
+                    run(tr("Speichere …")) {
                         val bytes = editText.toByteArray(Charsets.UTF_8)
                         client.sftp { it.put(ByteArrayInputStream(bytes), edit.path) }
                         editDirty = false
-                        toast("Gespeichert")
+                        toast(tr("Gespeichert"))
                         reload++
                     }
-                }) { Icon(Icons.Filled.Save, "Speichern") }
+                }) { Icon(Icons.Filled.Save, tr("Speichern")) }
             }
         ) { pad ->
             Column(Modifier.fillMaxSize().padding(pad).imePadding()) {
@@ -248,7 +250,7 @@ fun FilesScreen(device: Device, onBack: () -> Unit) {
             }
         }
         if (askDiscard) {
-            ConfirmDialog("Änderungen verwerfen?", "Die Datei wurde geändert und noch nicht gespeichert.", "Verwerfen", danger = true,
+            ConfirmDialog(tr("Änderungen verwerfen?"), tr("Die Datei wurde geändert und noch nicht gespeichert."), tr("Verwerfen"), danger = true,
                 onConfirm = { editing = null; editDirty = false }, onDismiss = { askDiscard = false })
         }
         return
@@ -260,13 +262,13 @@ fun FilesScreen(device: Device, onBack: () -> Unit) {
             return
         }
         if (f.size > 2 * 1024 * 1024) {
-            toast("Zu groß für den Editor – bitte herunterladen")
+            toast(tr("Zu groß für den Editor – bitte herunterladen"))
             return
         }
-        run("Öffne ${f.name} …") {
+        run(tr("Öffne ${f.name} …")) {
             val bytes = client.sftp { sftp -> sftp.get(f.path).use { it.readBytes() } }
             if (bytes.take(4000).any { it == 0.toByte() }) {
-                toast("Binärdatei – bitte herunterladen")
+                toast(tr("Binärdatei – bitte herunterladen"))
             } else {
                 editText = String(bytes, Charsets.UTF_8)
                 editDirty = false
@@ -281,31 +283,31 @@ fun FilesScreen(device: Device, onBack: () -> Unit) {
     }
 
     PiScaffold(
-        title = "Dateien",
+        title = tr("Dateien"),
         subtitle = currentPath ?: "…",
         onBack = onBack,
         actions = {
-            IconButton(onClick = { path = parent(currentPath ?: "/") }) { Icon(Icons.Filled.ArrowUpward, "Ebene höher") }
+            IconButton(onClick = { path = parent(currentPath ?: "/") }) { Icon(Icons.Filled.ArrowUpward, tr("Ebene höher")) }
             IconButton(onClick = { path = null }) { Icon(Icons.Filled.Home, "Home") }
             var menu by remember { mutableStateOf(false) }
             Box {
-                IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, "Mehr") }
+                IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, tr("Mehr")) }
                 DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                    DropdownMenuItem(text = { Text("Aktualisieren") }, leadingIcon = { Icon(Icons.Filled.Refresh, null) },
+                    DropdownMenuItem(text = { Text(tr("Aktualisieren")) }, leadingIcon = { Icon(Icons.Filled.Refresh, null) },
                         onClick = { menu = false; reload++ })
-                    DropdownMenuItem(text = { Text(if (showHidden) "Versteckte ausblenden" else "Versteckte anzeigen") },
+                    DropdownMenuItem(text = { Text(if (showHidden) tr("Versteckte ausblenden") else tr("Versteckte anzeigen")) },
                         leadingIcon = { Icon(if (showHidden) Icons.Filled.VisibilityOff else Icons.Filled.Visibility, null) },
                         onClick = { menu = false; showHidden = !showHidden })
-                    DropdownMenuItem(text = { Text("Neuer Ordner") }, leadingIcon = { Icon(Icons.Filled.CreateNewFolder, null) },
+                    DropdownMenuItem(text = { Text(tr("Neuer Ordner")) }, leadingIcon = { Icon(Icons.Filled.CreateNewFolder, null) },
                         onClick = { menu = false; newDialog = "dir" })
-                    DropdownMenuItem(text = { Text("Neue Datei") }, leadingIcon = { Icon(Icons.Filled.NoteAdd, null) },
+                    DropdownMenuItem(text = { Text(tr("Neue Datei")) }, leadingIcon = { Icon(Icons.Filled.NoteAdd, null) },
                         onClick = { menu = false; newDialog = "file" })
                 }
             }
         },
         floatingActionButton = {
             FloatingActionButton(onClick = { uploadLauncher.launch(arrayOf("*/*")) }) {
-                Icon(Icons.Filled.Upload, "Hochladen")
+                Icon(Icons.Filled.Upload, tr("Hochladen"))
             }
         }
     ) { pad ->
@@ -328,24 +330,24 @@ fun FilesScreen(device: Device, onBack: () -> Unit) {
                     HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.3f))
                 }
                 if (!loading && visible.isEmpty() && error == null) {
-                    item { Text("Ordner ist leer", color = Muted, modifier = Modifier.padding(24.dp)) }
+                    item { Text(tr("Ordner ist leer"), color = Muted, modifier = Modifier.padding(24.dp)) }
                 }
             }
         }
     }
 
     renameTarget?.let { f ->
-        TextInputDialog("Umbenennen", "Neuer Name", f.name, onDismiss = { renameTarget = null }) { newName ->
-            run("Benenne um …") {
+        TextInputDialog(tr("Umbenennen"), tr("Neuer Name"), f.name, onDismiss = { renameTarget = null }) { newName ->
+            run(tr("Benenne um …")) {
                 client.sftp { it.rename(f.path, join(parent(f.path), newName)) }
                 reload++
             }
         }
     }
     newDialog?.let { kind ->
-        TextInputDialog(if (kind == "dir") "Neuer Ordner" else "Neue Datei", "Name", "", onDismiss = { newDialog = null }) { name ->
+        TextInputDialog(if (kind == "dir") tr("Neuer Ordner") else tr("Neue Datei"), "Name", "", onDismiss = { newDialog = null }) { name ->
             val dir = currentPath ?: return@TextInputDialog
-            run("Erstelle …") {
+            run(tr("Erstelle …")) {
                 client.sftp {
                     if (kind == "dir") it.mkdir(join(dir, name)) else it.put(ByteArrayInputStream(ByteArray(0)), join(dir, name))
                 }
@@ -355,11 +357,11 @@ fun FilesScreen(device: Device, onBack: () -> Unit) {
     }
     deleteTarget?.let { f ->
         ConfirmDialog(
-            "Löschen?",
-            if (f.isDir) "Ordner \"${f.name}\" mit gesamtem Inhalt löschen?" else "Datei \"${f.name}\" löschen?",
-            "Löschen", danger = true,
+            tr("Löschen?"),
+            if (f.isDir) tr("Ordner \"${f.name}\" mit gesamtem Inhalt löschen?") else tr("Datei \"${f.name}\" löschen?"),
+            tr("Löschen"), danger = true,
             onConfirm = {
-                run("Lösche …") {
+                run(tr("Lösche …")) {
                     if (f.isDir && !f.isLink) {
                         val r = client.exec("rm -rf " + shQuote(f.path))
                         if (!r.ok) throw IllegalStateException(r.text)
@@ -378,17 +380,17 @@ fun FilesScreen(device: Device, onBack: () -> Unit) {
             title = { Text(f.name) },
             text = {
                 Column(Modifier.verticalScroll(rememberScrollState())) {
-                    InfoLine("Pfad", f.path)
-                    InfoLine("Typ", when {
-                        f.isLink && f.isDir -> "Link auf Ordner"
+                    InfoLine(tr("Pfad"), f.path)
+                    InfoLine(tr("Typ"), when {
+                        f.isLink && f.isDir -> tr("Link auf Ordner")
                         f.isLink -> "Link"
-                        f.isDir -> "Ordner"
-                        else -> "Datei"
+                        f.isDir -> tr("Ordner")
+                        else -> tr("Datei")
                     })
-                    if (!f.isDir) InfoLine("Größe", "${formatBytes(f.size)} (${f.size} Bytes)")
-                    InfoLine("Geändert", dateFmt.format(Date(f.mtime)))
-                    InfoLine("Rechte", f.perms)
-                    InfoLine("UID / GID", "${f.uid} / ${f.gid}")
+                    if (!f.isDir) InfoLine(tr("Größe"), tr("${formatBytes(f.size)} (${f.size} Bytes)"))
+                    InfoLine(tr("Geändert"), dateFmt.format(Date(f.mtime)))
+                    InfoLine(tr("Rechte"), f.perms)
+                    InfoLine(tr("UID / GID"), "${f.uid} / ${f.gid}")
                 }
             },
             confirmButton = { TextButton(onClick = { infoTarget = null }) { Text("OK") } }
@@ -436,19 +438,19 @@ private fun FileRow(
             )
         }
         Box {
-            IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, "Aktionen") }
+            IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, tr("Aktionen")) }
             DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                 if (!f.isDir) {
-                    DropdownMenuItem(text = { Text("Bearbeiten") }, leadingIcon = { Icon(Icons.Filled.Edit, null) },
+                    DropdownMenuItem(text = { Text(tr("Bearbeiten")) }, leadingIcon = { Icon(Icons.Filled.Edit, null) },
                         onClick = { menu = false; onEdit() })
-                    DropdownMenuItem(text = { Text("Herunterladen") }, leadingIcon = { Icon(Icons.Filled.Download, null) },
+                    DropdownMenuItem(text = { Text(tr("Herunterladen")) }, leadingIcon = { Icon(Icons.Filled.Download, null) },
                         onClick = { menu = false; onDownload() })
                 }
-                DropdownMenuItem(text = { Text("Umbenennen") }, leadingIcon = { Icon(Icons.Filled.DriveFileRenameOutline, null) },
+                DropdownMenuItem(text = { Text(tr("Umbenennen")) }, leadingIcon = { Icon(Icons.Filled.DriveFileRenameOutline, null) },
                     onClick = { menu = false; onRename() })
-                DropdownMenuItem(text = { Text("Eigenschaften") }, leadingIcon = { Icon(Icons.Filled.Info, null) },
+                DropdownMenuItem(text = { Text(tr("Eigenschaften")) }, leadingIcon = { Icon(Icons.Filled.Info, null) },
                     onClick = { menu = false; onInfo() })
-                DropdownMenuItem(text = { Text("Löschen", color = Danger) }, leadingIcon = { Icon(Icons.Filled.Delete, null, tint = Danger) },
+                DropdownMenuItem(text = { Text(tr("Löschen"), color = Danger) }, leadingIcon = { Icon(Icons.Filled.Delete, null, tint = Danger) },
                     onClick = { menu = false; onDelete() })
             }
         }
@@ -471,6 +473,6 @@ fun TextInputDialog(
         confirmButton = {
             TextButton(enabled = value.isNotBlank(), onClick = { onConfirm(value.trim()); onDismiss() }) { Text("OK") }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Abbrechen") } }
+        dismissButton = { TextButton(onClick = onDismiss) { Text(tr("Abbrechen")) } }
     )
 }

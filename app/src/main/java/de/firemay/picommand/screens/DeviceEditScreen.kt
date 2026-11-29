@@ -1,5 +1,7 @@
 package de.firemay.picommand.screens
 
+import de.firemay.picommand.i18n.tr
+
 import de.firemay.picommand.ui.Amber
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.graphics.Color
@@ -111,11 +113,11 @@ fun DeviceEditScreen(
     val valid = host.isNotBlank() && user.isNotBlank() && (password.isNotEmpty() || (useKey && key.isNotBlank()))
 
     PiScaffold(
-        title = if (isNew) "Neues Gerät" else "Gerät bearbeiten",
+        title = if (isNew) tr("Neues Gerät") else tr("Gerät bearbeiten"),
         onBack = onDone,
         actions = {
             IconButton(enabled = valid, onClick = { DeviceStore.save(build()); onDone() }) {
-                Icon(Icons.Filled.Check, "Speichern")
+                Icon(Icons.Filled.Check, tr("Speichern"))
             }
         }
     ) { pad ->
@@ -128,16 +130,16 @@ fun DeviceEditScreen(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            OutlinedTextField(name, { name = it }, label = { Text("Name (z. B. Pi Garage)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(name, { name = it }, label = { Text(tr("Name (z. B. Pi Garage)")) }, singleLine = true, modifier = Modifier.fillMaxWidth())
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(host, { host = it }, label = { Text("IP / Hostname") }, singleLine = true,
+                OutlinedTextField(host, { host = it }, label = { Text(tr("IP / Hostname")) }, singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, autoCorrect = false,
                         capitalization = KeyboardCapitalization.None), modifier = Modifier.weight(1f))
                 OutlinedTextField(port, { port = it.filter(Char::isDigit) }, label = { Text("Port") }, singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.weight(0.4f))
             }
             OutlinedTextField(
-                user, { user = it.trim() }, label = { Text("Benutzer") }, singleLine = true,
+                user, { user = it.trim() }, label = { Text(tr("Benutzer")) }, singleLine = true,
                 // keine Autokorrektur / Großschreibung – sonst wird aus "pi" schnell "Pi"
                 keyboardOptions = KeyboardOptions(
                     keyboardType = KeyboardType.Email,
@@ -148,7 +150,7 @@ fun DeviceEditScreen(
             )
             OutlinedTextField(
                 password, { password = it },
-                label = { Text(if (useKey) "Passwort (optional, für sudo)" else "Passwort") },
+                label = { Text(if (useKey) tr("Passwort (optional, für sudo)") else tr("Passwort")) },
                 singleLine = true,
                 visualTransformation = if (showPw) VisualTransformation.None else PasswordVisualTransformation(),
                 keyboardOptions = KeyboardOptions(
@@ -163,7 +165,7 @@ fun DeviceEditScreen(
                 },
                 supportingText = {
                     if (password.isNotEmpty()) {
-                        Text("${password.length} Zeichen · Prüfsumme ${CharCheck.checksum(password)}", color = Muted)
+                        Text(tr("${password.length} Zeichen · Prüfsumme ${CharCheck.checksum(password)}"), color = Muted)
                     }
                 },
                 modifier = Modifier.fillMaxWidth()
@@ -177,16 +179,16 @@ fun DeviceEditScreen(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(Modifier.padding(12.dp)) {
-                        Text("Achtung: ungewöhnliche Zeichen gefunden", color = Amber, fontWeight = FontWeight.SemiBold)
-                        (oddUser.map { "Benutzer" to it } + oddPw.map { "Passwort" to it }).forEach { (field, c) ->
+                        Text(tr("Achtung: ungewöhnliche Zeichen gefunden"), color = Amber, fontWeight = FontWeight.SemiBold)
+                        (oddUser.map { tr("Benutzer") to it } + oddPw.map { tr("Passwort") to it }).forEach { (field, c) ->
                             Text(
                                 "$field: ${CharCheck.describe(c)}",
                                 style = MaterialTheme.typography.bodySmall
                             )
                         }
                         Text(
-                            "Diese Zeichen sehen aus wie normale Zeichen, sind für den Pi aber andere. " +
-                                    "Das passiert oft durch die Tastatur (z. B. Fire-Tablets).",
+                            tr("Diese Zeichen sehen aus wie normale Zeichen, sind für den Pi aber andere. ") +
+                                    tr("Das passiert oft durch die Tastatur (z. B. Fire-Tablets)."),
                             style = MaterialTheme.typography.bodySmall, color = Muted,
                             modifier = Modifier.padding(top = 4.dp)
                         )
@@ -194,38 +196,38 @@ fun DeviceEditScreen(
                             TextButton(onClick = {
                                 password = CharCheck.fix(password)
                                 user = CharCheck.fix(user)
-                            }) { Text("In normale Zeichen umwandeln") }
+                            }) { Text(tr("In normale Zeichen umwandeln")) }
                         }
                     }
                 }
             }
 
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(selected = !useKey, onClick = { useKey = false }, label = { Text("Passwort") })
-                FilterChip(selected = useKey, onClick = { useKey = true }, label = { Text("SSH-Schlüssel") })
+                FilterChip(selected = !useKey, onClick = { useKey = false }, label = { Text(tr("Passwort")) })
+                FilterChip(selected = useKey, onClick = { useKey = true }, label = { Text(tr("SSH-Schlüssel")) })
             }
             if (useKey) {
                 OutlinedTextField(
                     key, { key = it },
-                    label = { Text("Privater Schlüssel (RSA / ED25519, kompletter Text)") },
+                    label = { Text(tr("Privater Schlüssel (RSA / ED25519, kompletter Text)")) },
                     textStyle = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
                     modifier = Modifier.fillMaxWidth().height(160.dp)
                 )
-                OutlinedTextField(passphrase, { passphrase = it }, label = { Text("Passphrase (optional)") }, singleLine = true,
+                OutlinedTextField(passphrase, { passphrase = it }, label = { Text(tr("Passphrase (optional)")) }, singleLine = true,
                     visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth())
             }
 
-            Text("Optional", style = MaterialTheme.typography.titleSmall, color = Muted, modifier = Modifier.padding(top = 8.dp))
-            OutlinedTextField(mac, { mac = it }, label = { Text("MAC-Adresse für Wake-on-LAN") }, singleLine = true,
+            Text(tr("Optional"), style = MaterialTheme.typography.titleSmall, color = Muted, modifier = Modifier.padding(top = 8.dp))
+            OutlinedTextField(mac, { mac = it }, label = { Text(tr("MAC-Adresse für Wake-on-LAN")) }, singleLine = true,
                 placeholder = { Text("AA:BB:CC:DD:EE:FF") }, modifier = Modifier.fillMaxWidth())
-            OutlinedTextField(python, { python = it }, label = { Text("Python für Sensoren") }, singleLine = true,
-                supportingText = { Text("z. B. python3 oder /home/pi/venv/bin/python") }, modifier = Modifier.fillMaxWidth())
-            CheckRow("In Hintergrund-Überwachung und Widget einbeziehen", monitor) { monitor = it }
-            CheckRow("Terminal in tmux starten (übersteht Verbindungsabbrüche)", useTmux) { useTmux = it }
+            OutlinedTextField(python, { python = it }, label = { Text(tr("Python für Sensoren")) }, singleLine = true,
+                supportingText = { Text(tr("z. B. python3 oder /home/pi/venv/bin/python")) }, modifier = Modifier.fillMaxWidth())
+            CheckRow(tr("In Hintergrund-Überwachung und Widget einbeziehen"), monitor) { monitor = it }
+            CheckRow(tr("Terminal in tmux starten (übersteht Verbindungsabbrüche)"), useTmux) { useTmux = it }
             if (useTmux) {
                 Text(
-                    "Programme laufen auf dem Pi weiter, auch wenn die Verbindung abreißt. Die App verbindet sich " +
-                            "automatisch neu. Voraussetzung auf dem Pi: sudo apt install tmux",
+                    tr("Programme laufen auf dem Pi weiter, auch wenn die Verbindung abreißt. Die App verbindet sich ") +
+                            tr("automatisch neu. Voraussetzung auf dem Pi: sudo apt install tmux"),
                     style = MaterialTheme.typography.bodySmall, color = Muted
                 )
             }
@@ -249,22 +251,22 @@ fun DeviceEditScreen(
                             }
                         }
                     }
-                ) { Text(if (testing) "Teste …" else "Verbindung testen") }
-                Button(enabled = valid, onClick = { DeviceStore.save(build()); onDone() }) { Text("Speichern") }
+                ) { Text(if (testing) tr("Teste …") else tr("Verbindung testen")) }
+                Button(enabled = valid, onClick = { DeviceStore.save(build()); onDone() }) { Text(tr("Speichern")) }
             }
             testResult?.let { (ok, msg) ->
                 Text(
-                    (if (ok) "✓ Verbunden: " else "✗ ") + msg,
+                    (if (ok) tr("✓ Verbunden: ") else "✗ ") + msg,
                     color = if (ok) PiGreen else Danger
                 )
             }
 
             // ---------- Anmeldung per Schlüssel ----------
-            Text("Anmeldung ohne Passwort", style = MaterialTheme.typography.titleSmall, color = Muted,
+            Text(tr("Anmeldung ohne Passwort"), style = MaterialTheme.typography.titleSmall, color = Muted,
                 modifier = Modifier.padding(top = 16.dp))
             Text(
-                "Erzeugt einen sicheren SSH-Schlüssel auf dem Handy und trägt ihn auf dem Pi ein. " +
-                        "Danach meldet sich die App mit dem Schlüssel an. Das Passwort bleibt nur für sudo gespeichert.",
+                tr("Erzeugt einen sicheren SSH-Schlüssel auf dem Handy und trägt ihn auf dem Pi ein. ") +
+                        tr("Danach meldet sich die App mit dem Schlüssel an. Das Passwort bleibt nur für sudo gespeichert."),
                 style = MaterialTheme.typography.bodySmall, color = Muted
             )
             OutlinedButton(
@@ -279,7 +281,7 @@ fun DeviceEditScreen(
                             passphrase = ""
                             useKey = true
                             DeviceStore.save(updated)
-                            true to "$type-Schlüssel eingerichtet und gespeichert."
+                            true to tr("$type-Schlüssel eingerichtet und gespeichert.")
                         } catch (e: Exception) {
                             false to friendlyError(e)
                         } finally {
@@ -287,18 +289,18 @@ fun DeviceEditScreen(
                         }
                     }
                 }
-            ) { Text(if (keyBusy) "Richte ein …" else "SSH-Schlüssel erzeugen & übertragen") }
+            ) { Text(if (keyBusy) tr("Richte ein …") else tr("SSH-Schlüssel erzeugen & übertragen")) }
             if (password.isEmpty()) {
-                Text("Dafür muss zuerst das Passwort eingetragen sein.", style = MaterialTheme.typography.bodySmall, color = Muted)
+                Text(tr("Dafür muss zuerst das Passwort eingetragen sein."), style = MaterialTheme.typography.bodySmall, color = Muted)
             }
             keyResult?.let { (ok, msg) -> Text((if (ok) "✓ " else "✗ ") + msg, color = if (ok) PiGreen else Danger) }
 
             // ---------- Host-Schlüssel ----------
-            Text("Host-Schlüssel des Pi", style = MaterialTheme.typography.titleSmall, color = Muted,
+            Text(tr("Host-Schlüssel des Pi"), style = MaterialTheme.typography.titleSmall, color = Muted,
                 modifier = Modifier.padding(top = 16.dp))
             if (currentHostKey.isEmpty()) {
                 Text(
-                    "Noch nicht gespeichert – wird bei der nächsten Verbindung gemerkt. Ändert er sich später, warnt die App.",
+                    tr("Noch nicht gespeichert – wird bei der nächsten Verbindung gemerkt. Ändert er sich später, warnt die App."),
                     style = MaterialTheme.typography.bodySmall, color = Muted
                 )
             } else {
@@ -306,10 +308,10 @@ fun DeviceEditScreen(
                     HostKeyUtil.fingerprint(currentHostKey),
                     style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace)
                 )
-                OutlinedButton(onClick = { resetHostKey = true }) { Text("Zurücksetzen (nach Neuinstallation des Pi)") }
+                OutlinedButton(onClick = { resetHostKey = true }) { Text(tr("Zurücksetzen (nach Neuinstallation des Pi)")) }
             }
             if (resetHostKey) {
-                Text("Wird beim Speichern zurückgesetzt und bei der nächsten Verbindung neu gemerkt.",
+                Text(tr("Wird beim Speichern zurückgesetzt und bei der nächsten Verbindung neu gemerkt."),
                     style = MaterialTheme.typography.bodySmall, color = Danger)
             }
         }

@@ -1,5 +1,7 @@
 package de.firemay.picommand
 
+import de.firemay.picommand.i18n.tr
+
 import android.net.Uri
 import android.os.Bundle
 import androidx.biometric.BiometricManager.Authenticators.BIOMETRIC_WEAK
@@ -120,8 +122,8 @@ class MainActivity : FragmentActivity() {
                 }
             })
         val info = BiometricPrompt.PromptInfo.Builder()
-            .setTitle("PiCommand entsperren")
-            .setSubtitle("Fingerabdruck, Gesicht oder Geräte-PIN")
+            .setTitle(tr("PiCommand entsperren"))
+            .setSubtitle(tr("Fingerabdruck, Gesicht oder Geräte-PIN"))
             .setAllowedAuthenticators(BIOMETRIC_WEAK or DEVICE_CREDENTIAL)
             .build()
         runCatching { prompt.authenticate(info) }
@@ -143,11 +145,11 @@ private fun LockScreen(onUnlock: () -> Unit) {
                 painterResource(R.drawable.logo), contentDescription = null,
                 modifier = Modifier.size(120.dp).clip(RoundedCornerShape(28.dp))
             )
-            Text("PiCommand ist gesperrt", style = MaterialTheme.typography.titleLarge,
+            Text(tr("PiCommand ist gesperrt"), style = MaterialTheme.typography.titleLarge,
                 modifier = Modifier.padding(top = 20.dp))
             Button(onClick = onUnlock, modifier = Modifier.padding(top = 20.dp)) {
                 Icon(Icons.Filled.Fingerprint, null)
-                Text("Entsperren", Modifier.padding(start = 8.dp))
+                Text(tr("Entsperren"), Modifier.padding(start = 8.dp))
             }
         }
     }

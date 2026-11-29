@@ -1,5 +1,7 @@
 package de.firemay.picommand.ssh
 
+import de.firemay.picommand.i18n.tr
+
 import com.jcraft.jsch.ChannelExec
 import com.jcraft.jsch.ChannelSftp
 import com.jcraft.jsch.ChannelShell
@@ -156,7 +158,7 @@ class SshClient(val device: Device, private val onHostKeyLearned: ((String, Stri
                 ch.disconnect()
                 val bytes = out.toByteArray()
                 val errText = String(err.toByteArray(), Charsets.UTF_8) +
-                        if (timedOut) "\n(Zeitüberschreitung)" else ""
+                        if (timedOut) tr("\n(Zeitüberschreitung)") else ""
                 bytes to ExecResult(String(bytes, Charsets.UTF_8), errText, code)
             }
         }
@@ -243,24 +245,24 @@ fun friendlyError(e: Throwable): String {
     val msg = e.message ?: e.javaClass.simpleName
     val cause = e.cause
     if (e is HostKeyChangedException) {
-        return "ACHTUNG: Der Host-Schlüssel von ${e.host} hat sich geändert!\n" +
-                "Gespeichert: ${e.expectedFingerprint}\nJetzt: ${e.actualFingerprint}\n\n" +
-                "Wenn du den Pi neu aufgesetzt hast, setze den Schlüssel unter „Verbindung bearbeiten“ zurück. " +
-                "Andernfalls könnte sich ein anderes Gerät als dein Pi ausgeben – nicht verbinden!"
+        return tr("ACHTUNG: Der Host-Schlüssel von ${e.host} hat sich geändert!\n") +
+                tr("Gespeichert: ${e.expectedFingerprint}\nJetzt: ${e.actualFingerprint}\n\n") +
+                tr("Wenn du den Pi neu aufgesetzt hast, setze den Schlüssel unter „Verbindung bearbeiten“ zurück. ") +
+                tr("Andernfalls könnte sich ein anderes Gerät als dein Pi ausgeben – nicht verbinden!")
     }
     return when {
         msg.contains("Auth fail", true) || msg.contains("Auth cancel", true) ||
                 msg.contains("Too many authentication failures", true) ->
-            "Anmeldung fehlgeschlagen – Benutzer, Passwort oder Schlüssel prüfen (Groß-/Kleinschreibung beachten, z. B. „pi“ statt „Pi“).\n\nTechnische Details: $msg"
+            tr("Anmeldung fehlgeschlagen – Benutzer, Passwort oder Schlüssel prüfen (Groß-/Kleinschreibung beachten, z. B. „pi“ statt „Pi“).\n\nTechnische Details: $msg")
         msg.contains("EHOSTUNREACH", true) || msg.contains("No route to host", true) ||
                 msg.contains("ENETUNREACH", true) || msg.contains("Network is unreachable", true) ->
-            "Pi nicht erreichbar – ist er eingeschaltet und ist dein Handy im selben WLAN?"
+            tr("Pi nicht erreichbar – ist er eingeschaltet und ist dein Handy im selben WLAN?")
         cause is UnknownHostException || e is UnknownHostException ->
-            "Host nicht gefunden – IP-Adresse oder Hostname prüfen."
+            tr("Host nicht gefunden – IP-Adresse oder Hostname prüfen.")
         cause is SocketTimeoutException || msg.contains("timeout", true) ->
-            "Zeitüberschreitung – ist der Pi eingeschaltet und im selben Netz?"
+            tr("Zeitüberschreitung – ist der Pi eingeschaltet und im selben Netz?")
         msg.contains("Connection refused", true) ->
-            "Verbindung abgelehnt – ist SSH auf dem Pi aktiviert (raspi-config)?"
+            tr("Verbindung abgelehnt – ist SSH auf dem Pi aktiviert (raspi-config)?")
         else -> msg
     }
 }

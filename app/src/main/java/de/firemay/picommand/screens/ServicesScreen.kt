@@ -1,5 +1,7 @@
 package de.firemay.picommand.screens
 
+import de.firemay.picommand.i18n.tr
+
 import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -102,7 +104,7 @@ fun ServicesScreen(device: Device, onBack: () -> Unit) {
         scope.launch {
             val text = try {
                 val r = client.exec(client.sudo("systemctl $verb ${shQuote(u.name)}"), 60_000)
-                if (r.ok) "Erledigt." + (if (r.text.isNotBlank()) "\n\n" + r.text else "") else "Fehler (Exit ${r.code}):\n${r.text}"
+                if (r.ok) tr("Erledigt.") + (if (r.text.isNotBlank()) "\n\n" + r.text else "") else tr("Fehler (Exit ${r.code}):\n${r.text}")
             } catch (e: Exception) {
                 friendlyError(e)
             }
@@ -135,26 +137,26 @@ fun ServicesScreen(device: Device, onBack: () -> Unit) {
     }
 
     PiScaffold(
-        title = "Dienste",
-        subtitle = "${shown.size} von ${units.size} · ${device.displayName}",
+        title = tr("Dienste"),
+        subtitle = tr("${shown.size} von ${units.size} · ${device.displayName}"),
         onBack = onBack,
-        actions = { IconButton(onClick = { refresh++ }) { Icon(Icons.Filled.Refresh, "Aktualisieren") } }
+        actions = { IconButton(onClick = { refresh++ }) { Icon(Icons.Filled.Refresh, tr("Aktualisieren")) } }
     ) { pad ->
         Column(Modifier.fillMaxSize().padding(pad)) {
             if (loading) LinearProgressIndicator(Modifier.fillMaxWidth())
             OutlinedTextField(
                 filter, { filter = it }, singleLine = true,
                 leadingIcon = { Icon(Icons.Filled.Search, null) },
-                placeholder = { Text("Dienst suchen") },
+                placeholder = { Text(tr("Dienst suchen")) },
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp)
             )
             Row(
                 Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 4.dp),
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                FilterChip(mode == "running", { mode = "running" }, { Text("Laufend") })
-                FilterChip(mode == "failed", { mode = "failed" }, { Text("Fehlgeschlagen (${units.count { it.active == "failed" }})") })
-                FilterChip(mode == "all", { mode = "all" }, { Text("Alle") })
+                FilterChip(mode == "running", { mode = "running" }, { Text(tr("Laufend")) })
+                FilterChip(mode == "failed", { mode = "failed" }, { Text(tr("Fehlgeschlagen (${units.count { it.active == "failed" }})")) })
+                FilterChip(mode == "all", { mode = "all" }, { Text(tr("Alle")) })
             }
             error?.let { ErrorCard(it, Modifier.padding(12.dp)) }
             LazyColumn {
@@ -189,20 +191,20 @@ fun ServicesScreen(device: Device, onBack: () -> Unit) {
             text = {
                 Column {
                     Text(u.description)
-                    Text("Status: ${u.active} / ${u.sub}", color = Muted, modifier = Modifier.padding(top = 6.dp))
+                    Text(tr("Status: ${u.active} / ${u.sub}"), color = Muted, modifier = Modifier.padding(top = 6.dp))
                     Row(Modifier.padding(top = 12.dp).horizontalScroll(rememberScrollState())) {
                         TextButton(onClick = { selected = null; showStatus(u) }) { Text("Details") }
                         TextButton(onClick = { selected = null; action(u, "start") }) { Text("Start") }
-                        TextButton(onClick = { selected = null; action(u, "restart") }) { Text("Neustart") }
-                        TextButton(onClick = { selected = null; action(u, "stop") }) { Text("Stopp", color = Danger) }
+                        TextButton(onClick = { selected = null; action(u, "restart") }) { Text(tr("Neustart")) }
+                        TextButton(onClick = { selected = null; action(u, "stop") }) { Text(tr("Stopp"), color = Danger) }
                     }
                     Row(Modifier.horizontalScroll(rememberScrollState())) {
-                        TextButton(onClick = { selected = null; action(u, "enable") }) { Text("Autostart an") }
-                        TextButton(onClick = { selected = null; action(u, "disable") }) { Text("Autostart aus") }
+                        TextButton(onClick = { selected = null; action(u, "enable") }) { Text(tr("Autostart an")) }
+                        TextButton(onClick = { selected = null; action(u, "disable") }) { Text(tr("Autostart aus")) }
                     }
                 }
             },
-            confirmButton = { TextButton(onClick = { selected = null }) { Text("Schließen") } }
+            confirmButton = { TextButton(onClick = { selected = null }) { Text(tr("Schließen")) } }
         )
     }
     output?.let { (title, text) ->

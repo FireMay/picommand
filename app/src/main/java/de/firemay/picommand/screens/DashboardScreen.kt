@@ -1,5 +1,7 @@
 package de.firemay.picommand.screens
 
+import de.firemay.picommand.i18n.tr
+
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -148,7 +150,7 @@ fun DashboardScreen(device: Device, onBack: () -> Unit) {
                 if (tick % 5 == 0) {
                     widgets.forEach { w ->
                         val cmd = if (w.sudo) client.sudo(w.command) else w.command
-                        widgetOut[w.id] = runCatching { client.exec(cmd, 10_000).text }.getOrElse { "Fehler: ${it.message}" }
+                        widgetOut[w.id] = runCatching { client.exec(cmd, 10_000).text }.getOrElse { tr("Fehler: ${it.message}") }
                     }
                 }
             } catch (e: Exception) {
@@ -165,7 +167,7 @@ fun DashboardScreen(device: Device, onBack: () -> Unit) {
         onBack = onBack,
         actions = {
             IconButton(onClick = { paused = !paused }) {
-                Icon(if (paused) Icons.Filled.PlayArrow else Icons.Filled.Pause, if (paused) "Fortsetzen" else "Pausieren")
+                Icon(if (paused) Icons.Filled.PlayArrow else Icons.Filled.Pause, if (paused) tr("Fortsetzen") else tr("Pausieren"))
             }
         }
     ) { pad ->
@@ -183,15 +185,15 @@ fun DashboardScreen(device: Device, onBack: () -> Unit) {
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     StatCard(
                         "CPU", "${fmt(m.cpu)} %", Modifier.weight(1f),
-                        detail = "${m.cores} Kerne · ${m.clockMhz} MHz",
+                        detail = tr("${m.cores} Kerne · ${m.clockMhz} MHz"),
                         progress = (m.cpu / 100).toFloat(),
                         color = if (m.cpu > 85) Danger else Raspberry
                     )
                     StatCard(
-                        "Temperatur", "${fmt(m.temp)} °C", Modifier.weight(1f),
+                        tr("Temperatur"), "${fmt(m.temp)} °C", Modifier.weight(1f),
                         detail = when {
-                            m.temp >= 80 -> "Drosselung!"
-                            m.temp >= 70 -> "Warm"
+                            m.temp >= 80 -> tr("Drosselung!")
+                            m.temp >= 70 -> tr("Warm")
                             else -> "Normal"
                         },
                         progress = (m.temp / 85).toFloat(),
@@ -202,8 +204,8 @@ fun DashboardScreen(device: Device, onBack: () -> Unit) {
                         }
                     )
                 }
-                ChartCard("CPU-Verlauf (2 Min)", cpuHistory, 100f, Raspberry, "%")
-                ChartCard("Temperatur-Verlauf", tempHistory, 90f, Amber, "°C")
+                ChartCard(tr("CPU-Verlauf (2 Min)"), cpuHistory, 100f, Raspberry, "%")
+                ChartCard(tr("Temperatur-Verlauf"), tempHistory, 90f, Amber, "°C")
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     val memFrac = if (m.memTotal > 0) m.memUsed.toFloat() / m.memTotal else 0f
                     StatCard(
@@ -213,24 +215,24 @@ fun DashboardScreen(device: Device, onBack: () -> Unit) {
                     )
                     val diskFrac = if (m.diskTotal > 0) m.diskUsed.toFloat() / m.diskTotal else 0f
                     StatCard(
-                        "Speicher /", "${fmt(diskFrac * 100.0)} %", Modifier.weight(1f),
+                        tr("Speicher /"), "${fmt(diskFrac * 100.0)} %", Modifier.weight(1f),
                         detail = "${formatBytes(m.diskUsed)} / ${formatBytes(m.diskTotal)}",
                         progress = diskFrac, color = if (diskFrac > 0.9f) Danger else PiGreen
                     )
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     StatCard(
-                        "Netzwerk ↓", "${formatBytes(m.rxRate.toLong())}/s", Modifier.weight(1f),
-                        detail = "gesamt ${formatBytes(m.rxTotal)}"
+                        tr("Netzwerk ↓"), "${formatBytes(m.rxRate.toLong())}/s", Modifier.weight(1f),
+                        detail = tr("gesamt ${formatBytes(m.rxTotal)}")
                     )
                     StatCard(
-                        "Netzwerk ↑", "${formatBytes(m.txRate.toLong())}/s", Modifier.weight(1f),
-                        detail = "gesamt ${formatBytes(m.txTotal)}"
+                        tr("Netzwerk ↑"), "${formatBytes(m.txRate.toLong())}/s", Modifier.weight(1f),
+                        detail = tr("gesamt ${formatBytes(m.txTotal)}")
                     )
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    StatCard("Laufzeit", formatDuration(m.uptime), Modifier.weight(1f))
-                    StatCard("Last (1/5/15)", m.load.replace(' ', '·'), Modifier.weight(1f))
+                    StatCard(tr("Laufzeit"), formatDuration(m.uptime), Modifier.weight(1f))
+                    StatCard(tr("Last (1/5/15)"), m.load.replace(' ', '·'), Modifier.weight(1f))
                 }
                 if (m.swapTotal > 0) {
                     StatCard(
@@ -253,7 +255,7 @@ fun DashboardScreen(device: Device, onBack: () -> Unit) {
                         }
                     }
                 }
-                if (paused) Text("Aktualisierung pausiert", color = Muted)
+                if (paused) Text(tr("Aktualisierung pausiert"), color = Muted)
             }
         }
     }

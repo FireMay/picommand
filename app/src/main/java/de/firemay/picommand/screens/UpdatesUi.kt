@@ -1,5 +1,7 @@
 package de.firemay.picommand.screens
 
+import de.firemay.picommand.i18n.tr
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -134,15 +136,15 @@ fun UpdatesBanner(device: Device) {
             )
             Text(
                 when {
-                    running -> "Update läuft gerade auf dem Pi …"
-                    count == 0 -> "System ist aktuell"
-                    count == 1 -> "1 Update verfügbar"
-                    else -> "$count Updates verfügbar"
+                    running -> tr("Update läuft gerade auf dem Pi …")
+                    count == 0 -> tr("System ist aktuell")
+                    count == 1 -> tr("1 Update verfügbar")
+                    else -> tr("$count Updates verfügbar")
                 },
                 modifier = Modifier.weight(1f).padding(start = 10.dp),
                 fontWeight = if (count > 0) FontWeight.SemiBold else FontWeight.Normal
             )
-            Text(if (count > 0 || running) "Anzeigen" else "Prüfen", color = MaterialTheme.colorScheme.primary,
+            Text(if (count > 0 || running) tr("Anzeigen") else tr("Prüfen"), color = MaterialTheme.colorScheme.primary,
                 style = MaterialTheme.typography.labelLarge)
         }
     }
@@ -210,9 +212,9 @@ private fun UpdatesDialog(
         title = {
             Text(
                 when (phase) {
-                    "running" -> "Update läuft …"
-                    "done" -> if (exit == 0) "Update abgeschlossen" else "Update mit Fehler beendet"
-                    else -> "Updates für ${device.displayName}"
+                    "running" -> tr("Update läuft …")
+                    "done" -> if (exit == 0) tr("Update abgeschlossen") else tr("Update mit Fehler beendet")
+                    else -> tr("Updates für ${device.displayName}")
                 }
             )
         },
@@ -221,10 +223,10 @@ private fun UpdatesDialog(
                 when (phase) {
                     "list" -> {
                         if (check.packages.isEmpty()) {
-                            Text("Keine Updates gefunden. Mit „Neu prüfen“ werden zuerst die Paketlisten vom Server geladen.",
+                            Text(tr("Keine Updates gefunden. Mit „Neu prüfen“ werden zuerst die Paketlisten vom Server geladen."),
                                 color = Muted, style = MaterialTheme.typography.bodySmall)
                         } else {
-                            Text("${check.packages.size} Paket(e) können aktualisiert werden:",
+                            Text(tr("${check.packages.size} Paket(e) können aktualisiert werden:"),
                                 style = MaterialTheme.typography.bodySmall)
                             Box(
                                 Modifier.fillMaxWidth().heightIn(max = 260.dp).padding(top = 6.dp)
@@ -241,7 +243,7 @@ private fun UpdatesDialog(
                     else -> {
                         if (phase == "running") {
                             LinearProgressIndicator(Modifier.fillMaxWidth().padding(bottom = 8.dp))
-                            Text("Läuft auf dem Pi weiter, auch wenn du dieses Fenster schließt.",
+                            Text(tr("Läuft auf dem Pi weiter, auch wenn du dieses Fenster schließt."),
                                 color = Muted, style = MaterialTheme.typography.bodySmall)
                         }
                         Box(
@@ -249,13 +251,13 @@ private fun UpdatesDialog(
                                 .background(Color(0xFF0B0C0E), RoundedCornerShape(8.dp)).padding(8.dp)
                         ) {
                             Text(
-                                log.takeLast(20_000).ifBlank { "Starte …" },
+                                log.takeLast(20_000).ifBlank { tr("Starte …") },
                                 fontFamily = FontFamily.Monospace, fontSize = 10.sp, color = Color(0xFFD7FFD0),
                                 modifier = Modifier.verticalScroll(logScroll)
                             )
                         }
                         if (phase == "done" && reboot) {
-                            Text("Ein Neustart wird empfohlen, damit alle Updates wirksam werden.",
+                            Text(tr("Ein Neustart wird empfohlen, damit alle Updates wirksam werden."),
                                 color = Amber, style = MaterialTheme.typography.bodySmall,
                                 modifier = Modifier.padding(top = 8.dp))
                         }
@@ -272,7 +274,7 @@ private fun UpdatesDialog(
             when (phase) {
                 "list" -> if (check.packages.isNotEmpty()) {
                     TextButton(enabled = busy == null, onClick = {
-                        busy = "Starte Update …"
+                        busy = tr("Starte Update …")
                         error = null
                         scope.launch {
                             try {
@@ -285,7 +287,7 @@ private fun UpdatesDialog(
                                 busy = null
                             }
                         }
-                    }) { Text("Alle installieren") }
+                    }) { Text(tr("Alle installieren")) }
                 }
                 "done" -> if (reboot) {
                     TextButton(onClick = {
@@ -294,7 +296,7 @@ private fun UpdatesDialog(
                             SshManager.disconnect(device.id)
                             onDismiss()
                         }
-                    }) { Text("Jetzt neu starten") }
+                    }) { Text(tr("Jetzt neu starten")) }
                 }
             }
         },
@@ -302,7 +304,7 @@ private fun UpdatesDialog(
             Row {
                 if (phase == "list") {
                     TextButton(enabled = busy == null, onClick = {
-                        busy = "Lade Paketlisten (kann etwas dauern) …"
+                        busy = tr("Lade Paketlisten (kann etwas dauern) …")
                         error = null
                         scope.launch {
                             try {
@@ -316,9 +318,9 @@ private fun UpdatesDialog(
                                 busy = null
                             }
                         }
-                    }) { Text("Neu prüfen") }
+                    }) { Text(tr("Neu prüfen")) }
                 }
-                TextButton(enabled = busy == null, onClick = onDismiss) { Text("Schließen") }
+                TextButton(enabled = busy == null, onClick = onDismiss) { Text(tr("Schließen")) }
             }
         }
     )

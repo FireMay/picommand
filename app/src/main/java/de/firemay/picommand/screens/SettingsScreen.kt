@@ -1,5 +1,7 @@
 package de.firemay.picommand.screens
 
+import de.firemay.picommand.i18n.tr
+
 import android.Manifest
 import android.net.Uri
 import android.os.Build
@@ -111,7 +113,7 @@ fun SettingsScreen(onBack: () -> Unit) {
 
     val notifPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         applyMonitor(true)
-        if (!granted) toast("Ohne Benachrichtigungs-Erlaubnis wird nur das Widget aktualisiert.")
+        if (!granted) toast(tr("Ohne Benachrichtigungs-Erlaubnis wird nur das Widget aktualisiert."))
     }
 
     val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri ->
@@ -123,11 +125,11 @@ fun SettingsScreen(onBack: () -> Unit) {
                     val data = withContext(Dispatchers.Default) { Backup.export(DeviceStore.devices.value, pw) }
                     withContext(Dispatchers.IO) {
                         context.contentResolver.openOutputStream(uri)?.use { it.write(data) }
-                            ?: throw IllegalStateException("Datei nicht beschreibbar")
+                            ?: throw IllegalStateException(tr("Datei nicht beschreibbar"))
                     }
-                    "Sicherung mit ${DeviceStore.devices.value.size} Gerät(en) gespeichert."
+                    tr("Sicherung mit ${DeviceStore.devices.value.size} Gerät(en) gespeichert.")
                 } catch (e: Exception) {
-                    "Fehler: ${e.message}"
+                    tr("Fehler: ${e.message}")
                 }
                 toast(msg)
             }
@@ -138,15 +140,15 @@ fun SettingsScreen(onBack: () -> Unit) {
         if (uri != null) importUri = uri
     }
 
-    PiScaffold(title = "Einstellungen", onBack = onBack) { pad ->
+    PiScaffold(title = tr("Einstellungen"), onBack = onBack) { pad ->
         Column(
             Modifier.fillMaxSize().padding(pad).verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            Section("Überwachung & Benachrichtigungen") {
+            Section(tr("Überwachung & Benachrichtigungen")) {
                 SwitchRow(
-                    "Pis im Hintergrund prüfen",
-                    "Meldet Offline, Hitze, vollen Speicher und Unterspannung",
+                    tr("Pis im Hintergrund prüfen"),
+                    tr("Meldet Offline, Hitze, vollen Speicher und Unterspannung"),
                     monitor
                 ) { on ->
                     if (on && Build.VERSION.SDK_INT >= 33 && !Monitor.canNotify(context)) {
@@ -155,44 +157,63 @@ fun SettingsScreen(onBack: () -> Unit) {
                         applyMonitor(on)
                     }
                 }
-                Text("Prüfintervall", color = Muted, style = MaterialTheme.typography.labelMedium)
+                Text(tr("Prüfintervall"), color = Muted, style = MaterialTheme.typography.labelMedium)
                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     listOf(15, 30, 60).forEach { m ->
                         FilterChip(interval == m, {
                             interval = m; AppSettings.intervalMin = m; Monitor.schedule(context)
-                        }, { Text("$m Min") })
+                        }, { Text(tr("$m Min")) })
                     }
                 }
-                Text("Warnen ab Temperatur", color = Muted, style = MaterialTheme.typography.labelMedium)
+                Text(tr("Warnen ab Temperatur"), color = Muted, style = MaterialTheme.typography.labelMedium)
                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     listOf(65, 70, 75, 80).forEach { t ->
                         FilterChip(temp == t, { temp = t; AppSettings.tempLimit = t }, { Text("$t °C") })
                     }
                 }
-                Text("Warnen ab Speicherbelegung", color = Muted, style = MaterialTheme.typography.labelMedium)
+                Text(tr("Warnen ab Speicherbelegung"), color = Muted, style = MaterialTheme.typography.labelMedium)
                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     listOf(80, 90, 95).forEach { d ->
                         FilterChip(disk == d, { disk = d; AppSettings.diskLimit = d }, { Text("$d %") })
                     }
                 }
-                SwitchRow("Melden, wenn ein Pi wieder online ist", null, backOnline) {
+                SwitchRow(tr("Melden, wenn ein Pi wieder online ist"), null, backOnline) {
                     backOnline = it; AppSettings.notifyBackOnline = it
                 }
-                OutlinedButton(onClick = { Monitor.checkNow(context); toast("Prüfung gestartet …") }) {
-                    Text("Jetzt prüfen")
+                OutlinedButton(onClick = { Monitor.checkNow(context); toast(tr("Prüfung gestartet …")) }) {
+                    Text(tr("Jetzt prüfen"))
                 }
                 Text(
-                    "Einzelne Pis kannst du unter „Verbindung bearbeiten“ von der Überwachung ausnehmen. " +
-                            "Das Widget fügst du über den Homescreen hinzu (lange tippen → Widgets → PiCommand). " +
-                            "Android führt Hintergrundprüfungen frühestens alle 15 Minuten aus, im Energiesparmodus auch seltener.",
+                    tr("Einzelne Pis kannst du unter „Verbindung bearbeiten“ von der Überwachung ausnehmen. ") +
+                            tr("Das Widget fügst du über den Homescreen hinzu (lange tippen → Widgets → PiCommand). ") +
+                            tr("Android führt Hintergrundprüfungen frühestens alle 15 Minuten aus, im Energiesparmodus auch seltener."),
                     style = MaterialTheme.typography.bodySmall, color = Muted
                 )
             }
 
-            Section("Sicherheit") {
+            Section(tr("Sprache / Language")) {
+                var lang by remember { mutableStateOf(AppSettings.language) }
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    (listOf("system" to tr("System")) + de.firemay.picommand.i18n.I18n.LANGUAGES.toList()).forEach { (code, label) ->
+                        FilterChip(lang == code, {
+                            if (lang != code) {
+                                lang = code
+                                AppSettings.language = code
+                                // Neu starten, damit alle Texte in der neuen Sprache geladen werden
+                                val i = context.packageManager.getLaunchIntentForPackage(context.packageName)
+                                    ?.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK)
+                                context.startActivity(i)
+                                Runtime.getRuntime().exit(0)
+                            }
+                        }, { Text(label) })
+                    }
+                }
+            }
+
+            Section(tr("Sicherheit")) {
                 SwitchRow(
-                    "App-Sperre",
-                    "Beim Öffnen per Fingerabdruck, Gesicht oder Geräte-PIN entsperren",
+                    tr("App-Sperre"),
+                    tr("Beim Öffnen per Fingerabdruck, Gesicht oder Geräte-PIN entsperren"),
                     lock
                 ) { on ->
                     if (on) {
@@ -200,7 +221,7 @@ fun SettingsScreen(onBack: () -> Unit) {
                         if (can == BiometricManager.BIOMETRIC_SUCCESS) {
                             lock = true; AppSettings.appLock = true
                         } else {
-                            toast("Auf diesem Gerät ist keine Bildschirmsperre bzw. kein Fingerabdruck eingerichtet.")
+                            toast(tr("Auf diesem Gerät ist keine Bildschirmsperre bzw. kein Fingerabdruck eingerichtet."))
                         }
                     } else {
                         lock = false; AppSettings.appLock = false
@@ -210,22 +231,22 @@ fun SettingsScreen(onBack: () -> Unit) {
 
             Section("Updates") {
                 SwitchRow(
-                    "Automatisch nach Updates suchen",
-                    "Beim Öffnen der App (max. alle 6 Std.) und bei aktiver Überwachung im Hintergrund",
+                    tr("Automatisch nach Updates suchen"),
+                    tr("Beim Öffnen der App (max. alle 6 Std.) und bei aktiver Überwachung im Hintergrund"),
                     autoUpdate
                 ) { autoUpdate = it; AppSettings.autoUpdateCheck = it }
             }
 
-            Section("Sicherung") {
+            Section(tr("Sicherung")) {
                 Text(
-                    "Speichert alle Geräte inklusive Zugangsdaten, Befehlen und Sensoren verschlüsselt in einer Datei. " +
-                            "Ohne das Passwort lässt sich die Datei nicht öffnen.",
+                    tr("Speichert alle Geräte inklusive Zugangsdaten, Befehlen und Sensoren verschlüsselt in einer Datei. ") +
+                            tr("Ohne das Passwort lässt sich die Datei nicht öffnen."),
                     style = MaterialTheme.typography.bodySmall, color = Muted
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(onClick = { exportPwDialog = true }, modifier = Modifier.weight(1f)) { Text("Sichern") }
+                    OutlinedButton(onClick = { exportPwDialog = true }, modifier = Modifier.weight(1f)) { Text(tr("Sichern")) }
                     OutlinedButton(onClick = { importLauncher.launch(arrayOf("*/*")) }, modifier = Modifier.weight(1f)) {
-                        Text("Wiederherstellen")
+                        Text(tr("Wiederherstellen"))
                     }
                 }
             }
@@ -234,7 +255,7 @@ fun SettingsScreen(onBack: () -> Unit) {
 
     if (exportPwDialog) {
         PasswordDialog(
-            title = "Sicherung verschlüsseln",
+            title = tr("Sicherung verschlüsseln"),
             confirmTwice = true,
             onDismiss = { exportPwDialog = false }
         ) { pw ->
@@ -246,22 +267,22 @@ fun SettingsScreen(onBack: () -> Unit) {
     }
 
     importUri?.let { uri ->
-        PasswordDialog(title = "Sicherung entschlüsseln", confirmTwice = false, onDismiss = { importUri = null }) { pw ->
+        PasswordDialog(title = tr("Sicherung entschlüsseln"), confirmTwice = false, onDismiss = { importUri = null }) { pw ->
             importUri = null
             scope.launch {
                 val msg = try {
                     val bytes = withContext(Dispatchers.IO) {
                         context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
-                            ?: throw IllegalStateException("Datei nicht lesbar")
+                            ?: throw IllegalStateException(tr("Datei nicht lesbar"))
                     }
                     val devices = withContext(Dispatchers.Default) { Backup.import(bytes, pw) }
                     devices.forEach { d ->
                         SshManager.disconnect(d.id)
                         DeviceStore.save(d)
                     }
-                    "${devices.size} Gerät(e) wiederhergestellt."
+                    tr("${devices.size} Gerät(e) wiederhergestellt.")
                 } catch (e: Exception) {
-                    "Fehler: ${e.message}"
+                    tr("Fehler: ${e.message}")
                 }
                 toast(msg)
             }
@@ -280,23 +301,23 @@ private fun PasswordDialog(title: String, confirmTwice: Boolean, onDismiss: () -
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(
-                    pw, { pw = it }, label = { Text("Passwort (mind. 6 Zeichen)") }, singleLine = true,
+                    pw, { pw = it }, label = { Text(tr("Passwort (mind. 6 Zeichen)")) }, singleLine = true,
                     visualTransformation = PasswordVisualTransformation(),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password)
                 )
                 if (confirmTwice) {
                     OutlinedTextField(
-                        pw2, { pw2 = it }, label = { Text("Passwort wiederholen") }, singleLine = true,
+                        pw2, { pw2 = it }, label = { Text(tr("Passwort wiederholen")) }, singleLine = true,
                         visualTransformation = PasswordVisualTransformation(),
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                         isError = pw2.isNotEmpty() && pw != pw2
                     )
-                    Text("Merk dir das Passwort gut – ohne es ist die Sicherung wertlos.",
+                    Text(tr("Merk dir das Passwort gut – ohne es ist die Sicherung wertlos."),
                         style = MaterialTheme.typography.bodySmall, color = Danger)
                 }
             }
         },
         confirmButton = { TextButton(enabled = valid, onClick = { onOk(pw) }) { Text("OK") } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Abbrechen") } }
+        dismissButton = { TextButton(onClick = onDismiss) { Text(tr("Abbrechen")) } }
     )
 }

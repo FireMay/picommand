@@ -1,5 +1,7 @@
 package de.firemay.picommand.screens
 
+import de.firemay.picommand.i18n.tr
+
 import android.widget.Toast
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -61,20 +63,20 @@ import java.util.Locale
 private data class BootToggle(val line: String, val title: String, val hint: String, val warn: Boolean = false)
 
 private val TOGGLES = listOf(
-    BootToggle("dtparam=i2c_arm=on", "I²C", "Für viele Sensoren und Displays (z. B. BME280, OLED)"),
-    BootToggle("dtparam=spi=on", "SPI", "Für SPI-Displays, ADCs und manche Funkmodule"),
-    BootToggle("enable_uart=1", "Serielle Schnittstelle (UART)", "GPIO 14/15, z. B. für GPS- oder Zigbee-Module"),
-    BootToggle("dtoverlay=w1-gpio", "1-Wire", "Für DS18B20-Temperatursensoren an GPIO 4"),
-    BootToggle("dtparam=audio=on", "Audio", "Analoger Ton / HDMI-Ton"),
-    BootToggle("camera_auto_detect=1", "Kamera automatisch erkennen", "Für Raspberry-Pi-Kameramodule"),
-    BootToggle("display_auto_detect=1", "Display automatisch erkennen", "Für offizielle DSI-Displays"),
-    BootToggle("dtoverlay=disable-bt", "Bluetooth abschalten", "Spart Strom; gibt den vollwertigen UART frei"),
-    BootToggle("dtoverlay=disable-wifi", "WLAN abschalten", "Nur wenn der Pi per Kabel angebunden ist!", warn = true),
-    BootToggle("hdmi_force_hotplug=1", "HDMI immer aktiv", "Bild auch, wenn der Monitor erst später eingeschaltet wird"),
-    BootToggle("disable_splash=1", "Regenbogen-Startbild aus", "Kein bunter Bildschirm beim Booten"),
-    BootToggle("dtparam=act_led_trigger=none", "Grüne Aktivitäts-LED aus", "Praktisch im Schlafzimmer"),
-    BootToggle("dtparam=pwr_led_trigger=none", "Rote Power-LED aus", "Nicht bei allen Modellen wirksam"),
-    BootToggle("arm_boost=1", "Turbo (arm_boost)", "Pi 4: höherer Takt, wenn die Kühlung reicht"),
+    BootToggle("dtparam=i2c_arm=on", "I²C", tr("Für viele Sensoren und Displays (z. B. BME280, OLED)")),
+    BootToggle("dtparam=spi=on", "SPI", tr("Für SPI-Displays, ADCs und manche Funkmodule")),
+    BootToggle("enable_uart=1", tr("Serielle Schnittstelle (UART)"), tr("GPIO 14/15, z. B. für GPS- oder Zigbee-Module")),
+    BootToggle("dtoverlay=w1-gpio", "1-Wire", tr("Für DS18B20-Temperatursensoren an GPIO 4")),
+    BootToggle("dtparam=audio=on", "Audio", tr("Analoger Ton / HDMI-Ton")),
+    BootToggle("camera_auto_detect=1", tr("Kamera automatisch erkennen"), tr("Für Raspberry-Pi-Kameramodule")),
+    BootToggle("display_auto_detect=1", tr("Display automatisch erkennen"), tr("Für offizielle DSI-Displays")),
+    BootToggle("dtoverlay=disable-bt", tr("Bluetooth abschalten"), tr("Spart Strom; gibt den vollwertigen UART frei")),
+    BootToggle("dtoverlay=disable-wifi", tr("WLAN abschalten"), tr("Nur wenn der Pi per Kabel angebunden ist!"), warn = true),
+    BootToggle("hdmi_force_hotplug=1", tr("HDMI immer aktiv"), tr("Bild auch, wenn der Monitor erst später eingeschaltet wird")),
+    BootToggle("disable_splash=1", tr("Regenbogen-Startbild aus"), tr("Kein bunter Bildschirm beim Booten")),
+    BootToggle("dtparam=act_led_trigger=none", tr("Grüne Aktivitäts-LED aus"), tr("Praktisch im Schlafzimmer")),
+    BootToggle("dtparam=pwr_led_trigger=none", tr("Rote Power-LED aus"), tr("Nicht bei allen Modellen wirksam")),
+    BootToggle("arm_boost=1", tr("Turbo (arm_boost)"), tr("Pi 4: höherer Takt, wenn die Kühlung reicht")),
 )
 
 private fun norm(l: String) = l.trim().replace(" ", "")
@@ -131,7 +133,7 @@ fun BootConfigScreen(device: Device, onBack: () -> Unit) {
     var original by remember { mutableStateOf("") }
     var text by remember { mutableStateOf("") }
     var tab by remember { mutableStateOf(0) }
-    var busy by remember { mutableStateOf<String?>("Lade config.txt …") }
+    var busy by remember { mutableStateOf<String?>(tr("Lade config.txt …")) }
     var error by remember { mutableStateOf<String?>(null) }
     var askReboot by remember { mutableStateOf(false) }
     var backups by remember { mutableStateOf<List<String>>(emptyList()) }
@@ -143,7 +145,7 @@ fun BootConfigScreen(device: Device, onBack: () -> Unit) {
                     "{ echo \"@@PATH@@\$f\"; cat \$f; break; }; done", 15_000
         )
         val first = r.out.lineSequence().firstOrNull { it.startsWith("@@PATH@@") }
-            ?: throw IllegalStateException("config.txt nicht gefunden – ist das ein Raspberry Pi mit Raspberry Pi OS?")
+            ?: throw IllegalStateException(tr("config.txt nicht gefunden – ist das ein Raspberry Pi mit Raspberry Pi OS?"))
         path = first.removePrefix("@@PATH@@")
         val content = r.out.substringAfter(first + "\n", "")
         original = content
@@ -158,7 +160,7 @@ fun BootConfigScreen(device: Device, onBack: () -> Unit) {
 
     fun save() {
         val p = path ?: return
-        busy = "Speichere …"
+        busy = tr("Speichere …")
         error = null
         scope.launch {
             try {
@@ -167,7 +169,7 @@ fun BootConfigScreen(device: Device, onBack: () -> Unit) {
                 val r = client.exec(client.sudo(
                     "cp -p ${shQuote(p)} ${shQuote("$p.picommand-$stamp")} && " + writeFileCmd(p, content) + " && sync && echo '@@OK@@'"
                 ), 30_000)
-                if (!r.out.contains("@@OK@@")) throw IllegalStateException(r.text.ifBlank { "Speichern fehlgeschlagen" })
+                if (!r.out.contains("@@OK@@")) throw IllegalStateException(r.text.ifBlank { tr("Speichern fehlgeschlagen") })
                 // Nur die letzten 10 Sicherungen behalten
                 client.exec(client.sudo("ls -1t ${shQuote(p)}.picommand-* 2>/dev/null | tail -n +11 | xargs -r rm -f"), 15_000)
                 load()
@@ -184,29 +186,29 @@ fun BootConfigScreen(device: Device, onBack: () -> Unit) {
     PiScaffold(
         title = "config.txt", subtitle = path ?: device.displayName, onBack = onBack,
         actions = {
-            if (backups.isNotEmpty()) IconButton(onClick = { restore = true }) { Icon(Icons.Filled.Restore, "Sicherung wiederherstellen") }
-            IconButton(onClick = { save() }, enabled = changed && busy == null) { Icon(Icons.Filled.Save, "Speichern") }
+            if (backups.isNotEmpty()) IconButton(onClick = { restore = true }) { Icon(Icons.Filled.Restore, tr("Sicherung wiederherstellen")) }
+            IconButton(onClick = { save() }, enabled = changed && busy == null) { Icon(Icons.Filled.Save, tr("Speichern")) }
         }
     ) { pad ->
         Column(Modifier.fillMaxSize().padding(pad)) {
             TabRow(selectedTabIndex = tab) {
-                Tab(tab == 0, { tab = 0 }, text = { Text("Schalter") })
-                Tab(tab == 1, { tab = 1 }, text = { Text("Datei bearbeiten") })
+                Tab(tab == 0, { tab = 0 }, text = { Text(tr("Schalter")) })
+                Tab(tab == 1, { tab = 1 }, text = { Text(tr("Datei bearbeiten")) })
             }
             busy?.let { LinearProgressIndicator(Modifier.fillMaxWidth()); Text(it, color = Muted, modifier = Modifier.padding(16.dp, 4.dp)) }
             error?.let { Text(it, color = Danger, modifier = Modifier.padding(16.dp)) }
             if (changed) {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text("Ungespeicherte Änderungen", color = Amber, modifier = Modifier.weight(1f))
-                    TextButton(onClick = { text = original }) { Text("Verwerfen") }
-                    TextButton(onClick = { save() }, enabled = busy == null) { Text("Speichern") }
+                    Text(tr("Ungespeicherte Änderungen"), color = Amber, modifier = Modifier.weight(1f))
+                    TextButton(onClick = { text = original }) { Text(tr("Verwerfen")) }
+                    TextButton(onClick = { save() }, enabled = busy == null) { Text(tr("Speichern")) }
                 }
             }
             if (path == null) return@Column
             if (tab == 0) {
                 Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
-                    Text("Änderungen werden erst nach dem Speichern und einem Neustart wirksam. " +
-                            "Vor jedem Speichern legt PiCommand automatisch eine Sicherung an.",
+                    Text(tr("Änderungen werden erst nach dem Speichern und einem Neustart wirksam. ") +
+                            tr("Vor jedem Speichern legt PiCommand automatisch eine Sicherung an."),
                         color = Muted, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(vertical = 8.dp))
                     TOGGLES.forEach { t ->
                         val on = isOn(text, t.line)
@@ -221,14 +223,14 @@ fun BootConfigScreen(device: Device, onBack: () -> Unit) {
                         }
                         HorizontalDivider()
                     }
-                    Text("Grafikspeicher (gpu_mem)", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 14.dp))
-                    Text("Weniger = mehr RAM für Programme. Ohne Bildschirm reichen 16–64 MB. Bei Pi 5 ohne Wirkung.",
+                    Text(tr("Grafikspeicher (gpu_mem)"), style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 14.dp))
+                    Text(tr("Weniger = mehr RAM für Programme. Ohne Bildschirm reichen 16–64 MB. Bei Pi 5 ohne Wirkung."),
                         color = Muted, style = MaterialTheme.typography.bodySmall)
                     val gpu = getValue(text, "gpu_mem")
                     Row(Modifier.horizontalScroll(rememberScrollState()).padding(vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        FilterChip(gpu == null, { text = setValue(text, "gpu_mem", null) }, { Text("Standard") })
+                        FilterChip(gpu == null, { text = setValue(text, "gpu_mem", null) }, { Text(tr("Standard")) })
                         listOf("16", "32", "64", "128", "256").forEach { v ->
-                            FilterChip(gpu == v, { text = setValue(text, "gpu_mem", v) }, { Text("$v MB") })
+                            FilterChip(gpu == v, { text = setValue(text, "gpu_mem", v) }, { Text(tr("$v MB")) })
                         }
                     }
                     Text("", Modifier.padding(bottom = 32.dp))
@@ -247,30 +249,30 @@ fun BootConfigScreen(device: Device, onBack: () -> Unit) {
     if (askReboot) {
         AlertDialog(
             onDismissRequest = { askReboot = false },
-            title = { Text("Gespeichert") },
-            text = { Text("Die Änderungen werden nach einem Neustart wirksam. Jetzt neu starten?") },
+            title = { Text(tr("Gespeichert")) },
+            text = { Text(tr("Die Änderungen werden nach einem Neustart wirksam. Jetzt neu starten?")) },
             confirmButton = {
                 TextButton(onClick = {
                     askReboot = false
                     scope.launch {
                         runCatching { client.exec(client.sudo("nohup sh -c 'sleep 1; reboot' >/dev/null 2>&1 &"), 10_000) }
                         SshManager.disconnect(device.id)
-                        Toast.makeText(context, "Pi startet neu …", Toast.LENGTH_LONG).show()
+                        Toast.makeText(context, tr("Pi startet neu …"), Toast.LENGTH_LONG).show()
                         onBack()
                     }
-                }) { Text("Neu starten") }
+                }) { Text(tr("Neu starten")) }
             },
-            dismissButton = { TextButton(onClick = { askReboot = false }) { Text("Später") } }
+            dismissButton = { TextButton(onClick = { askReboot = false }) { Text(tr("Später")) } }
         )
     }
 
     if (restore) {
         AlertDialog(
             onDismissRequest = { restore = false },
-            title = { Text("Sicherung wiederherstellen") },
+            title = { Text(tr("Sicherung wiederherstellen")) },
             text = {
                 Column {
-                    Text("Wähle eine Sicherung. Sie wird in den Editor geladen; erst mit „Speichern“ wird sie übernommen.",
+                    Text(tr("Wähle eine Sicherung. Sie wird in den Editor geladen; erst mit „Speichern“ wird sie übernommen."),
                         color = Muted, style = MaterialTheme.typography.bodySmall)
                     backups.forEach { b ->
                         val label = b.substringAfterLast(".picommand-").let {
@@ -292,7 +294,7 @@ fun BootConfigScreen(device: Device, onBack: () -> Unit) {
                 }
             },
             confirmButton = {},
-            dismissButton = { TextButton(onClick = { restore = false }) { Text("Abbrechen") } }
+            dismissButton = { TextButton(onClick = { restore = false }) { Text(tr("Abbrechen")) } }
         )
     }
 }

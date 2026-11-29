@@ -1,5 +1,7 @@
 package de.firemay.picommand
 
+import de.firemay.picommand.i18n.tr
+
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
@@ -60,7 +62,7 @@ class ShareActivity : FragmentActivity() {
         Monitor.initAll(this)
         val uris = sharedUris(intent)
         if (uris.isEmpty()) {
-            Toast.makeText(this, "Keine Datei zum Hochladen erhalten", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, tr("Keine Datei zum Hochladen erhalten"), Toast.LENGTH_SHORT).show()
             finish(); return
         }
         unlocked.value = !AppSettings.appLock
@@ -70,8 +72,8 @@ class ShareActivity : FragmentActivity() {
                 if (unlocked.value) ShareContent(uris) else {
                     Column(Modifier.fillMaxSize().padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.Center) {
-                        Text("PiCommand ist gesperrt")
-                        Button(onClick = { promptUnlock() }, modifier = Modifier.padding(top = 16.dp)) { Text("Entsperren") }
+                        Text(tr("PiCommand ist gesperrt"))
+                        Button(onClick = { promptUnlock() }, modifier = Modifier.padding(top = 16.dp)) { Text(tr("Entsperren")) }
                     }
                 }
             }
@@ -86,7 +88,7 @@ class ShareActivity : FragmentActivity() {
                 }
             })
         val info = BiometricPrompt.PromptInfo.Builder()
-            .setTitle("PiCommand entsperren")
+            .setTitle(tr("PiCommand entsperren"))
             .setAllowedAuthenticators(BIOMETRIC_WEAK or DEVICE_CREDENTIAL)
             .build()
         runCatching { prompt.authenticate(info) }
@@ -122,18 +124,18 @@ class ShareActivity : FragmentActivity() {
         var error by remember { mutableStateOf<String?>(null) }
         val names = remember { uris.map { displayName(it) } }
 
-        PiScaffold(title = "Auf Pi hochladen", subtitle = "${uris.size} Datei(en)", onBack = { finish() }) { pad ->
+        PiScaffold(title = tr("Auf Pi hochladen"), subtitle = tr("${uris.size} Datei(en)"), onBack = { finish() }) { pad ->
             Column(
                 Modifier.fillMaxSize().padding(pad).verticalScroll(rememberScrollState()).padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Text(names.take(5).joinToString("\n") + if (names.size > 5) "\n… und ${names.size - 5} weitere" else "",
+                Text(names.take(5).joinToString("\n") + if (names.size > 5) tr("\n… und ${names.size - 5} weitere") else "",
                     style = MaterialTheme.typography.bodySmall, color = Muted)
                 if (devices.isEmpty()) {
-                    Text("Noch kein Gerät angelegt. Öffne zuerst PiCommand und füge einen Pi hinzu.", color = Danger)
+                    Text(tr("Noch kein Gerät angelegt. Öffne zuerst PiCommand und füge einen Pi hinzu."), color = Danger)
                     return@Column
                 }
-                Text("Ziel-Gerät", style = MaterialTheme.typography.titleSmall)
+                Text(tr("Ziel-Gerät"), style = MaterialTheme.typography.titleSmall)
                 devices.forEach { d ->
                     Row(Modifier.fillMaxWidth().clickable { selected = d.id }, verticalAlignment = Alignment.CenterVertically) {
                         RadioButton(selected = selected == d.id, onClick = { selected = d.id })
@@ -144,8 +146,8 @@ class ShareActivity : FragmentActivity() {
                     }
                 }
                 OutlinedTextField(
-                    folder, { folder = it }, singleLine = true, label = { Text("Zielordner auf dem Pi") },
-                    supportingText = { Text("~ = Home-Ordner, z. B. ~/Downloads") },
+                    folder, { folder = it }, singleLine = true, label = { Text(tr("Zielordner auf dem Pi")) },
+                    supportingText = { Text(tr("~ = Home-Ordner, z. B. ~/Downloads")) },
                     modifier = Modifier.fillMaxWidth()
                 )
                 progress?.let {
@@ -160,7 +162,7 @@ class ShareActivity : FragmentActivity() {
                             val device = devices.firstOrNull { it.id == selected } ?: return@Button
                             AppSettings.shareFolder = folder.trim().ifBlank { "~/Downloads" }
                             error = null
-                            progress = "Verbinde …"
+                            progress = tr("Verbinde …")
                             scope.launch {
                                 val client = SshClient(device)
                                 try {
@@ -169,26 +171,26 @@ class ShareActivity : FragmentActivity() {
                                             val dir = resolveDir(sftp, folder.trim().ifBlank { "~/Downloads" })
                                             mkdirs(sftp, dir)
                                             uris.forEachIndexed { i, uri ->
-                                                progress = "Lade ${i + 1}/${uris.size}: ${names[i]}"
+                                                progress = tr("Lade ${i + 1}/${uris.size}: ${names[i]}")
                                                 contentResolver.openInputStream(uri)?.use { input ->
                                                     sftp.put(input, "$dir/${names[i].replace('/', '_')}")
-                                                } ?: throw IllegalStateException("${names[i]} ist nicht lesbar")
+                                                } ?: throw IllegalStateException(tr("${names[i]} ist nicht lesbar"))
                                             }
                                         }
                                     }
                                     Toast.makeText(this@ShareActivity,
-                                        "${uris.size} Datei(en) auf ${device.displayName} hochgeladen", Toast.LENGTH_LONG).show()
+                                        tr("${uris.size} Datei(en) auf ${device.displayName} hochgeladen"), Toast.LENGTH_LONG).show()
                                     finish()
                                 } catch (e: Exception) {
-                                    error = "Fehler: " + friendlyError(e)
+                                    error = tr("Fehler: ") + friendlyError(e)
                                 } finally {
                                     client.disconnect()
                                     progress = null
                                 }
                             }
                         }
-                    ) { Text("Hochladen") }
-                    TextButton(onClick = { finish() }) { Text("Abbrechen") }
+                    ) { Text(tr("Hochladen")) }
+                    TextButton(onClick = { finish() }) { Text(tr("Abbrechen")) }
                 }
             }
         }

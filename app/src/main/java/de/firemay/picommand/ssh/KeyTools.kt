@@ -1,5 +1,7 @@
 package de.firemay.picommand.ssh
 
+import de.firemay.picommand.i18n.tr
+
 import com.jcraft.jsch.JSch
 import com.jcraft.jsch.KeyPair
 import de.firemay.picommand.data.Device
@@ -32,7 +34,7 @@ object KeyTools {
                 lastError = e
             }
         }
-        throw IllegalStateException("Schlüssel konnte nicht erzeugt werden: ${lastError?.message}")
+        throw IllegalStateException(tr("Schlüssel konnte nicht erzeugt werden: ${lastError?.message}"))
     }
 
     /**
@@ -48,7 +50,7 @@ object KeyTools {
                     "(grep -qxF " + shQuote(key.publicKey) + " ~/.ssh/authorized_keys || echo " +
                     shQuote(key.publicKey) + " >> ~/.ssh/authorized_keys) && echo OK"
             val r = client.exec(cmd, 20_000)
-            if (!r.out.contains("OK")) throw IllegalStateException("Eintragen fehlgeschlagen: ${r.text}")
+            if (!r.out.contains("OK")) throw IllegalStateException(tr("Eintragen fehlgeschlagen: ${r.text}"))
         } finally {
             client.disconnect()
         }
@@ -58,7 +60,7 @@ object KeyTools {
         val test = SshClient(keyOnly, onHostKeyLearned = null)
         try {
             val r = test.exec("echo ok", 15_000)
-            if (!r.out.contains("ok")) throw IllegalStateException("Anmeldung mit Schlüssel fehlgeschlagen")
+            if (!r.out.contains("ok")) throw IllegalStateException(tr("Anmeldung mit Schlüssel fehlgeschlagen"))
         } finally {
             test.disconnect()
         }

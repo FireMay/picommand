@@ -1,5 +1,7 @@
 package de.firemay.picommand.screens
 
+import de.firemay.picommand.i18n.tr
+
 import java.text.Normalizer
 
 /** Erkennt Zeichen, die wie normale ASCII-Zeichen aussehen, es aber nicht sind. */
@@ -59,12 +61,12 @@ object CharCheck {
     fun describe(c: Char): String {
         val code = "U+" + Integer.toHexString(c.code).uppercase().padStart(4, '0')
         return when {
-            c == ' ' -> "Leerzeichen am Anfang oder Ende"
+            c == ' ' -> tr("Leerzeichen am Anfang oder Ende")
             Character.getType(c) == Character.NON_SPACING_MARK.toInt() ->
-                "Umlaut/Akzent in zerlegter Form ($code) – sieht gleich aus, ist aber anders gespeichert"
-            c in invisible -> "unsichtbares Zeichen ($code) – wird entfernt"
-            Character.isISOControl(c) -> "Steuerzeichen ($code) – wird entfernt"
-            c in replacements -> "„$c“ ($code) statt „${replacements.getValue(c)}“"
+                tr("Umlaut/Akzent in zerlegter Form ($code) – sieht gleich aus, ist aber anders gespeichert")
+            c in invisible -> tr("unsichtbares Zeichen ($code) – wird entfernt")
+            Character.isISOControl(c) -> tr("Steuerzeichen ($code) – wird entfernt")
+            c in replacements -> tr("„$c“ ($code) statt „${replacements.getValue(c)}“")
             else -> "„$c“ ($code)"
         }
     }

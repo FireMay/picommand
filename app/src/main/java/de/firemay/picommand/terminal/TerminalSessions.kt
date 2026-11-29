@@ -1,5 +1,7 @@
 package de.firemay.picommand.terminal
 
+import de.firemay.picommand.i18n.tr
+
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -56,7 +58,7 @@ class TerminalSession(val device: Device) {
     val connected: StateFlow<Boolean> = _connected
     private val _closed = MutableStateFlow(false)
     val closed: StateFlow<Boolean> = _closed
-    private val _status = MutableStateFlow<String?>("Verbinde mit ${device.host} …")
+    private val _status = MutableStateFlow<String?>(tr("Verbinde mit ${device.host} …"))
     val status: StateFlow<String?> = _status
 
     val history = mutableStateListOf<String>()
@@ -70,7 +72,7 @@ class TerminalSession(val device: Device) {
                 if (userClosed || stop || !device.useTmux) break
                 attempt++
                 if (attempt > 40) break
-                _status.value = "Verbindung verloren – verbinde neu (Versuch $attempt) …"
+                _status.value = tr("Verbindung verloren – verbinde neu (Versuch $attempt) …")
                 delay(minOf(30_000L, 3_000L * attempt))
             }
             _connected.value = false
@@ -113,7 +115,7 @@ class TerminalSession(val device: Device) {
             _connected.value = false
             if (userClosed) return true
             return if (ch.exitStatus >= 0) {
-                info("\r\n[Sitzung beendet]\r\n"); true
+                info(tr("\r\n[Sitzung beendet]\r\n")); true
             } else {
                 info("\r\n[Verbindung getrennt]\r\n"); false
             }
@@ -256,8 +258,8 @@ class TerminalService : Service() {
             val nm = context.getSystemService(NotificationManager::class.java)
             if (nm.getNotificationChannel(CHANNEL_ID) == null) {
                 nm.createNotificationChannel(
-                    NotificationChannel(CHANNEL_ID, "Terminal-Sitzungen", NotificationManager.IMPORTANCE_LOW).apply {
-                        description = "Zeigt an, dass SSH-Terminals im Hintergrund weiterlaufen"
+                    NotificationChannel(CHANNEL_ID, tr("Terminal-Sitzungen"), NotificationManager.IMPORTANCE_LOW).apply {
+                        description = tr("Zeigt an, dass SSH-Terminals im Hintergrund weiterlaufen")
                     }
                 )
             }
@@ -280,20 +282,20 @@ class TerminalService : Service() {
             val tunnels = Tunnels.active.value
             val oldest = (list.map { it.startedAt } + tunnels.map { it.startedAt }).minOrNull() ?: System.currentTimeMillis()
             val title = when {
-                list.isEmpty() && tunnels.size == 1 -> "Web-Tunnel offen: ${tunnels[0].link.name.ifBlank { tunnels[0].device.displayName }}"
-                list.isEmpty() -> "${tunnels.size} Web-Tunnel offen"
-                list.size == 1 -> "Terminal läuft: ${list[0].device.displayName}"
-                else -> "${list.size} Terminals laufen"
+                list.isEmpty() && tunnels.size == 1 -> tr("Web-Tunnel offen: ${tunnels[0].link.name.ifBlank { tunnels[0].device.displayName }}")
+                list.isEmpty() -> tr("${tunnels.size} Web-Tunnel offen")
+                list.size == 1 -> tr("Terminal läuft: ${list[0].device.displayName}")
+                else -> tr("${list.size} Terminals laufen")
             }
             val text = buildList {
                 if (names.isNotEmpty()) add(names)
-                if (list.isNotEmpty() && tunnels.isNotEmpty()) add("${tunnels.size} Web-Tunnel")
+                if (list.isNotEmpty() && tunnels.isNotEmpty()) add(tr("${tunnels.size} Web-Tunnel"))
                 if (list.isEmpty()) tunnels.forEach { add("127.0.0.1:${it.localPort} → ${it.device.displayName}") }
             }.joinToString(" · ")
             val b = NotificationCompat.Builder(context, CHANNEL_ID)
                 .setSmallIcon(R.drawable.ic_stat_terminal)
                 .setContentTitle(title)
-                .setContentText(text.ifEmpty { "Keine Sitzung" } + " · Tippen zum Öffnen")
+                .setContentText(text.ifEmpty { tr("Keine Sitzung") } + tr(" · Tippen zum Öffnen"))
                 .setOngoing(true)
                 .setOnlyAlertOnce(true)
                 .setShowWhen(true)
@@ -309,9 +311,9 @@ class TerminalService : Service() {
                         .putExtra(EXTRA_DEVICE_ID, list[0].device.id),
                     PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
                 )
-                b.addAction(R.drawable.ic_stat_terminal, "Terminal schließen", one)
+                b.addAction(R.drawable.ic_stat_terminal, tr("Terminal schließen"), one)
             } else {
-                b.addAction(R.drawable.ic_stat_terminal, if (list.isEmpty() && tunnels.size == 1) "Tunnel schließen" else "Alle schließen", stop)
+                b.addAction(R.drawable.ic_stat_terminal, if (list.isEmpty() && tunnels.size == 1) tr("Tunnel schließen") else tr("Alle schließen"), stop)
             }
             return b.build()
         }

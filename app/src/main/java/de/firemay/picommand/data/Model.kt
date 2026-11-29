@@ -1,5 +1,7 @@
 package de.firemay.picommand.data
 
+import de.firemay.picommand.i18n.tr
+
 import org.json.JSONArray
 import org.json.JSONObject
 import java.util.UUID
@@ -121,18 +123,18 @@ data class CustomCommand(
 }
 
 enum class SensorType(val label: String, val usesPin: Boolean, val usesAddress: Boolean, val installHint: String) {
-    DS18B20("DS18B20 (1-Wire Temperatur)", false, false,
-        "In /boot/firmware/config.txt eintragen: dtoverlay=w1-gpio (Standard GPIO4), danach neu starten."),
-    DHT11("DHT11 (Temperatur/Feuchte)", true, false,
-        "pip3 install adafruit-circuitpython-dht  und  sudo apt install libgpiod2"),
-    DHT22("DHT22 / AM2302 (Temperatur/Feuchte)", true, false,
-        "pip3 install adafruit-circuitpython-dht  und  sudo apt install libgpiod2"),
-    BMP180("BMP180 / BMP085 (Druck)", false, false,
-        "pip3 install Adafruit-BMP  und I2C in raspi-config aktivieren"),
-    BMP280("BMP280 (Druck/Temperatur)", false, true,
-        "pip3 install adafruit-circuitpython-bmp280  und I2C in raspi-config aktivieren"),
-    BME280("BME280 (Druck/Temp./Feuchte)", false, true,
-        "pip3 install adafruit-circuitpython-bme280  und I2C in raspi-config aktivieren"),
+    DS18B20(tr("DS18B20 (1-Wire Temperatur)"), false, false,
+        tr("In /boot/firmware/config.txt eintragen: dtoverlay=w1-gpio (Standard GPIO4), danach neu starten.")),
+    DHT11(tr("DHT11 (Temperatur/Feuchte)"), true, false,
+        tr("pip3 install adafruit-circuitpython-dht  und  sudo apt install libgpiod2")),
+    DHT22(tr("DHT22 / AM2302 (Temperatur/Feuchte)"), true, false,
+        tr("pip3 install adafruit-circuitpython-dht  und  sudo apt install libgpiod2")),
+    BMP180(tr("BMP180 / BMP085 (Druck)"), false, false,
+        tr("pip3 install Adafruit-BMP  und I2C in raspi-config aktivieren")),
+    BMP280(tr("BMP280 (Druck/Temperatur)"), false, true,
+        tr("pip3 install adafruit-circuitpython-bmp280  und I2C in raspi-config aktivieren")),
+    BME280(tr("BME280 (Druck/Temp./Feuchte)"), false, true,
+        tr("pip3 install adafruit-circuitpython-bme280  und I2C in raspi-config aktivieren")),
     SENSE_HAT("Sense HAT", false, false,
         "sudo apt install sense-hat")
 }

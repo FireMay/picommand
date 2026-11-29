@@ -12,7 +12,13 @@ object AppSettings {
         if (!::prefs.isInitialized) {
             prefs = context.applicationContext.getSharedPreferences("settings", Context.MODE_PRIVATE)
         }
+        de.firemay.picommand.i18n.I18n.init(context.applicationContext, language)
     }
+
+    /** "system", "de" oder "en" */
+    var language: String
+        get() = prefs.getString("language", "system") ?: "system"
+        set(v) = prefs.edit().putString("language", v).commit().let { }
 
     var monitorEnabled: Boolean
         get() = prefs.getBoolean("monitorEnabled", false)

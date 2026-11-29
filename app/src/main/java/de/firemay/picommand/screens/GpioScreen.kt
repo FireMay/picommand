@@ -1,5 +1,7 @@
 package de.firemay.picommand.screens
 
+import de.firemay.picommand.i18n.tr
+
 import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
@@ -102,7 +104,7 @@ fun GpioScreen(device: Device, onBack: () -> Unit) {
             val (t, m) = parseGpio(r.out)
             tool = t
             states = m
-            error = if (t == "none") "Weder 'pinctrl' noch 'raspi-gpio' gefunden. Installieren: sudo apt install raspi-gpio" else null
+            error = if (t == "none") tr("Weder 'pinctrl' noch 'raspi-gpio' gefunden. Installieren: sudo apt install raspi-gpio") else null
         } catch (e: Exception) {
             error = friendlyError(e)
         }
@@ -114,7 +116,7 @@ fun GpioScreen(device: Device, onBack: () -> Unit) {
             try {
                 var r = client.exec(cmd, 15_000)
                 if (!r.ok) r = client.exec(client.sudo(cmd), 15_000)
-                if (!r.ok) Toast.makeText(context, "Fehler: ${r.text}", Toast.LENGTH_LONG).show()
+                if (!r.ok) Toast.makeText(context, tr("Fehler: ${r.text}"), Toast.LENGTH_LONG).show()
             } catch (e: Exception) {
                 Toast.makeText(context, friendlyError(e), Toast.LENGTH_LONG).show()
             }
@@ -128,9 +130,9 @@ fun GpioScreen(device: Device, onBack: () -> Unit) {
 
     PiScaffold(
         title = "GPIO",
-        subtitle = "Werkzeug: ${tool ?: "…"} · BCM-Nummerierung",
+        subtitle = tr("Werkzeug: ${tool ?: "…"} · BCM-Nummerierung"),
         onBack = onBack,
-        actions = { IconButton(onClick = { refresh++ }) { Icon(Icons.Filled.Refresh, "Aktualisieren") } }
+        actions = { IconButton(onClick = { refresh++ }) { Icon(Icons.Filled.Refresh, tr("Aktualisieren")) } }
     ) { pad ->
         Column(Modifier.fillMaxSize().padding(pad)) {
             if (loading) LinearProgressIndicator(Modifier.fillMaxWidth())
@@ -140,7 +142,7 @@ fun GpioScreen(device: Device, onBack: () -> Unit) {
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 FilterChip(selected = !pulseMode, onClick = { pulseMode = false }, label = { Text("Ein/Aus") })
-                FilterChip(selected = pulseMode, onClick = { pulseMode = true }, label = { Text("Impuls") })
+                FilterChip(selected = pulseMode, onClick = { pulseMode = true }, label = { Text(tr("Impuls")) })
                 if (pulseMode) {
                     OutlinedTextField(
                         pulseMs, { pulseMs = it.filter(Char::isDigit).take(5) },
@@ -152,7 +154,7 @@ fun GpioScreen(device: Device, onBack: () -> Unit) {
             }
             error?.let { ErrorCard(it, Modifier.padding(horizontal = 16.dp)) }
             Text(
-                "Lange tippen zum Benennen. Achtung: Pins vertragen nur 3,3 V!",
+                tr("Lange tippen zum Benennen. Achtung: Pins vertragen nur 3,3 V!"),
                 color = Muted, style = MaterialTheme.typography.bodySmall,
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
             )
@@ -175,34 +177,34 @@ fun GpioScreen(device: Device, onBack: () -> Unit) {
                                 )
                             )
                             Column(Modifier.weight(1f).padding(start = 12.dp)) {
-                                Text(label ?: "GPIO $bcm", fontWeight = FontWeight.SemiBold)
+                                Text(label ?: tr("GPIO $bcm"), fontWeight = FontWeight.SemiBold)
                                 Text(
                                     buildString {
-                                        if (label != null) append("GPIO $bcm · ")
-                                        append("Pin ${pin.physical}")
+                                        if (label != null) append(tr("GPIO $bcm · "))
+                                        append(tr("Pin ${pin.physical}"))
                                         if (pin.alt.isNotEmpty()) append(" · ${pin.alt}")
                                         append(" · ")
                                         append(
                                             when {
                                                 s == null -> "?"
-                                                s.output -> "Ausgang"
-                                                s.func == "ip" || s.func == "INPUT" -> "Eingang"
+                                                s.output -> tr("Ausgang")
+                                                s.func == "ip" || s.func == "INPUT" -> tr("Eingang")
                                                 else -> s.func
                                             }
                                         )
-                                        append(if (s?.high == true) " · HIGH" else " · LOW")
+                                        append(if (s?.high == true) tr(" · HIGH") else tr(" · LOW"))
                                     },
                                     color = Muted, style = MaterialTheme.typography.bodySmall
                                 )
                             }
                             when {
-                                s != null && !s.output -> TextButton(onClick = { runGpio("$t set $bcm op dl") }) { Text("→ Ausgang") }
+                                s != null && !s.output -> TextButton(onClick = { runGpio("$t set $bcm op dl") }) { Text(tr("→ Ausgang")) }
                                 pulseMode -> FilledTonalButton(onClick = {
                                     val sec = (pulseMs.toIntOrNull() ?: 500) / 1000.0
                                     val on = if (s?.high == true) "dl" else "dh"
                                     val off = if (s?.high == true) "dh" else "dl"
                                     runGpio("$t set $bcm op $on; sleep $sec; $t set $bcm op $off")
-                                }) { Text("Impuls") }
+                                }) { Text(tr("Impuls")) }
                                 else -> Switch(
                                     checked = s?.high == true,
                                     onCheckedChange = { on -> runGpio("$t set $bcm op ${if (on) "dh" else "dl"}") }
@@ -214,12 +216,12 @@ fun GpioScreen(device: Device, onBack: () -> Unit) {
                 item {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         TextButton(onClick = { showAll = !showAll }) {
-                            Text(if (showAll) "GPIO 0/1 ausblenden" else "GPIO 0/1 (ID-EEPROM) zeigen")
+                            Text(if (showAll) tr("GPIO 0/1 ausblenden") else tr("GPIO 0/1 (ID-EEPROM) zeigen"))
                         }
                         TextButton(onClick = {
                             val outs = states.values.filter { it.output && it.bcm >= 2 }.map { it.bcm }
                             if (outs.isNotEmpty()) runGpio(outs.joinToString("; ") { "$t set $it op dl" })
-                        }) { Text("Alle Ausgänge AUS") }
+                        }) { Text(tr("Alle Ausgänge AUS")) }
                     }
                 }
             }
@@ -228,8 +230,8 @@ fun GpioScreen(device: Device, onBack: () -> Unit) {
 
     labelTarget?.let { bcm ->
         TextInputDialog(
-            title = "GPIO $bcm benennen",
-            label = "Name (leer = Standard)",
+            title = tr("GPIO $bcm benennen"),
+            label = tr("Name (leer = Standard)"),
             initial = device.gpioLabels[bcm] ?: "",
             onDismiss = { labelTarget = null }
         ) { name ->

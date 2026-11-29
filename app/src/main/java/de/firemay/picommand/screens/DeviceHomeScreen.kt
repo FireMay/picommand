@@ -1,5 +1,7 @@
 package de.firemay.picommand.screens
 
+import de.firemay.picommand.i18n.tr
+
 import android.widget.Toast
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
@@ -73,20 +75,20 @@ private data class Feature(val key: String, val title: String, val icon: Int)
 private val features = listOf(
     Feature("dashboard", "Monitor", R.drawable.menu_dashboard),
     Feature("terminal", "Terminal", R.drawable.menu_terminal),
-    Feature("files", "Dateien", R.drawable.menu_files),
-    Feature("commands", "Befehle", R.drawable.menu_commands),
-    Feature("processes", "Prozesse", R.drawable.menu_processes),
-    Feature("services", "Dienste", R.drawable.menu_services),
+    Feature("files", tr("Dateien"), R.drawable.menu_files),
+    Feature("commands", tr("Befehle"), R.drawable.menu_commands),
+    Feature("processes", tr("Prozesse"), R.drawable.menu_processes),
+    Feature("services", tr("Dienste"), R.drawable.menu_services),
     Feature("docker", "Docker", R.drawable.menu_docker),
     Feature("logs", "Logs", R.drawable.menu_logs),
-    Feature("network", "Netzwerk", R.drawable.menu_network),
-    Feature("web", "Web-UIs", R.drawable.menu_web),
-    Feature("cron", "Zeitpläne", R.drawable.menu_cron),
+    Feature("network", tr("Netzwerk"), R.drawable.menu_network),
+    Feature("web", tr("Web-UIs"), R.drawable.menu_web),
+    Feature("cron", tr("Zeitpläne"), R.drawable.menu_cron),
     Feature("bootconfig", "config.txt", R.drawable.menu_config),
     Feature("homeassistant", "Home Assistant", R.drawable.menu_homeassistant),
     Feature("gpio", "GPIO", R.drawable.menu_gpio),
-    Feature("camera", "Kamera", R.drawable.menu_camera),
-    Feature("sensors", "Sensoren", R.drawable.menu_sensors),
+    Feature("camera", tr("Kamera"), R.drawable.menu_camera),
+    Feature("sensors", tr("Sensoren"), R.drawable.menu_sensors),
     Feature("info", "Info", R.drawable.menu_info),
     Feature("pinout", "Pinout", R.drawable.menu_pinout),
 )
@@ -104,9 +106,9 @@ fun DeviceHomeScreen(device: Device, onBack: () -> Unit, onOpen: (String) -> Uni
             val cmd = if (reboot) "sleep 1; reboot" else "sleep 1; poweroff"
             val msg = try {
                 val r = client.exec(client.sudo("nohup sh -c '$cmd' >/dev/null 2>&1 &"), 15_000)
-                if (r.ok) (if (reboot) "Pi startet neu …" else "Pi fährt herunter …") else "Fehler: ${r.text}"
+                if (r.ok) (if (reboot) tr("Pi startet neu …") else tr("Pi fährt herunter …")) else tr("Fehler: ${r.text}")
             } catch (e: Exception) {
-                if (reboot) "Neustart ausgelöst" else "Herunterfahren ausgelöst"
+                if (reboot) tr("Neustart ausgelöst") else tr("Herunterfahren ausgelöst")
             }
             SshManager.disconnect(device.id)
             Toast.makeText(context, msg, Toast.LENGTH_LONG).show()
@@ -117,7 +119,7 @@ fun DeviceHomeScreen(device: Device, onBack: () -> Unit, onOpen: (String) -> Uni
         title = device.displayName,
         subtitle = "${device.user}@${device.host}",
         onBack = onBack,
-        actions = { IconButton(onClick = onEdit) { Icon(Icons.Filled.Settings, "Einstellungen") } }
+        actions = { IconButton(onClick = onEdit) { Icon(Icons.Filled.Settings, tr("Einstellungen")) } }
     ) { pad ->
         LazyVerticalGrid(
             columns = GridCells.Adaptive(minSize = 112.dp), // Handy: 3 Spalten, Tablet: entsprechend mehr
@@ -140,7 +142,7 @@ fun DeviceHomeScreen(device: Device, onBack: () -> Unit, onOpen: (String) -> Uni
                     ) {
                         Image(painterResource(f.icon), contentDescription = null, modifier = Modifier.size(64.dp))
                         if (f.key == "terminal" && activeTerminals.any { it.device.id == device.id }) {
-                            Text("● läuft", color = PiGreen, style = MaterialTheme.typography.labelSmall)
+                            Text(tr("● läuft"), color = PiGreen, style = MaterialTheme.typography.labelSmall)
                         }
                         Text(
                             f.title,
@@ -159,27 +161,27 @@ fun DeviceHomeScreen(device: Device, onBack: () -> Unit, onOpen: (String) -> Uni
                 ) {
                     OutlinedButton(onClick = { confirm = "reboot" }, modifier = Modifier.weight(1f)) {
                         Icon(Icons.Filled.RestartAlt, null, tint = Amber)
-                        Text("Neustart", modifier = Modifier.padding(start = 6.dp))
+                        Text(tr("Neustart"), modifier = Modifier.padding(start = 6.dp))
                     }
                     OutlinedButton(onClick = { confirm = "shutdown" }, modifier = Modifier.weight(1f)) {
                         Icon(Icons.Filled.PowerSettingsNew, null, tint = Danger)
-                        Text("Herunterfahren", modifier = Modifier.padding(start = 6.dp))
+                        Text(tr("Herunterfahren"), modifier = Modifier.padding(start = 6.dp))
                     }
                 }
             }
             item(span = { GridItemSpan(maxLineSpan) }) {
                 OutlinedButton(onClick = onEdit, modifier = Modifier.fillMaxWidth()) {
                     Icon(Icons.Filled.Edit, null)
-                    Text("Verbindung bearbeiten", modifier = Modifier.padding(start = 6.dp))
+                    Text(tr("Verbindung bearbeiten"), modifier = Modifier.padding(start = 6.dp))
                 }
             }
         }
     }
 
     when (confirm) {
-        "reboot" -> ConfirmDialog("Neu starten?", "${device.displayName} jetzt neu starten?", "Neustart",
+        "reboot" -> ConfirmDialog(tr("Neu starten?"), tr("${device.displayName} jetzt neu starten?"), tr("Neustart"),
             onConfirm = { power(true) }, onDismiss = { confirm = null })
-        "shutdown" -> ConfirmDialog("Herunterfahren?", "${device.displayName} jetzt herunterfahren? Zum Einschalten brauchst du Strom-Reset oder Wake-on-LAN.",
-            "Herunterfahren", danger = true, onConfirm = { power(false) }, onDismiss = { confirm = null })
+        "shutdown" -> ConfirmDialog(tr("Herunterfahren?"), tr("${device.displayName} jetzt herunterfahren? Zum Einschalten brauchst du Strom-Reset oder Wake-on-LAN."),
+            tr("Herunterfahren"), danger = true, onConfirm = { power(false) }, onDismiss = { confirm = null })
     }
 }

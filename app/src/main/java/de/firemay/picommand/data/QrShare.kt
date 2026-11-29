@@ -1,5 +1,7 @@
 package de.firemay.picommand.data
 
+import de.firemay.picommand.i18n.tr
+
 import android.graphics.Bitmap
 import android.graphics.Color
 import android.util.Base64
@@ -71,7 +73,7 @@ object QrShare {
     fun looksValid(text: String?): Boolean = text != null && text.startsWith(PREFIX)
 
     fun decode(text: String, code: String): Device {
-        require(looksValid(text)) { "Kein PiCommand-QR-Code" }
+        require(looksValid(text)) { tr("Kein PiCommand-QR-Code") }
         val raw = Base64.decode(text.removePrefix(PREFIX), Base64.NO_WRAP)
         val salt = raw.copyOfRange(0, 16)
         val iv = raw.copyOfRange(16, 28)
@@ -80,7 +82,7 @@ object QrShare {
         val plain = try {
             cipher.doFinal(raw, 28, raw.size - 28)
         } catch (e: Exception) {
-            throw IllegalArgumentException("Falscher Code – bitte den 6-stelligen Code vom anderen Gerät eingeben")
+            throw IllegalArgumentException(tr("Falscher Code – bitte den 6-stelligen Code vom anderen Gerät eingeben"))
         }
         return Device.fromJson(JSONObject(String(inflate(plain), Charsets.UTF_8)))
     }

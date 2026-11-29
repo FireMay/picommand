@@ -1,5 +1,7 @@
 package de.firemay.picommand.screens
 
+import de.firemay.picommand.i18n.tr
+
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -36,21 +38,21 @@ import de.firemay.picommand.ui.PiScaffold
 /** Wertet vcgencmd get_throttled aus. */
 fun describeThrottled(raw: String): String {
     val v = raw.trim().removePrefix("0x").toLongOrNull(16) ?: return raw
-    if (v == 0L) return "OK – keine Unterspannung oder Drosselung"
+    if (v == 0L) return tr("OK – keine Unterspannung oder Drosselung")
     val now = mutableListOf<String>()
     val past = mutableListOf<String>()
-    if (v and 0x1L != 0L) now += "Unterspannung"
-    if (v and 0x2L != 0L) now += "Takt begrenzt"
+    if (v and 0x1L != 0L) now += tr("Unterspannung")
+    if (v and 0x2L != 0L) now += tr("Takt begrenzt")
     if (v and 0x4L != 0L) now += "gedrosselt"
-    if (v and 0x8L != 0L) now += "Temperaturgrenze"
-    if (v and 0x10000L != 0L) past += "Unterspannung"
-    if (v and 0x20000L != 0L) past += "Takt begrenzt"
+    if (v and 0x8L != 0L) now += tr("Temperaturgrenze")
+    if (v and 0x10000L != 0L) past += tr("Unterspannung")
+    if (v and 0x20000L != 0L) past += tr("Takt begrenzt")
     if (v and 0x40000L != 0L) past += "gedrosselt"
-    if (v and 0x80000L != 0L) past += "Temperaturgrenze"
+    if (v and 0x80000L != 0L) past += tr("Temperaturgrenze")
     return buildString {
         append(raw.trim())
-        if (now.isNotEmpty()) append("\nAktuell: " + now.joinToString(", "))
-        if (past.isNotEmpty()) append("\nSeit Start aufgetreten: " + past.joinToString(", "))
+        if (now.isNotEmpty()) append(tr("\nAktuell: ") + now.joinToString(", "))
+        if (past.isNotEmpty()) append(tr("\nSeit Start aufgetreten: ") + past.joinToString(", "))
     }
 }
 
@@ -71,7 +73,7 @@ fun InfoScreen(device: Device, onBack: () -> Unit) {
                 var value = l.substring(i + 1).trim()
                 if (value.isEmpty()) return@mapNotNull null
                 if (key == "Throttling") value = describeThrottled(value)
-                if (key == "CPU-Takt") value = value.toLongOrNull()?.let { "${it / 1_000_000} MHz" } ?: value
+                if (key == tr("CPU-Takt")) value = value.toLongOrNull()?.let { tr("${it / 1_000_000} MHz") } ?: value
                 key to value
             }
             error = null
@@ -81,10 +83,10 @@ fun InfoScreen(device: Device, onBack: () -> Unit) {
     }
 
     PiScaffold(
-        title = "Geräte-Info",
+        title = tr("Geräte-Info"),
         subtitle = device.displayName,
         onBack = onBack,
-        actions = { IconButton(onClick = { refresh++ }) { Icon(Icons.Filled.Refresh, "Aktualisieren") } }
+        actions = { IconButton(onClick = { refresh++ }) { Icon(Icons.Filled.Refresh, tr("Aktualisieren")) } }
     ) { pad ->
         val list = info
         if (list == null && error == null) {

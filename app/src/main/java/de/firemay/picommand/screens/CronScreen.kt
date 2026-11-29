@@ -1,5 +1,7 @@
 package de.firemay.picommand.screens
 
+import de.firemay.picommand.i18n.tr
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -123,17 +125,17 @@ private fun render(lines: List<CronLine>): String = lines.joinToString("\n") { c
     }
 } + "\n"
 
-private val DAYS = listOf("Sonntag", "Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag")
+private val DAYS = listOf(tr("Sonntag"), tr("Montag"), tr("Dienstag"), tr("Mittwoch"), tr("Donnerstag"), tr("Freitag"), tr("Samstag"))
 
 /** Beschreibt einen Zeitplan in verständlichem Deutsch. */
 private fun describe(s: String): String {
     when (s) {
-        "@reboot" -> return "Bei jedem Systemstart"
-        "@hourly" -> return "Stündlich"
-        "@daily", "@midnight" -> return "Täglich um 00:00"
-        "@weekly" -> return "Wöchentlich (Sonntag 00:00)"
-        "@monthly" -> return "Monatlich (am 1. um 00:00)"
-        "@yearly", "@annually" -> return "Jährlich (1. Januar 00:00)"
+        "@reboot" -> return tr("Bei jedem Systemstart")
+        "@hourly" -> return tr("Stündlich")
+        "@daily", "@midnight" -> return tr("Täglich um 00:00")
+        "@weekly" -> return tr("Wöchentlich (Sonntag 00:00)")
+        "@monthly" -> return tr("Monatlich (am 1. um 00:00)")
+        "@yearly", "@annually" -> return tr("Jährlich (1. Januar 00:00)")
     }
     val f = s.split(" ")
     if (f.size != 5) return s
@@ -141,17 +143,17 @@ private fun describe(s: String): String {
     fun two(x: String) = x.padStart(2, '0')
     val time = if (m.toIntOrNull() != null && h.toIntOrNull() != null) "${two(h)}:${two(m)}" else null
     return when {
-        s == "* * * * *" -> "Jede Minute"
-        m.startsWith("*/") && h == "*" && dom == "*" && mon == "*" && dow == "*" -> "Alle ${m.drop(2)} Minuten"
-        m.toIntOrNull() != null && h == "*" && dom == "*" && mon == "*" && dow == "*" -> "Stündlich zur Minute $m"
-        m.toIntOrNull() != null && h.startsWith("*/") && dom == "*" && mon == "*" && dow == "*" -> "Alle ${h.drop(2)} Stunden (Minute $m)"
-        time != null && dom == "*" && mon == "*" && dow == "*" -> "Täglich um $time"
-        time != null && dom == "*" && mon == "*" && dow == "1-5" -> "Montag bis Freitag um $time"
-        time != null && dom == "*" && mon == "*" && dow.toIntOrNull() != null -> "Jeden ${DAYS[dow.toInt() % 7]} um $time"
+        s == "* * * * *" -> tr("Jede Minute")
+        m.startsWith("*/") && h == "*" && dom == "*" && mon == "*" && dow == "*" -> tr("Alle ${m.drop(2)} Minuten")
+        m.toIntOrNull() != null && h == "*" && dom == "*" && mon == "*" && dow == "*" -> tr("Stündlich zur Minute $m")
+        m.toIntOrNull() != null && h.startsWith("*/") && dom == "*" && mon == "*" && dow == "*" -> tr("Alle ${h.drop(2)} Stunden (Minute $m)")
+        time != null && dom == "*" && mon == "*" && dow == "*" -> tr("Täglich um $time")
+        time != null && dom == "*" && mon == "*" && dow == "1-5" -> tr("Montag bis Freitag um $time")
+        time != null && dom == "*" && mon == "*" && dow.toIntOrNull() != null -> tr("Jeden ${DAYS[dow.toInt() % 7]} um $time")
         time != null && dom == "*" && mon == "*" && dow.matches(Regex("[0-7](,[0-7])+")) ->
-            dow.split(",").joinToString(", ") { DAYS[it.toInt() % 7].take(2) } + " um $time"
-        time != null && dom.toIntOrNull() != null && mon == "*" && dow == "*" -> "Monatlich am $dom. um $time"
-        else -> "Zeitplan: $s"
+            dow.split(",").joinToString(", ") { DAYS[it.toInt() % 7].take(2) } + tr(" um $time")
+        time != null && dom.toIntOrNull() != null && mon == "*" && dow == "*" -> tr("Monatlich am $dom. um $time")
+        else -> tr("Zeitplan: $s")
     }
 }
 
@@ -170,7 +172,7 @@ fun CronScreen(device: Device, onBack: () -> Unit) {
     fun cmd(c: String) = if (root) client.sudo(c) else c
 
     LaunchedEffect(root, reload) {
-        busy = "Lade Zeitpläne …"
+        busy = tr("Lade Zeitpläne …")
         error = null
         try {
             val r = client.exec(cmd("crontab -l 2>/dev/null; true"), 15_000)
@@ -183,7 +185,7 @@ fun CronScreen(device: Device, onBack: () -> Unit) {
     }
 
     fun store(newLines: List<CronLine>) {
-        busy = "Speichere …"
+        busy = tr("Speichere …")
         error = null
         scope.launch {
             try {
@@ -199,10 +201,10 @@ fun CronScreen(device: Device, onBack: () -> Unit) {
 
     val jobs = lines.filter { it.isJob }
     PiScaffold(
-        title = "Zeitpläne (Cron)", subtitle = device.displayName, onBack = onBack,
+        title = tr("Zeitpläne (Cron)"), subtitle = device.displayName, onBack = onBack,
         floatingActionButton = {
             ExtendedFloatingActionButton(onClick = { edit = CronLine(isJob = true, schedule = "0 3 * * *") },
-                icon = { Icon(Icons.Filled.Add, null) }, text = { Text("Neuer Zeitplan") })
+                icon = { Icon(Icons.Filled.Add, null) }, text = { Text(tr("Neuer Zeitplan")) })
         }
     ) { pad ->
         LazyColumn(
@@ -211,7 +213,7 @@ fun CronScreen(device: Device, onBack: () -> Unit) {
         ) {
             item {
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    FilterChip(!root, { root = false }, { Text("Benutzer ${device.user}") })
+                    FilterChip(!root, { root = false }, { Text(tr("Benutzer ${device.user}")) })
                     FilterChip(root, { root = true }, { Text("root (sudo)") })
                 }
             }
@@ -219,8 +221,8 @@ fun CronScreen(device: Device, onBack: () -> Unit) {
             error?.let { item { Text(it, color = Danger) } }
             if (busy == null && jobs.isEmpty() && error == null) {
                 item {
-                    Text("Noch keine Zeitpläne. Damit kannst du Befehle automatisch ausführen lassen – " +
-                            "z. B. nachts ein Backup, wöchentlich Updates oder ein Skript bei jedem Start.",
+                    Text(tr("Noch keine Zeitpläne. Damit kannst du Befehle automatisch ausführen lassen – ") +
+                            tr("z. B. nachts ein Backup, wöchentlich Updates oder ein Skript bei jedem Start."),
                         color = Muted, modifier = Modifier.padding(vertical = 12.dp))
                 }
             }
@@ -239,14 +241,14 @@ fun CronScreen(device: Device, onBack: () -> Unit) {
                                 maxLines = 2, overflow = TextOverflow.Ellipsis)
                         }
                         IconButton(onClick = {
-                            busy = "Führe aus …"
+                            busy = tr("Führe aus …")
                             scope.launch {
                                 output = try {
-                                    j.command to client.exec(cmd(j.command.replace("\\%", "%")) + " 2>&1", 120_000).text.ifBlank { "(keine Ausgabe)" }
+                                    j.command to client.exec(cmd(j.command.replace("\\%", "%")) + " 2>&1", 120_000).text.ifBlank { tr("(keine Ausgabe)") }
                                 } catch (e: Exception) { j.command to friendlyError(e) }
                                 busy = null
                             }
-                        }) { Icon(Icons.Filled.PlayArrow, "Jetzt testen") }
+                        }) { Icon(Icons.Filled.PlayArrow, tr("Jetzt testen")) }
                         Switch(j.enabled, { on -> store(lines.map { if (it.id == j.id) it.copy(enabled = on) else it }) },
                             modifier = Modifier.padding(end = 8.dp))
                     }
@@ -272,7 +274,7 @@ fun CronScreen(device: Device, onBack: () -> Unit) {
     output?.let { (c, o) ->
         AlertDialog(
             onDismissRequest = { output = null },
-            title = { Text("Ergebnis") },
+            title = { Text(tr("Ergebnis")) },
             text = {
                 Column {
                     Text(c, fontFamily = FontFamily.Monospace, fontSize = 11.sp, color = Muted)
@@ -325,35 +327,35 @@ private fun CronDialog(initial: CronLine, isNew: Boolean, onSave: (CronLine) -> 
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(if (isNew) "Neuer Zeitplan" else "Zeitplan bearbeiten") },
+        title = { Text(if (isNew) tr("Neuer Zeitplan") else tr("Zeitplan bearbeiten")) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(comment, { comment = it }, label = { Text("Beschreibung (optional)") }, singleLine = true,
-                    placeholder = { Text("z. B. Nächtliches Backup") }, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(command, { command = it }, label = { Text("Befehl") },
+                OutlinedTextField(comment, { comment = it }, label = { Text(tr("Beschreibung (optional)")) }, singleLine = true,
+                    placeholder = { Text(tr("z. B. Nächtliches Backup")) }, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(command, { command = it }, label = { Text(tr("Befehl")) },
                     placeholder = { Text("/home/pi/backup.sh") }, modifier = Modifier.fillMaxWidth(),
                     textStyle = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace))
-                Text("Wann?", style = MaterialTheme.typography.titleSmall)
+                Text(tr("Wann?"), style = MaterialTheme.typography.titleSmall)
                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    listOf("min" to "Alle X Min.", "hour" to "Stündlich", "day" to "Täglich", "week" to "Wöchentlich",
-                        "month" to "Monatlich", "boot" to "Beim Start", "custom" to "Eigener").forEach { (k, l) ->
+                    listOf("min" to tr("Alle X Min."), "hour" to tr("Stündlich"), "day" to tr("Täglich"), "week" to tr("Wöchentlich"),
+                        "month" to tr("Monatlich"), "boot" to tr("Beim Start"), "custom" to tr("Eigener")).forEach { (k, l) ->
                         FilterChip(mode == k, { mode = k }, { Text(l) })
                     }
                 }
                 val numKb = KeyboardOptions(keyboardType = KeyboardType.Number)
                 when (mode) {
-                    "min" -> OutlinedTextField(every, { every = it.filter(Char::isDigit).take(2) }, label = { Text("Alle … Minuten") },
+                    "min" -> OutlinedTextField(every, { every = it.filter(Char::isDigit).take(2) }, label = { Text(tr("Alle … Minuten")) },
                         singleLine = true, keyboardOptions = numKb, modifier = Modifier.width(160.dp))
-                    "hour" -> OutlinedTextField(minute, { minute = it.filter(Char::isDigit).take(2) }, label = { Text("Zur Minute") },
+                    "hour" -> OutlinedTextField(minute, { minute = it.filter(Char::isDigit).take(2) }, label = { Text(tr("Zur Minute")) },
                         singleLine = true, keyboardOptions = numKb, modifier = Modifier.width(160.dp))
                     "day", "week", "month" -> {
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                            if (mode == "month") OutlinedTextField(dom, { dom = it.filter(Char::isDigit).take(2) }, label = { Text("Tag") },
+                            if (mode == "month") OutlinedTextField(dom, { dom = it.filter(Char::isDigit).take(2) }, label = { Text(tr("Tag")) },
                                 singleLine = true, keyboardOptions = numKb, modifier = Modifier.width(70.dp))
-                            OutlinedTextField(hour, { hour = it.filter(Char::isDigit).take(2) }, label = { Text("Std.") },
+                            OutlinedTextField(hour, { hour = it.filter(Char::isDigit).take(2) }, label = { Text(tr("Std.")) },
                                 singleLine = true, keyboardOptions = numKb, modifier = Modifier.width(70.dp))
                             Text(":")
-                            OutlinedTextField(minute, { minute = it.filter(Char::isDigit).take(2) }, label = { Text("Min.") },
+                            OutlinedTextField(minute, { minute = it.filter(Char::isDigit).take(2) }, label = { Text(tr("Min.")) },
                                 singleLine = true, keyboardOptions = numKb, modifier = Modifier.width(70.dp))
                         }
                         if (mode == "week") {
@@ -365,16 +367,16 @@ private fun CronDialog(initial: CronLine, isNew: Boolean, onSave: (CronLine) -> 
                         }
                     }
                     "custom" -> {
-                        OutlinedTextField(custom, { custom = it }, label = { Text("Cron-Ausdruck") }, singleLine = true,
+                        OutlinedTextField(custom, { custom = it }, label = { Text(tr("Cron-Ausdruck")) }, singleLine = true,
                             textStyle = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace),
                             modifier = Modifier.fillMaxWidth())
-                        Text("Minute Stunde Tag Monat Wochentag – z. B. „30 6 * * 1-5“ = Mo–Fr um 06:30",
+                        Text(tr("Minute Stunde Tag Monat Wochentag – z. B. „30 6 * * 1-5“ = Mo–Fr um 06:30"),
                             color = Muted, style = MaterialTheme.typography.bodySmall)
                     }
                 }
-                Text(schedule?.let { describe(it) } ?: "Ungültige Angabe", color = if (schedule != null) PiGreen else Danger,
+                Text(schedule?.let { describe(it) } ?: tr("Ungültige Angabe"), color = if (schedule != null) PiGreen else Danger,
                     style = MaterialTheme.typography.bodySmall)
-                Text("Tipp: Ausgaben landen sonst im Nichts. Mit „>> /tmp/job.log 2>&1“ am Ende des Befehls kannst du sie mitschreiben.",
+                Text(tr("Tipp: Ausgaben landen sonst im Nichts. Mit „>> /tmp/job.log 2>&1“ am Ende des Befehls kannst du sie mitschreiben."),
                     color = Muted, style = MaterialTheme.typography.bodySmall)
             }
         },
@@ -382,12 +384,12 @@ private fun CronDialog(initial: CronLine, isNew: Boolean, onSave: (CronLine) -> 
             TextButton(enabled = schedule != null && command.isNotBlank(), onClick = {
                 onSave(initial.copy(schedule = schedule!!, command = command.trim().replace("\n", " "),
                     comment = comment.trim(), isJob = true))
-            }) { Text("Speichern") }
+            }) { Text(tr("Speichern")) }
         },
         dismissButton = {
             Row {
-                if (!isNew) TextButton(onClick = onDelete) { Icon(Icons.Filled.Delete, null); Text(" Löschen") }
-                TextButton(onClick = onDismiss) { Text("Abbrechen") }
+                if (!isNew) TextButton(onClick = onDelete) { Icon(Icons.Filled.Delete, null); Text(tr(" Löschen")) }
+                TextButton(onClick = onDismiss) { Text(tr("Abbrechen")) }
             }
         }
     )

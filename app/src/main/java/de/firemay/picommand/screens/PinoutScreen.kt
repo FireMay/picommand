@@ -1,5 +1,7 @@
 package de.firemay.picommand.screens
 
+import de.firemay.picommand.i18n.tr
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -31,13 +33,13 @@ import de.firemay.picommand.ui.PiScaffold
 
 @Composable
 fun PinoutScreen(onBack: () -> Unit) {
-    PiScaffold(title = "Pinout", subtitle = "40-Pin-Header (Pi 2 bis Pi 5, Zero)", onBack = onBack) { pad ->
+    PiScaffold(title = "Pinout", subtitle = tr("40-Pin-Header (Pi 2 bis Pi 5, Zero)"), onBack = onBack) { pad ->
         Column(
             Modifier.fillMaxSize().padding(pad).verticalScroll(rememberScrollState()).padding(12.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text(
-                "Draufsicht, USB-Anschlüsse zeigen nach unten. Pin 1 ist der eckige Lötpunkt.",
+                tr("Draufsicht, USB-Anschlüsse zeigen nach unten. Pin 1 ist der eckige Lötpunkt."),
                 color = Muted, style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center,
                 modifier = Modifier.padding(bottom = 12.dp)
             )
@@ -69,7 +71,7 @@ fun PinoutScreen(onBack: () -> Unit) {
                 }
             }
             Text(
-                "GPIO-Pins vertragen nur 3,3 V – niemals 5 V direkt anlegen. Maximal ca. 16 mA pro Pin.",
+                tr("GPIO-Pins vertragen nur 3,3 V – niemals 5 V direkt anlegen. Maximal ca. 16 mA pro Pin."),
                 color = Color(0xFFFFB300), style = MaterialTheme.typography.bodySmall,
                 modifier = Modifier.padding(top = 16.dp)
             )

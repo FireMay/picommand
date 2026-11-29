@@ -1,5 +1,7 @@
 package de.firemay.picommand.screens
 
+import de.firemay.picommand.i18n.tr
+
 import android.widget.Toast
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
@@ -96,7 +98,7 @@ fun ProcessesScreen(device: Device, onBack: () -> Unit) {
             val cmd = "kill -$signal ${p.pid}"
             val msg = try {
                 val r = client.exec(if (useSudo) client.sudo(cmd) else cmd)
-                if (r.ok) "Signal $signal an ${p.name} gesendet" else "Fehler: ${r.text}"
+                if (r.ok) tr("Signal $signal an ${p.name} gesendet") else tr("Fehler: ${r.text}")
             } catch (e: Exception) {
                 friendlyError(e)
             }
@@ -106,12 +108,12 @@ fun ProcessesScreen(device: Device, onBack: () -> Unit) {
     }
 
     PiScaffold(
-        title = "Prozesse",
-        subtitle = "${procs.size} angezeigt · ${device.displayName}",
+        title = tr("Prozesse"),
+        subtitle = tr("${procs.size} angezeigt · ${device.displayName}"),
         onBack = onBack,
         actions = {
             IconButton(onClick = { auto = !auto }) {
-                Icon(if (auto) Icons.Filled.Pause else Icons.Filled.PlayArrow, "Auto-Aktualisierung")
+                Icon(if (auto) Icons.Filled.Pause else Icons.Filled.PlayArrow, tr("Auto-Aktualisierung"))
             }
         }
     ) { pad ->
@@ -121,7 +123,7 @@ fun ProcessesScreen(device: Device, onBack: () -> Unit) {
                 OutlinedTextField(
                     filter, { filter = it }, singleLine = true,
                     leadingIcon = { Icon(Icons.Filled.Search, null) },
-                    placeholder = { Text("Filtern") },
+                    placeholder = { Text(tr("Filtern")) },
                     modifier = Modifier.weight(1f)
                 )
                 FilterChip(selected = !sortByMem, onClick = { sortByMem = false }, label = { Text("CPU") },
@@ -132,9 +134,9 @@ fun ProcessesScreen(device: Device, onBack: () -> Unit) {
             error?.let { ErrorCard(it, Modifier.padding(12.dp)) }
             Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)) {
                 Text("PID", Modifier.width(60.dp), color = Muted, style = MaterialTheme.typography.labelSmall)
-                Text("Prozess", Modifier.weight(1f), color = Muted, style = MaterialTheme.typography.labelSmall)
-                Text("CPU %", Modifier.width(54.dp), color = Muted, style = MaterialTheme.typography.labelSmall)
-                Text("RAM %", Modifier.width(54.dp), color = Muted, style = MaterialTheme.typography.labelSmall)
+                Text(tr("Prozess"), Modifier.weight(1f), color = Muted, style = MaterialTheme.typography.labelSmall)
+                Text(tr("CPU %"), Modifier.width(54.dp), color = Muted, style = MaterialTheme.typography.labelSmall)
+                Text(tr("RAM %"), Modifier.width(54.dp), color = Muted, style = MaterialTheme.typography.labelSmall)
             }
             val shown = procs.filter {
                 filter.isBlank() || it.name.contains(filter, true) || it.args.contains(filter, true) || it.user.contains(filter, true)
@@ -164,29 +166,29 @@ fun ProcessesScreen(device: Device, onBack: () -> Unit) {
     selected?.let { p ->
         AlertDialog(
             onDismissRequest = { selected = null },
-            title = { Text("${p.name} (PID ${p.pid})") },
+            title = { Text(tr("${p.name} (PID ${p.pid})")) },
             text = {
                 Column {
-                    Text("Benutzer: ${p.user}")
-                    Text("CPU: ${p.cpu} %   RAM: ${p.mem} %")
+                    Text(tr("Benutzer: ${p.user}"))
+                    Text(tr("CPU: ${p.cpu} %   RAM: ${p.mem} %"))
                     Text(p.args, fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodySmall,
                         modifier = Modifier.padding(top = 8.dp))
                     val needsSudo = p.user != device.user
                     if (needsSudo) {
-                        Text("Gehört einem anderen Benutzer – wird mit sudo beendet.", color = Muted,
+                        Text(tr("Gehört einem anderen Benutzer – wird mit sudo beendet."), color = Muted,
                             style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 8.dp))
                     }
                 }
             },
             confirmButton = {
                 Row {
-                    TextButton(onClick = { kill(p, "TERM", p.user != device.user); selected = null }) { Text("Beenden") }
+                    TextButton(onClick = { kill(p, "TERM", p.user != device.user); selected = null }) { Text(tr("Beenden")) }
                     TextButton(onClick = { kill(p, "KILL", p.user != device.user); selected = null }) {
-                        Text("Erzwingen (KILL)", color = Danger)
+                        Text(tr("Erzwingen (KILL)"), color = Danger)
                     }
                 }
             },
-            dismissButton = { TextButton(onClick = { selected = null }) { Text("Schließen") } }
+            dismissButton = { TextButton(onClick = { selected = null }) { Text(tr("Schließen")) } }
         )
     }
 }

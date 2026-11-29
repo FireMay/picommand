@@ -1,5 +1,7 @@
 package de.firemay.picommand.screens
 
+import de.firemay.picommand.i18n.tr
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -115,8 +117,8 @@ fun ScanScreen(onBack: () -> Unit, onAdd: (host: String, name: String, port: Int
     LaunchedEffect(Unit) { if (ownIp != null) start() }
 
     PiScaffold(
-        title = "Netzwerk scannen",
-        subtitle = ownIp?.let { "Dein Handy: $it" } ?: "Kein WLAN erkannt",
+        title = tr("Netzwerk scannen"),
+        subtitle = ownIp?.let { tr("Dein Handy: $it") } ?: tr("Kein WLAN erkannt"),
         onBack = onBack
     ) { pad ->
         Column(Modifier.fillMaxSize().padding(pad)) {
@@ -127,7 +129,7 @@ fun ScanScreen(onBack: () -> Unit, onAdd: (host: String, name: String, port: Int
             ) {
                 OutlinedTextField(
                     subnet, { subnet = it.filter { c -> c.isDigit() || c == '.' } },
-                    label = { Text("Netz (x.x.x)") }, singleLine = true, enabled = !running,
+                    label = { Text(tr("Netz (x.x.x)")) }, singleLine = true, enabled = !running,
                     isError = !NetworkScanner.isValidSubnet(subnet),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     modifier = Modifier.weight(1f)
@@ -145,7 +147,7 @@ fun ScanScreen(onBack: () -> Unit, onAdd: (host: String, name: String, port: Int
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)
             ) {
                 Icon(if (running) Icons.Filled.Stop else Icons.Filled.Search, null)
-                Text(if (running) "Scan stoppen" else "Scan starten", Modifier.padding(start = 8.dp))
+                Text(if (running) tr("Scan stoppen") else tr("Scan starten"), Modifier.padding(start = 8.dp))
             }
             if (running || finished) {
                 LinearProgressIndicator(
@@ -153,8 +155,8 @@ fun ScanScreen(onBack: () -> Unit, onAdd: (host: String, name: String, port: Int
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)
                 )
                 Text(
-                    if (running) "Prüfe $checked von $total Adressen … ${found.size} gefunden"
-                    else "$checked Adressen geprüft · ${found.size} Gerät(e) mit SSH gefunden",
+                    if (running) tr("Prüfe $checked von $total Adressen … ${found.size} gefunden")
+                    else tr("$checked Adressen geprüft · ${found.size} Gerät(e) mit SSH gefunden"),
                     color = Muted, style = MaterialTheme.typography.bodySmall,
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)
                 )
@@ -172,7 +174,7 @@ fun ScanScreen(onBack: () -> Unit, onAdd: (host: String, name: String, port: Int
                 if (finished && found.isEmpty()) {
                     item {
                         Text(
-                            "Kein Gerät mit offenem SSH-Port gefunden. Ist SSH auf dem Pi aktiviert und ist dein Handy im selben WLAN?",
+                            tr("Kein Gerät mit offenem SSH-Port gefunden. Ist SSH auf dem Pi aktiviert und ist dein Handy im selben WLAN?"),
                             color = Muted, modifier = Modifier.padding(8.dp)
                         )
                     }
@@ -209,7 +211,7 @@ private fun HostCard(h: ScanHost, savedAs: String?, onAdd: () -> Unit) {
                         modifier = Modifier.weight(1f, fill = false))
                     val tag = when {
                         h.likelyPi -> "Raspberry Pi"
-                        debian -> "Linux – evtl. Pi"
+                        debian -> tr("Linux – evtl. Pi")
                         else -> null
                     }
                     if (tag != null) {
@@ -232,9 +234,9 @@ private fun HostCard(h: ScanHost, savedAs: String?, onAdd: () -> Unit) {
                 }
             }
             if (savedAs != null) {
-                Icon(Icons.Filled.CheckCircle, "Bereits gespeichert als $savedAs", tint = PiGreen)
+                Icon(Icons.Filled.CheckCircle, tr("Bereits gespeichert als $savedAs"), tint = PiGreen)
             } else {
-                Icon(Icons.Filled.Add, "Hinzufügen", tint = MaterialTheme.colorScheme.primary)
+                Icon(Icons.Filled.Add, tr("Hinzufügen"), tint = MaterialTheme.colorScheme.primary)
             }
         }
     }

@@ -1,5 +1,7 @@
 package de.firemay.picommand.screens
 
+import de.firemay.picommand.i18n.tr
+
 import android.Manifest
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -220,7 +222,7 @@ fun TerminalScreen(device: Device, onBack: () -> Unit) {
     fun copyAll() {
         val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
         cm.setPrimaryClip(ClipData.newPlainText("Terminal", emulator.allText()))
-        Toast.makeText(context, "Terminal-Text kopiert", Toast.LENGTH_SHORT).show()
+        Toast.makeText(context, tr("Terminal-Text kopiert"), Toast.LENGTH_SHORT).show()
     }
 
     fun showKeyboard() {
@@ -231,33 +233,33 @@ fun TerminalScreen(device: Device, onBack: () -> Unit) {
     PiScaffold(
         title = "Terminal",
         subtitle = "${device.user}@${device.host}" + when {
-            closed -> " · beendet"
-            connected && device.useTmux -> " · tmux · läuft im Hintergrund"
-            connected -> " · läuft auch im Hintergrund"
-            else -> " · verbinde …"
+            closed -> tr(" · beendet")
+            connected && device.useTmux -> tr(" · tmux · läuft im Hintergrund")
+            connected -> tr(" · läuft auch im Hintergrund")
+            else -> tr(" · verbinde …")
         },
         onBack = onBack,
         actions = {
             if (closed) {
                 IconButton(onClick = { session = TerminalSessions.getOrStart(device) }) {
-                    Icon(Icons.Filled.Refresh, "Neu verbinden")
+                    Icon(Icons.Filled.Refresh, tr("Neu verbinden"))
                 }
             } else {
-                IconButton(onClick = { confirmClose = true }) { Icon(Icons.Filled.Close, "Sitzung beenden") }
+                IconButton(onClick = { confirmClose = true }) { Icon(Icons.Filled.Close, tr("Sitzung beenden")) }
             }
-            IconButton(onClick = { fontSize = (fontSize - 1).coerceAtLeast(7f) }) { Icon(Icons.Filled.ZoomOut, "Kleiner") }
-            IconButton(onClick = { fontSize = (fontSize + 1).coerceAtMost(24f) }) { Icon(Icons.Filled.ZoomIn, "Größer") }
+            IconButton(onClick = { fontSize = (fontSize - 1).coerceAtLeast(7f) }) { Icon(Icons.Filled.ZoomOut, tr("Kleiner")) }
+            IconButton(onClick = { fontSize = (fontSize + 1).coerceAtMost(24f) }) { Icon(Icons.Filled.ZoomIn, tr("Größer")) }
             Box {
-                IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, "Mehr") }
+                IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, tr("Mehr")) }
                 DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                     DropdownMenuItem(
-                        text = { Text(if (directManual) "Zeileneingabe verwenden" else "Direkteingabe verwenden") },
+                        text = { Text(if (directManual) tr("Zeileneingabe verwenden") else tr("Direkteingabe verwenden")) },
                         onClick = { menu = false; directManual = !directManual }
                     )
-                    DropdownMenuItem(text = { Text("Einfügen") }, onClick = { menu = false; paste() })
-                    DropdownMenuItem(text = { Text("Text markieren & kopieren") }, onClick = { menu = false; showSelect = true })
-                    DropdownMenuItem(text = { Text("Alles kopieren") }, onClick = { menu = false; copyAll() })
-                    DropdownMenuItem(text = { Text("Bildschirm leeren") }, onClick = { menu = false; session.clear() })
+                    DropdownMenuItem(text = { Text(tr("Einfügen")) }, onClick = { menu = false; paste() })
+                    DropdownMenuItem(text = { Text(tr("Text markieren & kopieren")) }, onClick = { menu = false; showSelect = true })
+                    DropdownMenuItem(text = { Text(tr("Alles kopieren")) }, onClick = { menu = false; copyAll() })
+                    DropdownMenuItem(text = { Text(tr("Bildschirm leeren")) }, onClick = { menu = false; session.clear() })
                 }
             }
         }
@@ -303,8 +305,8 @@ fun TerminalScreen(device: Device, onBack: () -> Unit) {
                     Icon(Icons.Filled.Keyboard, null, tint = PiGreen)
                     Box(Modifier.weight(1f).padding(start = 10.dp)) {
                         Text(
-                            if (altScreen) "Direkteingabe – Tasten gehen sofort an das Programm"
-                            else "Direkteingabe aktiv – hier tippen für die Tastatur",
+                            if (altScreen) tr("Direkteingabe – Tasten gehen sofort an das Programm")
+                            else tr("Direkteingabe aktiv – hier tippen für die Tastatur"),
                             color = Muted, style = MaterialTheme.typography.bodySmall
                         )
                         // Unsichtbares Eingabefeld: jede Taste wird sofort gesendet
@@ -347,7 +349,7 @@ fun TerminalScreen(device: Device, onBack: () -> Unit) {
                         modifier = Modifier.weight(1f),
                         singleLine = true,
                         placeholder = {
-                            Text(if (!connected) (if (closed) "Sitzung beendet" else "Verbinde …") else "Befehl eingeben")
+                            Text(if (!connected) (if (closed) tr("Sitzung beendet") else tr("Verbinde …")) else tr("Befehl eingeben"))
                         },
                         textStyle = TextStyle(fontFamily = FontFamily.Monospace, color = Color.White),
                         keyboardOptions = KeyboardOptions(
@@ -358,7 +360,7 @@ fun TerminalScreen(device: Device, onBack: () -> Unit) {
                         keyboardActions = KeyboardActions(onSend = { sendLine() })
                     )
                     IconButton(onClick = { sendLine() }) {
-                        Icon(Icons.AutoMirrored.Filled.Send, "Senden", tint = PiGreen)
+                        Icon(Icons.AutoMirrored.Filled.Send, tr("Senden"), tint = PiGreen)
                     }
                 }
             }
@@ -370,10 +372,10 @@ fun TerminalScreen(device: Device, onBack: () -> Unit) {
         Dialog(onDismissRequest = { showSelect = false }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
             Column(Modifier.fillMaxSize().background(TERM_BG).padding(8.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Text markieren: lange drücken und ziehen", color = Muted,
+                    Text(tr("Text markieren: lange drücken und ziehen"), color = Muted,
                         style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
-                    TextButton(onClick = { copyAll(); showSelect = false }) { Text("Alles kopieren") }
-                    TextButton(onClick = { showSelect = false }) { Text("Schließen") }
+                    TextButton(onClick = { copyAll(); showSelect = false }) { Text(tr("Alles kopieren")) }
+                    TextButton(onClick = { showSelect = false }) { Text(tr("Schließen")) }
                 }
                 val vs = rememberScrollState()
                 LaunchedEffect(Unit) { vs.scrollTo(vs.maxValue) }
@@ -386,11 +388,11 @@ fun TerminalScreen(device: Device, onBack: () -> Unit) {
 
     if (confirmClose) {
         ConfirmDialog(
-            title = "Sitzung beenden?",
+            title = tr("Sitzung beenden?"),
             text = if (device.useTmux)
-                "Die Verbindung wird getrennt. Programme in der tmux-Sitzung laufen auf dem Pi weiter."
-            else "Die SSH-Verbindung wird getrennt. Laufende Programme im Terminal werden dabei beendet.",
-            confirmLabel = "Beenden",
+                tr("Die Verbindung wird getrennt. Programme in der tmux-Sitzung laufen auf dem Pi weiter.")
+            else tr("Die SSH-Verbindung wird getrennt. Laufende Programme im Terminal werden dabei beendet."),
+            confirmLabel = tr("Beenden"),
             danger = true,
             onConfirm = { TerminalSessions.close(device.id); onBack() },
             onDismiss = { confirmClose = false }
@@ -503,7 +505,7 @@ private fun TerminalCanvas(
         }
         if (scrollOffset > 0) {
             Text(
-                "Verlauf −$scrollOffset Zeilen · nach oben wischen zum Zurückkehren",
+                tr("Verlauf −$scrollOffset Zeilen · nach oben wischen zum Zurückkehren"),
                 color = Muted, style = MaterialTheme.typography.labelSmall,
                 modifier = Modifier.align(Alignment.TopEnd).background(Color(0xCC16181C)).padding(4.dp)
             )
@@ -527,7 +529,7 @@ private fun KeyBar(
         "Strg+C" to "\u0003", "Strg+D" to "\u0004", "Strg+Z" to "\u001a", "Strg+X" to "\u0018",
         "Strg+O" to "\u000f", "Strg+L" to "\u000c",
         "Pos1" to (if (appCursor) "\u001bOH" else "\u001b[H"),
-        "Ende" to (if (appCursor) "\u001bOF" else "\u001b[F"),
+        tr("Ende") to (if (appCursor) "\u001bOF" else "\u001b[F"),
         "Bild↑" to "\u001b[5~", "Bild↓" to "\u001b[6~",
         "F1" to "\u001bOP", "F2" to "\u001bOQ", "F3" to "\u001bOR", "F4" to "\u001bOS",
         "F5" to "\u001b[15~", "F6" to "\u001b[17~", "F7" to "\u001b[18~", "F8" to "\u001b[19~",
@@ -541,7 +543,7 @@ private fun KeyBar(
         if (direct) {
             AssistChip(
                 onClick = onCtrl,
-                label = { Text("Strg") },
+                label = { Text(tr("Strg")) },
                 colors = if (ctrlArmed)
                     AssistChipDefaults.assistChipColors(containerColor = PiGreen, labelColor = Color.Black)
                 else AssistChipDefaults.assistChipColors()

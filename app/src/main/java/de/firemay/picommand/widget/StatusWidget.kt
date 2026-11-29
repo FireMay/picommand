@@ -1,5 +1,7 @@
 package de.firemay.picommand.widget
 
+import de.firemay.picommand.i18n.tr
+
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
@@ -73,10 +75,10 @@ class StatusWidget : AppWidgetProvider() {
                 val value = when {
                     s == null -> "–"
                     !s.online -> "offline"
-                    s.error != null -> "Fehler"
+                    s.error != null -> tr("Fehler")
                     else -> listOfNotNull(
                         s.temp?.let { String.format(Locale.GERMANY, "%.0f °C", it) },
-                        s.cpu?.let { "CPU $it %" }
+                        s.cpu?.let { tr("CPU $it %") }
                     ).joinToString(" · ").ifEmpty { "online" }
                 }
                 views.setTextViewText(valueIds[i], value)

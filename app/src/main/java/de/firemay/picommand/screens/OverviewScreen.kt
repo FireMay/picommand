@@ -1,5 +1,7 @@
 package de.firemay.picommand.screens
 
+import de.firemay.picommand.i18n.tr
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -73,9 +75,9 @@ fun OverviewScreen(onBack: () -> Unit, onOpen: (String) -> Unit) {
         }
     }
 
-    PiScaffold(title = "Übersicht", subtitle = "${devices.size} Gerät(e) · aktualisiert alle 5 s", onBack = onBack) { pad ->
+    PiScaffold(title = tr("Übersicht"), subtitle = tr("${devices.size} Gerät(e) · aktualisiert alle 5 s"), onBack = onBack) { pad ->
         if (devices.isEmpty()) {
-            Text("Noch keine Geräte angelegt.", color = Muted, modifier = Modifier.padding(pad).padding(24.dp))
+            Text(tr("Noch keine Geräte angelegt."), color = Muted, modifier = Modifier.padding(pad).padding(24.dp))
             return@PiScaffold
         }
         LazyVerticalGrid(
@@ -120,10 +122,10 @@ private fun OverviewCard(d: Device, s: DeviceStatus?, onClick: () -> Unit) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 val (c, t) = when {
-                    s == null -> Muted to "Prüfe …"
+                    s == null -> Muted to tr("Prüfe …")
                     !s.online -> Danger to "Offline"
-                    s.error != null -> Amber to "Fehler"
-                    s.throttled and 0x1L != 0L -> Amber to "Unterspannung!"
+                    s.error != null -> Amber to tr("Fehler")
+                    s.throttled and 0x1L != 0L -> Amber to tr("Unterspannung!")
                     else -> PiGreen to "Online"
                 }
                 Box(Modifier.size(10.dp).background(c, CircleShape))
@@ -134,13 +136,13 @@ private fun OverviewCard(d: Device, s: DeviceStatus?, onClick: () -> Unit) {
             }
             when {
                 s == null -> LinearProgressIndicator(Modifier.fillMaxWidth())
-                !s.online -> Text("${d.host} nicht erreichbar", color = Muted, style = MaterialTheme.typography.bodySmall)
+                !s.online -> Text(tr("${d.host} nicht erreichbar"), color = Muted, style = MaterialTheme.typography.bodySmall)
                 s.error != null -> Text(s.error, color = Amber, style = MaterialTheme.typography.bodySmall, maxLines = 3)
                 else -> {
                     MiniBar("CPU", s.cpu?.let { "$it %" } ?: "–", (s.cpu ?: 0) / 100f, Raspberry)
                     val temp = s.temp
                     MiniBar(
-                        "Temperatur", temp?.let { String.format("%.1f °C", it) } ?: "–", ((temp ?: 0.0) / 85.0).toFloat(),
+                        tr("Temperatur"), temp?.let { String.format("%.1f °C", it) } ?: "–", ((temp ?: 0.0) / 85.0).toFloat(),
                         when {
                             (temp ?: 0.0) >= 80 -> Danger
                             (temp ?: 0.0) >= 70 -> Amber
@@ -148,10 +150,10 @@ private fun OverviewCard(d: Device, s: DeviceStatus?, onClick: () -> Unit) {
                         }
                     )
                     MiniBar("RAM", s.mem?.let { "$it %" } ?: "–", (s.mem ?: 0) / 100f, Color(0xFF4FC3F7))
-                    MiniBar("Speicher", s.disk?.let { "$it %" } ?: "–", (s.disk ?: 0) / 100f,
+                    MiniBar(tr("Speicher"), s.disk?.let { "$it %" } ?: "–", (s.disk ?: 0) / 100f,
                         if ((s.disk ?: 0) >= 90) Danger else Color(0xFFAED581))
                     s.uptime?.let {
-                        Text("Laufzeit ${formatDuration(it)}", color = Muted, style = MaterialTheme.typography.labelSmall)
+                        Text(tr("Laufzeit ${formatDuration(it)}"), color = Muted, style = MaterialTheme.typography.labelSmall)
                     }
                 }
             }

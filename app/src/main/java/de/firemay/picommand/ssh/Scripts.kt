@@ -1,5 +1,7 @@
 package de.firemay.picommand.ssh
 
+import de.firemay.picommand.i18n.tr
+
 import android.content.Context
 import java.net.DatagramPacket
 import java.net.DatagramSocket
@@ -35,7 +37,7 @@ object WakeOnLan {
 
     /** Sendet das Magic Packet als Broadcast (Port 9 und 7). Blockierend – im IO-Thread aufrufen. */
     fun send(mac: String, broadcast: String = "255.255.255.255") {
-        val macBytes = parseMac(mac) ?: throw IllegalArgumentException("Ungültige MAC-Adresse")
+        val macBytes = parseMac(mac) ?: throw IllegalArgumentException(tr("Ungültige MAC-Adresse"))
         val packet = ByteArray(6 + 16 * 6)
         for (i in 0 until 6) packet[i] = 0xFF.toByte()
         for (i in 0 until 16) System.arraycopy(macBytes, 0, packet, 6 + i * 6, 6)

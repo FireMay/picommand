@@ -1,5 +1,7 @@
 package de.firemay.picommand.ui
 
+import de.firemay.picommand.i18n.tr
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -78,7 +80,7 @@ fun PiScaffold(
                 navigationIcon = {
                     if (onBack != null) {
                         IconButton(onClick = onBack) {
-                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Zurück")
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = tr("Zurück"))
                         }
                     }
                 },
@@ -113,7 +115,7 @@ fun ConfirmDialog(
                 Text(confirmLabel, color = if (danger) Danger else MaterialTheme.colorScheme.primary)
             }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Abbrechen") } }
+        dismissButton = { TextButton(onClick = onDismiss) { Text(tr("Abbrechen")) } }
     )
 }
 
@@ -137,7 +139,7 @@ fun OutputDialog(title: String, output: String?, running: Boolean, onDismiss: ()
                 ) {
                     SelectionContainer {
                         Text(
-                            output?.ifBlank { "(keine Ausgabe)" } ?: "",
+                            output?.ifBlank { tr("(keine Ausgabe)") } ?: "",
                             fontFamily = FontFamily.Monospace,
                             fontSize = 12.sp,
                             modifier = Modifier
@@ -148,12 +150,12 @@ fun OutputDialog(title: String, output: String?, running: Boolean, onDismiss: ()
                 }
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("Schließen") } }
+        confirmButton = { TextButton(onClick = onDismiss) { Text(tr("Schließen")) } }
     )
 }
 
 @Composable
-fun CenterLoading(text: String = "Verbinde …") {
+fun CenterLoading(text: String = tr("Verbinde …")) {
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             CircularProgressIndicator()
@@ -223,9 +225,9 @@ fun formatDuration(seconds: Long): String {
     val h = (seconds % 86400) / 3600
     val m = (seconds % 3600) / 60
     return when {
-        d > 0 -> "${d} T ${h} Std ${m} Min"
-        h > 0 -> "${h} Std ${m} Min"
-        else -> "${m} Min"
+        d > 0 -> tr("${d} T ${h} Std ${m} Min")
+        h > 0 -> tr("${h} Std ${m} Min")
+        else -> tr("${m} Min")
     }
 }
 

@@ -1,5 +1,7 @@
 package de.firemay.picommand.data
 
+import de.firemay.picommand.i18n.tr
+
 import org.json.JSONArray
 import org.json.JSONObject
 import java.security.SecureRandom
@@ -42,7 +44,7 @@ object Backup {
     /** Entschlüsselt eine Sicherung. Wirft eine Exception bei falschem Passwort oder kaputter Datei. */
     fun import(data: ByteArray, password: String): List<Device> {
         require(data.size > MAGIC.size + 28 && data.copyOfRange(0, MAGIC.size).contentEquals(MAGIC)) {
-            "Keine PiCommand-Sicherung"
+            tr("Keine PiCommand-Sicherung")
         }
         var pos = MAGIC.size
         val salt = data.copyOfRange(pos, pos + 16); pos += 16
@@ -52,7 +54,7 @@ object Backup {
         val plain = try {
             cipher.doFinal(data, pos, data.size - pos)
         } catch (e: Exception) {
-            throw IllegalArgumentException("Falsches Passwort oder beschädigte Datei")
+            throw IllegalArgumentException(tr("Falsches Passwort oder beschädigte Datei"))
         }
         val o = JSONObject(String(plain, Charsets.UTF_8))
         val arr = o.optJSONArray("devices") ?: JSONArray()

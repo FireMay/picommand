@@ -1,5 +1,7 @@
 package de.firemay.picommand.screens
 
+import de.firemay.picommand.i18n.tr
+
 import android.view.WindowManager
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -67,7 +69,7 @@ fun QrShareDialog(device: Device, onDismiss: () -> Unit) {
         try {
             bitmap = withContext(Dispatchers.Default) { QrShare.bitmap(QrShare.encode(device, code)) }
         } catch (e: Exception) {
-            error = "QR-Code konnte nicht erstellt werden (zu viele Daten?). Nutze stattdessen die Sicherung. (${e.message})"
+            error = tr("QR-Code konnte nicht erstellt werden (zu viele Daten?). Nutze stattdessen die Sicherung. (${e.message})")
         }
     }
     LaunchedEffect(Unit) {
@@ -80,11 +82,11 @@ fun QrShareDialog(device: Device, onDismiss: () -> Unit) {
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("${device.displayName} teilen") },
+        title = { Text(tr("${device.displayName} teilen")) },
         text = {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
-                    "Auf dem anderen Gerät in PiCommand ⋮ → „QR-Code scannen“ wählen und dann diesen Code eingeben:",
+                    tr("Auf dem anderen Gerät in PiCommand ⋮ → „QR-Code scannen“ wählen und dann diesen Code eingeben:"),
                     style = MaterialTheme.typography.bodySmall, color = Muted, textAlign = TextAlign.Center
                 )
                 Text(
@@ -98,20 +100,20 @@ fun QrShareDialog(device: Device, onDismiss: () -> Unit) {
                 ) {
                     val b = bitmap
                     when {
-                        b != null -> Image(b.asImageBitmap(), "QR-Code", Modifier.fillMaxWidth().aspectRatio(1f))
+                        b != null -> Image(b.asImageBitmap(), tr("QR-Code"), Modifier.fillMaxWidth().aspectRatio(1f))
                         error != null -> Text(error ?: "", color = Danger)
                         else -> CircularProgressIndicator()
                     }
                 }
                 Text(
-                    "Enthält Benutzer, Passwort und Schlüssel – nur verschlüsselt, ohne den Code nutzlos. " +
-                            "Läuft ab in $secondsLeft s.",
+                    tr("Enthält Benutzer, Passwort und Schlüssel – nur verschlüsselt, ohne den Code nutzlos. ") +
+                            tr("Läuft ab in $secondsLeft s."),
                     style = MaterialTheme.typography.bodySmall, color = Muted, textAlign = TextAlign.Center,
                     modifier = Modifier.padding(top = 8.dp)
                 )
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("Fertig") } }
+        confirmButton = { TextButton(onClick = onDismiss) { Text(tr("Fertig")) } }
     )
 }
 
@@ -122,10 +124,10 @@ fun QrCodeEntryDialog(onDismiss: () -> Unit, onSubmit: (String) -> String?) {
     var error by remember { mutableStateOf<String?>(null) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Code eingeben") },
+        title = { Text(tr("Code eingeben")) },
         text = {
             Column {
-                Text("Gib den 6-stelligen Code ein, der auf dem anderen Gerät neben dem QR-Code steht.",
+                Text(tr("Gib den 6-stelligen Code ein, der auf dem anderen Gerät neben dem QR-Code steht."),
                     style = MaterialTheme.typography.bodySmall, color = Muted)
                 OutlinedTextField(
                     code, { code = it.filter(Char::isDigit).take(6); error = null },
@@ -138,8 +140,8 @@ fun QrCodeEntryDialog(onDismiss: () -> Unit, onSubmit: (String) -> String?) {
             }
         },
         confirmButton = {
-            TextButton(enabled = code.length == 6, onClick = { error = onSubmit(code) }) { Text("Übernehmen") }
+            TextButton(enabled = code.length == 6, onClick = { error = onSubmit(code) }) { Text(tr("Übernehmen")) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Abbrechen") } }
+        dismissButton = { TextButton(onClick = onDismiss) { Text(tr("Abbrechen")) } }
     )
 }

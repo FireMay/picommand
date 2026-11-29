@@ -1,5 +1,7 @@
 package de.firemay.picommand.screens
 
+import de.firemay.picommand.i18n.tr
+
 import android.content.ContentValues
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -90,10 +92,10 @@ fun CameraScreen(device: Device, onBack: () -> Unit) {
                     lastTime = timeFmt.format(Date())
                     error = null
                 } else {
-                    error = "Bild konnte nicht gelesen werden."
+                    error = tr("Bild konnte nicht gelesen werden.")
                 }
             } else {
-                error = r.err.ifBlank { "Keine Bilddaten erhalten (Exit ${r.code}). Ist die Kamera angeschlossen und aktiviert?" }
+                error = r.err.ifBlank { tr("Keine Bilddaten erhalten (Exit ${r.code}). Ist die Kamera angeschlossen und aktiviert?") }
             }
         } catch (e: Exception) {
             error = friendlyError(e)
@@ -109,7 +111,7 @@ fun CameraScreen(device: Device, onBack: () -> Unit) {
         }
     }
 
-    PiScaffold(title = "Kamera", subtitle = device.displayName, onBack = onBack) { pad ->
+    PiScaffold(title = tr("Kamera"), subtitle = device.displayName, onBack = onBack) { pad ->
         Column(
             Modifier.fillMaxSize().padding(pad).verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -120,15 +122,15 @@ fun CameraScreen(device: Device, onBack: () -> Unit) {
             ) {
                 val b = bitmap
                 if (b != null) {
-                    Image(b.asImageBitmap(), "Kamerabild", Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
+                    Image(b.asImageBitmap(), tr("Kamerabild"), Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
                 } else if (!loading) {
-                    Text("Noch kein Bild", color = Muted)
+                    Text(tr("Noch kein Bild"), color = Muted)
                 }
                 if (loading && b == null) CircularProgressIndicator()
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    lastTime?.let { "Aufgenommen $it" + if (live) " · Live" else "" } ?: "",
+                    lastTime?.let { tr("Aufgenommen $it") + if (live) tr(" · Live") else "" } ?: "",
                     color = Muted, style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f)
                 )
                 if (loading && bitmap != null) CircularProgressIndicator(Modifier.padding(4.dp), strokeWidth = 2.dp)
@@ -136,11 +138,11 @@ fun CameraScreen(device: Device, onBack: () -> Unit) {
             error?.let { ErrorCard(it) }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(onClick = { trigger++ }, enabled = !loading && !live, modifier = Modifier.weight(1f)) {
-                    Icon(Icons.Filled.CameraAlt, null); Text("Foto", Modifier.padding(start = 6.dp))
+                    Icon(Icons.Filled.CameraAlt, null); Text(tr("Foto"), Modifier.padding(start = 6.dp))
                 }
                 OutlinedButton(onClick = { live = !live }, modifier = Modifier.weight(1f)) {
                     Icon(if (live) Icons.Filled.Pause else Icons.Filled.PlayArrow, null)
-                    Text(if (live) "Stopp" else "Live", Modifier.padding(start = 6.dp))
+                    Text(if (live) tr("Stopp") else "Live", Modifier.padding(start = 6.dp))
                 }
                 OutlinedButton(
                     enabled = jpeg != null,
@@ -156,24 +158,24 @@ fun CameraScreen(device: Device, onBack: () -> Unit) {
                                         put(MediaStore.Images.Media.RELATIVE_PATH, "Pictures/PiCommand")
                                     }
                                     val uri = context.contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)
-                                        ?: throw IllegalStateException("Kein Speicherort")
+                                        ?: throw IllegalStateException(tr("Kein Speicherort"))
                                     context.contentResolver.openOutputStream(uri)?.use { it.write(data) }
                                 }.isSuccess
                             }
-                            Toast.makeText(context, if (ok) "In Galerie gespeichert (Bilder/PiCommand)" else "Speichern fehlgeschlagen", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(context, if (ok) tr("In Galerie gespeichert (Bilder/PiCommand)") else tr("Speichern fehlgeschlagen"), Toast.LENGTH_SHORT).show()
                         }
                     }
-                ) { Icon(Icons.Filled.SaveAlt, "Speichern") }
+                ) { Icon(Icons.Filled.SaveAlt, tr("Speichern")) }
             }
-            Text("Auflösung", style = MaterialTheme.typography.labelMedium, color = Muted)
+            Text(tr("Auflösung"), style = MaterialTheme.typography.labelMedium, color = Muted)
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 resolutions.forEach { r ->
                     FilterChip(selected = resolution == r, onClick = { resolution = r }, label = { Text(r) })
                 }
             }
             Text(
-                "Unterstützt Raspberry-Pi-Kameramodule (rpicam/libcamera, ältere raspistill) und USB-Webcams über fswebcam. " +
-                        "Live-Modus nimmt fortlaufend Einzelbilder auf (ca. 1 Bild pro 1–2 Sekunden).",
+                tr("Unterstützt Raspberry-Pi-Kameramodule (rpicam/libcamera, ältere raspistill) und USB-Webcams über fswebcam. ") +
+                        tr("Live-Modus nimmt fortlaufend Einzelbilder auf (ca. 1 Bild pro 1–2 Sekunden)."),
                 color = Muted, style = MaterialTheme.typography.bodySmall
             )
         }

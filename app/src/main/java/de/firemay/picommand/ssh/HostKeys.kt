@@ -1,5 +1,7 @@
 package de.firemay.picommand.ssh
 
+import de.firemay.picommand.i18n.tr
+
 import com.jcraft.jsch.HostKey
 import com.jcraft.jsch.HostKeyRepository
 import com.jcraft.jsch.UserInfo
@@ -11,7 +13,7 @@ class HostKeyChangedException(
     val host: String,
     val expectedFingerprint: String,
     val actualFingerprint: String
-) : Exception("Host-Schlüssel von $host hat sich geändert")
+) : Exception(tr("Host-Schlüssel von $host hat sich geändert"))
 
 object HostKeyUtil {
     /** SHA256-Fingerabdruck wie bei OpenSSH ("SHA256:...") aus dem Base64-Schlüssel */

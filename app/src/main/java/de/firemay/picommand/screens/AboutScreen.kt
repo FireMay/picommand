@@ -1,5 +1,7 @@
 package de.firemay.picommand.screens
 
+import de.firemay.picommand.i18n.tr
+
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.Image
@@ -55,7 +57,7 @@ const val SOURCE_URL = "https://github.com/FireMay/picommand"
 @Composable
 fun AboutScreen(onBack: () -> Unit) {
     val context = LocalContext.current
-    val version = remember { "${Updater.currentVersionName(context)} (Build ${Updater.currentBuild(context)})" }
+    val version = remember { tr("${Updater.currentVersionName(context)} (Build ${Updater.currentBuild(context)})") }
     val scope = rememberCoroutineScope()
     var checking by remember { mutableStateOf(false) }
     var checkResult by remember { mutableStateOf<String?>(null) }
@@ -64,7 +66,7 @@ fun AboutScreen(onBack: () -> Unit) {
         runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
     }
 
-    PiScaffold(title = "Über PiCommand", onBack = onBack) { pad ->
+    PiScaffold(title = tr("Über PiCommand"), onBack = onBack) { pad ->
         Column(
             Modifier.fillMaxSize().padding(pad).verticalScroll(rememberScrollState()).padding(24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -75,10 +77,10 @@ fun AboutScreen(onBack: () -> Unit) {
                 modifier = Modifier.size(120.dp).clip(RoundedCornerShape(28.dp))
             )
             Text("PiCommand", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-            Text("Version $version", color = Muted)
+            Text(tr("Version $version"), color = Muted)
             Text(
-                "Raspberry Pis per SSH steuern – Monitor, Terminal, Dateien, GPIO, Kamera, Sensoren und mehr. " +
-                        "Ohne Werbung, ohne Abo, ohne Tracking.",
+                tr("Raspberry Pis per SSH steuern – Monitor, Terminal, Dateien, GPIO, Kamera, Sensoren und mehr. ") +
+                        tr("Ohne Werbung, ohne Abo, ohne Tracking."),
                 textAlign = TextAlign.Center
             )
 
@@ -89,7 +91,7 @@ fun AboutScreen(onBack: () -> Unit) {
                 ) {
                     Column(Modifier.padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                         Text(
-                            "PiCommand ist kostenlos und bleibt es. Wenn dir die App gefällt, freue ich mich über einen Kaffee.",
+                            tr("PiCommand ist kostenlos und bleibt es. Wenn dir die App gefällt, freue ich mich über einen Kaffee."),
                             textAlign = TextAlign.Center
                         )
                         Button(
@@ -98,7 +100,7 @@ fun AboutScreen(onBack: () -> Unit) {
                             modifier = Modifier.padding(top = 12.dp)
                         ) {
                             Icon(Icons.Filled.Favorite, null)
-                            Text("Einen Kaffee spendieren", Modifier.padding(start = 8.dp))
+                            Text(tr("Einen Kaffee spendieren"), Modifier.padding(start = 8.dp))
                         }
                     }
                 }
@@ -113,7 +115,7 @@ fun AboutScreen(onBack: () -> Unit) {
                         try {
                             val info = Updater.checkForUpdate(context)
                             AppSettings.lastUpdateCheck = System.currentTimeMillis()
-                            if (info != null) { update = info } else { checkResult = "Du hast die neueste Version." }
+                            if (info != null) { update = info } else { checkResult = tr("Du hast die neueste Version.") }
                         } catch (e: Exception) {
                             checkResult = e.message
                         } finally {
@@ -124,27 +126,27 @@ fun AboutScreen(onBack: () -> Unit) {
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Icon(Icons.Filled.SystemUpdate, null)
-                Text(if (checking) "Suche …" else "Nach Updates suchen", Modifier.padding(start = 8.dp))
+                Text(if (checking) tr("Suche …") else tr("Nach Updates suchen"), Modifier.padding(start = 8.dp))
             }
             checkResult?.let { Text(it, color = Muted, textAlign = TextAlign.Center) }
 
             OutlinedButton(onClick = { open(SOURCE_URL) }, modifier = Modifier.fillMaxWidth()) {
                 Icon(Icons.Filled.Code, null)
-                Text("Quellcode auf GitHub", Modifier.padding(start = 8.dp))
+                Text(tr("Quellcode auf GitHub"), Modifier.padding(start = 8.dp))
             }
 
             Text(
-                "Lizenz: GNU GPL v3. Du darfst die App frei nutzen, verändern und weitergeben, " +
-                        "solange abgeleitete Versionen ebenfalls unter der GPL veröffentlicht werden.",
+                tr("Lizenz: GNU GPL v3. Du darfst die App frei nutzen, verändern und weitergeben, ") +
+                        tr("solange abgeleitete Versionen ebenfalls unter der GPL veröffentlicht werden."),
                 color = Muted, style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center
             )
             Text(
-                "Raspberry Pi ist eine Marke von Raspberry Pi Ltd. PiCommand ist ein unabhängiges Projekt " +
-                        "und steht in keiner Verbindung zu Raspberry Pi Ltd.",
+                tr("Raspberry Pi ist eine Marke von Raspberry Pi Ltd. PiCommand ist ein unabhängiges Projekt ") +
+                        tr("und steht in keiner Verbindung zu Raspberry Pi Ltd."),
                 color = Muted, style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center
             )
             Text(
-                "Verwendet: JSch (mwiede), Bouncy Castle, Jetpack Compose.",
+                tr("Verwendet: JSch (mwiede), Bouncy Castle, Jetpack Compose."),
                 color = Muted, style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center
             )
         }

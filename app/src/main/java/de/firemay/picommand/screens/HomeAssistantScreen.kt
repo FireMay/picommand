@@ -1,5 +1,7 @@
 package de.firemay.picommand.screens
 
+import de.firemay.picommand.i18n.tr
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -69,6 +71,23 @@ private fun parseConf(text: String): Map<String, String> = text.lines().mapNotNu
 private fun nodeId(s: String) = s.lowercase().map { if (it in 'a'..'z' || it in '0'..'9') it else '_' }
     .joinToString("").trim('_').ifBlank { "pi" }.take(40)
 
+/** Skript mit Entitätsnamen in der App-Sprache */
+private fun haScript(): String {
+    var s = Scripts.get("ha_mqtt.sh")
+    if (de.firemay.picommand.i18n.I18n.current != "de") {
+        listOf(
+            "\"CPU-Temperatur\"" to "\"CPU temperature\"", "\"CPU-Auslastung\"" to "\"CPU load\"",
+            "\"RAM-Belegung\"" to "\"RAM usage\"", "\"Speicherplatz belegt\"" to "\"Disk usage\"",
+            "\"Laufzeit\"" to "\"Uptime\"", "\"Verfügbare Updates\"" to "\"Available updates\"",
+            "\"IP-Adresse\"" to "\"IP address\"", "\"WLAN-Signal\"" to "\"Wi-Fi signal\"",
+            "\\\"name\\\":\\\"Unterspannung / Drosselung\\\"" to "\\\"name\\\":\\\"Undervoltage / throttling\\\"",
+            "\\\"name\\\":\\\"Neustart\\\"" to "\\\"name\\\":\\\"Restart\\\"",
+            "\\\"name\\\":\\\"Herunterfahren\\\"" to "\\\"name\\\":\\\"Shut down\\\""
+        ).forEach { (a, b) -> s = s.replace(a, b) }
+    }
+    return s
+}
+
 @Composable
 fun HomeAssistantScreen(device: Device, onBack: () -> Unit) {
     val client = SshManager.get(device)
@@ -126,11 +145,11 @@ fun HomeAssistantScreen(device: Device, onBack: () -> Unit) {
     suspend fun ensureClients(): String {
         val has = client.exec("command -v mosquitto_pub >/dev/null && echo OK", 10_000).out.contains("OK")
         if (has) return ""
-        busy = "Installiere mosquitto-clients (kann etwas dauern) …"
+        busy = tr("Installiere mosquitto-clients (kann etwas dauern) …")
         val r = client.exec(client.sudo("DEBIAN_FRONTEND=noninteractive apt-get install -y mosquitto-clients 2>&1 || " +
                 "(apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y mosquitto-clients 2>&1)"), 6 * 60_000)
         if (!client.exec("command -v mosquitto_pub >/dev/null && echo OK", 10_000).out.contains("OK"))
-            throw IllegalStateException("mosquitto-clients konnte nicht installiert werden:\n" + r.text.takeLast(800))
+            throw IllegalStateException(tr("mosquitto-clients konnte nicht installiert werden:\n") + r.text.takeLast(800))
         return "mosquitto-clients installiert.\n"
     }
 
@@ -146,47 +165,47 @@ fun HomeAssistantScreen(device: Device, onBack: () -> Unit) {
                 Column(Modifier.padding(12.dp)) {
                     Text(
                         when (installed) {
-                            null -> "Status wird geprüft …"
-                            true -> "● Aktiv – der Pi sendet seine Werte an Home Assistant"
-                            false -> "○ Nicht eingerichtet"
+                            null -> tr("Status wird geprüft …")
+                            true -> tr("● Aktiv – der Pi sendet seine Werte an Home Assistant")
+                            false -> tr("○ Nicht eingerichtet")
                         },
                         color = when (installed) { true -> PiGreen; false -> Muted; else -> Muted }
                     )
                     Text(
-                        "Der Pi meldet sich per MQTT als eigenes Gerät in Home Assistant – mit CPU-Temperatur, " +
-                                "Auslastung, RAM, Speicher, Laufzeit, Updates, IP, WLAN-Signal und Unterspannung. " +
-                                "Voraussetzung: MQTT-Integration in Home Assistant (z. B. Mosquitto-Add-on). " +
-                                "Das Gerät erscheint dann unter Einstellungen → Geräte & Dienste → MQTT.",
+                        tr("Der Pi meldet sich per MQTT als eigenes Gerät in Home Assistant – mit CPU-Temperatur, ") +
+                                tr("Auslastung, RAM, Speicher, Laufzeit, Updates, IP, WLAN-Signal und Unterspannung. ") +
+                                tr("Voraussetzung: MQTT-Integration in Home Assistant (z. B. Mosquitto-Add-on). ") +
+                                tr("Das Gerät erscheint dann unter Einstellungen → Geräte & Dienste → MQTT."),
                         color = Muted, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 4.dp)
                     )
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(broker, { broker = it.trim() }, label = { Text("MQTT-Broker (IP)") }, singleLine = true,
-                    placeholder = { Text("z. B. IP von Home Assistant") },
+                OutlinedTextField(broker, { broker = it.trim() }, label = { Text(tr("MQTT-Broker (IP)")) }, singleLine = true,
+                    placeholder = { Text(tr("z. B. IP von Home Assistant")) },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri), modifier = Modifier.weight(1f))
                 OutlinedTextField(port, { port = it.filter(Char::isDigit).take(5) }, label = { Text("Port") }, singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.width(90.dp))
             }
-            OutlinedTextField(user, { user = it }, label = { Text("MQTT-Benutzer") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-            OutlinedTextField(pass, { pass = it }, label = { Text("MQTT-Passwort") }, singleLine = true,
+            OutlinedTextField(user, { user = it }, label = { Text(tr("MQTT-Benutzer")) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(pass, { pass = it }, label = { Text(tr("MQTT-Passwort")) }, singleLine = true,
                 visualTransformation = PasswordVisualTransformation(),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password), modifier = Modifier.fillMaxWidth())
-            OutlinedTextField(name, { name = it }, label = { Text("Gerätename in Home Assistant") }, singleLine = true,
+            OutlinedTextField(name, { name = it }, label = { Text(tr("Gerätename in Home Assistant")) }, singleLine = true,
                 modifier = Modifier.fillMaxWidth())
-            OutlinedTextField(node, { node = nodeId(it) }, label = { Text("Kennung (für Entitäts-IDs)") }, singleLine = true,
-                supportingText = { Text("Entitäten heißen z. B. sensor.${node}_temp") }, modifier = Modifier.fillMaxWidth())
-            Text("Sende-Intervall", style = MaterialTheme.typography.titleSmall)
+            OutlinedTextField(node, { node = nodeId(it) }, label = { Text(tr("Kennung (für Entitäts-IDs)")) }, singleLine = true,
+                supportingText = { Text(tr("Entitäten heißen z. B. sensor.${node}_temp")) }, modifier = Modifier.fillMaxWidth())
+            Text(tr("Sende-Intervall"), style = MaterialTheme.typography.titleSmall)
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                listOf(30 to "30 s", 60 to "1 min", 120 to "2 min", 300 to "5 min", 900 to "15 min").forEach { (v, l) ->
+                listOf(30 to "30 s", 60 to tr("1 min"), 120 to tr("2 min"), 300 to tr("5 min"), 900 to tr("15 min")).forEach { (v, l) ->
                     FilterChip(interval == v, { interval = v }, { Text(l) })
                 }
             }
             Row(Modifier.fillMaxWidth().clickable { buttons = !buttons }, verticalAlignment = Alignment.CenterVertically) {
                 Checkbox(buttons, { buttons = it })
                 Column {
-                    Text("Knöpfe „Neustart“ und „Herunterfahren“ in Home Assistant")
-                    Text("Achtung: Jeder mit Zugriff auf deinen MQTT-Broker kann den Pi dann neu starten.",
+                    Text(tr("Knöpfe „Neustart“ und „Herunterfahren“ in Home Assistant"))
+                    Text(tr("Achtung: Jeder mit Zugriff auf deinen MQTT-Broker kann den Pi dann neu starten."),
                         color = Amber, style = MaterialTheme.typography.bodySmall)
                 }
             }
@@ -199,19 +218,19 @@ fun HomeAssistantScreen(device: Device, onBack: () -> Unit) {
 
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(enabled = valid && busy == null, onClick = {
-                    runStep("Teste Verbindung …") {
+                    runStep(tr("Teste Verbindung …")) {
                         val pre = ensureClients()
-                        busy = "Teste Verbindung …"
+                        busy = tr("Teste Verbindung …")
                         val r = client.exec("mosquitto_pub ${mqttArgs()} -i picommand-test-$$ -t picommand/${node}/test -m ok 2>&1", 20_000)
-                        pre + if (r.ok) "✓ Verbindung zum Broker klappt." else
-                            "✗ Verbindung fehlgeschlagen:\n" + r.text.ifBlank { "Fehlercode ${r.code}" } +
-                                    "\n\nTipp: Stimmen IP, Port, Benutzer und Passwort? Ist das Mosquitto-Add-on gestartet?"
+                        pre + if (r.ok) tr("✓ Verbindung zum Broker klappt.") else
+                            tr("✗ Verbindung fehlgeschlagen:\n") + r.text.ifBlank { tr("Fehlercode ${r.code}") } +
+                                    tr("\n\nTipp: Stimmen IP, Port, Benutzer und Passwort? Ist das Mosquitto-Add-on gestartet?")
                     }
-                }) { Text("Verbindung testen") }
+                }) { Text(tr("Verbindung testen")) }
                 Button(enabled = valid && busy == null, onClick = {
-                    runStep("Richte ein …") {
+                    runStep(tr("Richte ein …")) {
                         val pre = ensureClients()
-                        busy = "Richte ein …"
+                        busy = tr("Richte ein …")
                         val conf = buildString {
                             appendLine("# Erstellt von PiCommand")
                             appendLine("BROKER=" + shQuote(broker.trim()))
@@ -261,7 +280,7 @@ fun HomeAssistantScreen(device: Device, onBack: () -> Unit) {
                         """.trimIndent() + "\n"
                         val script = listOf(
                             writeFileCmd(CONF, conf, "600"),
-                            writeFileCmd(BIN, Scripts.get("ha_mqtt.sh"), "755"),
+                            writeFileCmd(BIN, haScript(), "755"),
                             writeFileCmd("/etc/systemd/system/picommand-mqtt.service", service),
                             writeFileCmd("/etc/systemd/system/picommand-mqtt.timer", timer),
                             writeFileCmd("/etc/systemd/system/picommand-mqtt-cmd.service", cmdService),
@@ -275,26 +294,26 @@ fun HomeAssistantScreen(device: Device, onBack: () -> Unit) {
                         val r = client.exec(client.sudo(script), 90_000)
                         installed = client.exec("systemctl is-active picommand-mqtt.timer", 10_000).out.trim() == "active"
                         pre + if (r.out.contains("@@OK@@")) {
-                            "✓ Eingerichtet! Der Pi sendet jetzt alle ${if (interval < 60) "$interval Sekunden" else "${interval / 60} Minute(n)"} " +
-                                    "seine Werte.\n\nIn Home Assistant: Einstellungen → Geräte & Dienste → MQTT → Geräte → „${safeName.ifBlank { node }}“."
+                            tr("✓ Eingerichtet! Der Pi sendet jetzt alle ${if (interval < 60) tr("$interval Sekunden") else tr("${interval / 60} Minute(n)")} ") +
+                                    tr("seine Werte.\n\nIn Home Assistant: Einstellungen → Geräte & Dienste → MQTT → Geräte → „${safeName.ifBlank { node }}“.")
                         } else {
-                            "✗ Einrichtung mit Fehler:\n" + r.text.replace("@@OK@@", "").takeLast(1500)
+                            tr("✗ Einrichtung mit Fehler:\n") + r.text.replace("@@OK@@", "").takeLast(1500)
                         }
                     }
-                }) { Text(if (installed == true) "Aktualisieren" else "Einrichten") }
+                }) { Text(if (installed == true) tr("Aktualisieren") else tr("Einrichten")) }
             }
             if (installed == true) {
                 TextButton(enabled = busy == null, onClick = {
-                    runStep("Entferne …") {
+                    runStep(tr("Entferne …")) {
                         val r = client.exec(client.sudo(
                             "$BIN remove 2>/dev/null; systemctl disable --now picommand-mqtt.timer picommand-mqtt-cmd.service 2>/dev/null; " +
                                     "rm -f /etc/systemd/system/picommand-mqtt.service /etc/systemd/system/picommand-mqtt.timer " +
                                     "/etc/systemd/system/picommand-mqtt-cmd.service $BIN $CONF; systemctl daemon-reload; echo '@@OK@@'"
                         ), 60_000)
                         installed = false
-                        if (r.out.contains("@@OK@@")) "Entfernt. Das Gerät verschwindet auch aus Home Assistant." else r.text
+                        if (r.out.contains("@@OK@@")) tr("Entfernt. Das Gerät verschwindet auch aus Home Assistant.") else r.text
                     }
-                }) { Text("Entfernen", color = Danger) }
+                }) { Text(tr("Entfernen"), color = Danger) }
             }
             if (log.isNotBlank()) {
                 SelectionContainer {
