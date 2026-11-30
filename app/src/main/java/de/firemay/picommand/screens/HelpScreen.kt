@@ -54,7 +54,7 @@ import de.firemay.picommand.i18n.tr
 import de.firemay.picommand.ui.Muted
 import de.firemay.picommand.ui.PiScaffold
 
-/** Eingebaute Anleitungen (assets/help/<sprache>/*.md), funktionieren offline. */
+/** Eingebaute Anleitungen (Markdown-Dateien in assets/help/<sprache>), funktionieren offline. */
 object Help {
     private fun folder() = if (I18n.current == "de") "help/de" else "help/en"
 
