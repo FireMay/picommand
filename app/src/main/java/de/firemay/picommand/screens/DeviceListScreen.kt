@@ -46,6 +46,7 @@ import androidx.compose.material.icons.filled.PowerSettingsNew
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Dashboard
+import androidx.compose.material.icons.filled.MenuBook
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -96,7 +97,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 @Composable
-fun DeviceListScreen(onOpen: (String) -> Unit, onAdd: () -> Unit, onEdit: (String) -> Unit, onScan: () -> Unit, onAbout: () -> Unit, onSettings: () -> Unit, onOverview: () -> Unit) {
+fun DeviceListScreen(onOpen: (String) -> Unit, onAdd: () -> Unit, onEdit: (String) -> Unit, onScan: () -> Unit, onAbout: () -> Unit, onSettings: () -> Unit, onOverview: () -> Unit, onHelp: () -> Unit) {
     val devices by DeviceStore.devices.collectAsState()
     val status = remember { mutableStateMapOf<String, Boolean?>() }
     var refreshTick by remember { mutableIntStateOf(0) }
@@ -163,6 +164,8 @@ fun DeviceListScreen(onOpen: (String) -> Unit, onAdd: () -> Unit, onEdit: (Strin
                         onClick = { topMenu = false; startScan() })
                     DropdownMenuItem(text = { Text(tr("Einstellungen")) }, leadingIcon = { Icon(Icons.Filled.Settings, null) },
                         onClick = { topMenu = false; onSettings() })
+                    DropdownMenuItem(text = { Text(tr("Hilfe & Anleitungen")) }, leadingIcon = { Icon(Icons.Filled.MenuBook, null) },
+                        onClick = { topMenu = false; onHelp() })
                     DropdownMenuItem(text = { Text(tr("Über PiCommand")) }, leadingIcon = { Icon(Icons.Filled.Info, null) },
                         onClick = { topMenu = false; onAbout() })
                 }

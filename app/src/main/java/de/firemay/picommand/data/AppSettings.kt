@@ -93,6 +93,31 @@ object AppSettings {
         get() = prefs.getBoolean("updatePromptPending", false)
         set(v) = prefs.edit().putBoolean("updatePromptPending", v).apply()
 
+    /** ntfy-Server für Meldungen vom Pi */
+    var ntfyServer: String
+        get() = prefs.getString("ntfyServer", "https://ntfy.sh") ?: "https://ntfy.sh"
+        set(v) = prefs.edit().putString("ntfyServer", v.trim().trimEnd('/')).apply()
+
+    fun ntfySince(deviceId: String): String? = prefs.getString("ntfySince_$deviceId", null)
+    fun setNtfySince(deviceId: String, v: String) = prefs.edit().putString("ntfySince_$deviceId", v).apply()
+
+    /** Externe Steuerung (Tasker & Co.) */
+    var externalControl: Boolean
+        get() = prefs.getBoolean("externalControl", false)
+        set(v) = prefs.edit().putBoolean("externalControl", v).apply()
+
+    /** Geheimer Schlüssel, der in jedem Tasker-Auftrag steckt */
+    val externalSecret: String
+        get() {
+            prefs.getString("externalSecret", null)?.let { return it }
+            val rnd = java.security.SecureRandom()
+            val s = (1..32).map { "abcdefghijklmnopqrstuvwxyz0123456789"[rnd.nextInt(36)] }.joinToString("")
+            prefs.edit().putString("externalSecret", s).apply()
+            return s
+        }
+
+    fun resetExternalSecret() = prefs.edit().remove("externalSecret").apply()
+
     var shareFolder: String
         get() = prefs.getString("shareFolder", "~/Downloads") ?: "~/Downloads"
         set(v) = prefs.edit().putString("shareFolder", v).apply()

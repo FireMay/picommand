@@ -1,0 +1,4 @@
+- Eingebaute Hilfe & Anleitungen (offline)
+- Sense HAT LED-Matrix: Laufschrift, Zeichnen, Füllen
+- Meldungen vom Pi über ntfy (picommand-notify, Bootmeldung)
+- Tasker-/MacroDroid-Plugin mit Ergebnis-Variablen

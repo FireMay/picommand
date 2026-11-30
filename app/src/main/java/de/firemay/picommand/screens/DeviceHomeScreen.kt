@@ -19,6 +19,7 @@ import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.HelpOutline
 import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Folder
@@ -86,6 +87,7 @@ private val features = listOf(
     Feature("cron", tr("Zeitpläne"), R.drawable.menu_cron),
     Feature("bootconfig", "config.txt", R.drawable.menu_config),
     Feature("homeassistant", "Home Assistant", R.drawable.menu_homeassistant),
+    Feature("notify", tr("Meldungen"), R.drawable.menu_notify),
     Feature("gpio", "GPIO", R.drawable.menu_gpio),
     Feature("camera", tr("Kamera"), R.drawable.menu_camera),
     Feature("sensors", tr("Sensoren"), R.drawable.menu_sensors),
@@ -94,7 +96,7 @@ private val features = listOf(
 )
 
 @Composable
-fun DeviceHomeScreen(device: Device, onBack: () -> Unit, onOpen: (String) -> Unit, onEdit: () -> Unit) {
+fun DeviceHomeScreen(device: Device, onBack: () -> Unit, onOpen: (String) -> Unit, onEdit: () -> Unit, onHelp: () -> Unit) {
     var confirm by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
@@ -119,7 +121,10 @@ fun DeviceHomeScreen(device: Device, onBack: () -> Unit, onOpen: (String) -> Uni
         title = device.displayName,
         subtitle = "${device.user}@${device.host}",
         onBack = onBack,
-        actions = { IconButton(onClick = onEdit) { Icon(Icons.Filled.Settings, tr("Einstellungen")) } }
+        actions = {
+            IconButton(onClick = onHelp) { Icon(Icons.AutoMirrored.Filled.HelpOutline, tr("Hilfe & Anleitungen")) }
+            IconButton(onClick = onEdit) { Icon(Icons.Filled.Settings, tr("Einstellungen")) }
+        }
     ) { pad ->
         LazyVerticalGrid(
             columns = GridCells.Adaptive(minSize = 112.dp), // Handy: 3 Spalten, Tablet: entsprechend mehr

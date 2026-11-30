@@ -46,6 +46,10 @@
 - **Sensors** – DS18B20, DHT11, DHT22, BMP180, BMP280, BME280, Sense HAT
 - **Info** – model, OS, kernel, IP, serial, firmware, under-voltage/throttling
 - **Pinout** – colour-coded 40-pin header
+- **Messages from the Pi** – `picommand-notify "text"` from scripts, cron or at boot (via ntfy)
+- **Tasker plugin** – run commands, switch GPIOs, reboot or read status from Tasker/MacroDroid/Automate, with result variables
+- **Sense HAT LED matrix** – scrolling text, pixel drawing, fill colour
+- **Built-in help** – offline guides from first setup to sensors, Home Assistant and troubleshooting
 - **Reboot, shutdown, Wake-on-LAN**
 - **Languages** – English and German
 

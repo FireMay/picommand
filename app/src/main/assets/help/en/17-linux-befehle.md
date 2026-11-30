@@ -1,0 +1,19 @@
+# Important Linux commands
+Try them in the [Terminal](action:terminal):
+- `ls -l` – list files in the folder
+- `cd folder` – change folder, `cd ..` one level up, `cd` go home
+- `pwd` – where am I?
+- `cat file` – show a file
+- `nano file` – edit a file
+- `cp a b` – copy, `mv a b` – move/rename
+- `rm file` – delete (no recycle bin!)
+- `mkdir folder` – create a folder
+- `df -h` – free storage
+- `free -h` – memory
+- `htop` – live processes (quit with **q**)
+- `sudo command` – run as administrator
+- `sudo reboot` – reboot
+- `sudo shutdown now` – shut down
+- `vcgencmd measure_temp` – CPU temperature
+
+Tip: the **Tab** key auto-completes file and command names.

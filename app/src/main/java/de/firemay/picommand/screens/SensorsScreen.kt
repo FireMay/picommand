@@ -17,6 +17,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.GridOn
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
@@ -114,7 +115,7 @@ private suspend fun readSensor(client: SshClient, s: SensorConfig): SensorReadin
 }
 
 @Composable
-fun SensorsScreen(device: Device, onBack: () -> Unit) {
+fun SensorsScreen(device: Device, onBack: () -> Unit, onLedMatrix: () -> Unit = {}) {
     val client = SshManager.get(device)
     val readings = remember { mutableStateMapOf<String, SensorReading>() }
     var loading by remember { mutableStateOf(false) }
@@ -141,6 +142,7 @@ fun SensorsScreen(device: Device, onBack: () -> Unit) {
         subtitle = device.displayName,
         onBack = onBack,
         actions = {
+            IconButton(onClick = onLedMatrix) { Icon(Icons.Filled.GridOn, tr("Sense HAT: LED-Matrix")) }
             IconButton(onClick = { auto = !auto }) {
                 Icon(if (auto) Icons.Filled.Pause else Icons.Filled.PlayArrow, tr("Automatisch alle 10 s"))
             }

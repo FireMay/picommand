@@ -49,6 +49,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import de.firemay.picommand.data.Device
 import de.firemay.picommand.data.DeviceStore
+import de.firemay.picommand.monitor.PiMessages
 import de.firemay.picommand.screens.AboutScreen
 import de.firemay.picommand.screens.CameraScreen
 import de.firemay.picommand.screens.CommandsScreen
@@ -66,6 +67,10 @@ import de.firemay.picommand.screens.DockerScreen
 import de.firemay.picommand.screens.LogsScreen
 import de.firemay.picommand.screens.NetworkToolsScreen
 import de.firemay.picommand.screens.WebScreen
+import de.firemay.picommand.screens.HelpListScreen
+import de.firemay.picommand.screens.HelpArticleScreen
+import de.firemay.picommand.screens.PiNotifyScreen
+import de.firemay.picommand.screens.LedMatrixScreen
 import de.firemay.picommand.screens.CronScreen
 import de.firemay.picommand.screens.BootConfigScreen
 import de.firemay.picommand.screens.HomeAssistantScreen
@@ -79,6 +84,14 @@ import de.firemay.picommand.ui.PiTheme
 class MainActivity : FragmentActivity() {
     private val locked = mutableStateOf(false)
     private var stoppedAt = 0L
+
+    override fun onResume() {
+        super.onResume()
+        // Meldungen vom Pi beim Öffnen abholen
+        if (DeviceStore.devices.value.any { it.ntfyTopic.isNotBlank() }) {
+            Thread { kotlinx.coroutines.runBlocking { runCatching { PiMessages.poll(applicationContext) } } }.start()
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -167,7 +180,28 @@ fun AppNav() {
                 onScan = { nav.navigate("scan") },
                 onAbout = { nav.navigate("about") },
                 onSettings = { nav.navigate("settings") },
-                onOverview = { nav.navigate("overview") }
+                onOverview = { nav.navigate("overview") },
+                onHelp = { nav.navigate("help") }
+            )
+        }
+        composable(
+            "help?device={device}",
+            arguments = listOf(navArgument("device") { type = NavType.StringType; defaultValue = "" })
+        ) { entry ->
+            val dev = entry.arguments?.getString("device").orEmpty()
+            HelpListScreen(onBack = { nav.popBackStack() }, onOpen = { nav.navigate("help/$it?device=$dev") })
+        }
+        composable(
+            "help/{slug}?device={device}",
+            arguments = listOf(navArgument("device") { type = NavType.StringType; defaultValue = "" })
+        ) { entry ->
+            val dev = entry.arguments?.getString("device").orEmpty()
+            HelpArticleScreen(
+                slug = entry.arguments?.getString("slug").orEmpty(),
+                device = DeviceStore.devices.value.firstOrNull { it.id == dev },
+                onBack = { nav.popBackStack() },
+                onOpenArticle = { nav.navigate("help/$it?device=$dev") },
+                onAction = { d, f -> if (f == "edit") nav.navigate("edit/${d.id}") else nav.navigate("device/${d.id}/$f") }
             )
         }
         composable("overview") {
@@ -206,7 +240,8 @@ fun AppNav() {
                     device = d,
                     onBack = { nav.popBackStack() },
                     onOpen = { feature -> nav.navigate("device/${d.id}/$feature") },
-                    onEdit = { nav.navigate("edit/${d.id}") }
+                    onEdit = { nav.navigate("edit/${d.id}") },
+                    onHelp = { nav.navigate("help?device=${d.id}") }
                 )
             }
         }
@@ -230,9 +265,11 @@ fun AppNav() {
                     "homeassistant" -> HomeAssistantScreen(d, back)
                     "gpio" -> GpioScreen(d, back)
                     "camera" -> CameraScreen(d, back)
-                    "sensors" -> SensorsScreen(d, back)
+                    "sensors" -> SensorsScreen(d, back) { nav.navigate("device/${d.id}/ledmatrix") }
                     "info" -> InfoScreen(d, back)
                     "pinout" -> PinoutScreen(back)
+                    "notify" -> PiNotifyScreen(d, back)
+                    "ledmatrix" -> LedMatrixScreen(d, back)
                     else -> LaunchedEffect(Unit) { back() }
                 }
             }

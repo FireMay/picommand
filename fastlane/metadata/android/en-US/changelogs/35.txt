@@ -1,0 +1,4 @@
+- Built-in help & guides (works offline)
+- Sense HAT LED matrix: scrolling text, drawing, fill
+- Messages from the Pi via ntfy (picommand-notify, boot message)
+- Tasker/MacroDroid plugin with result variables

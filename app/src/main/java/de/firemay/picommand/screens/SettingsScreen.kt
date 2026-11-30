@@ -237,6 +237,34 @@ fun SettingsScreen(onBack: () -> Unit) {
                 ) { autoUpdate = it; AppSettings.autoUpdateCheck = it }
             }
 
+            Section(tr("Externe Steuerung (Tasker)")) {
+                var ext by remember { mutableStateOf(AppSettings.externalControl) }
+                var renewDialog by remember { mutableStateOf(false) }
+                SwitchRow(
+                    tr("Steuerung durch Tasker & Co. erlauben"),
+                    tr("Tasker, MacroDroid oder Automate können dann Aktionen ausführen (Plugin „PiCommand“)"),
+                    ext
+                ) { ext = it; AppSettings.externalControl = it }
+                if (ext) {
+                    Text(
+                        tr("Aktionen legst du direkt in Tasker an: + → Plugin → PiCommand. Ausgaben stehen danach in %pc_output."),
+                        style = MaterialTheme.typography.bodySmall, color = Muted
+                    )
+                    TextButton(onClick = { renewDialog = true }) { Text(tr("Schlüssel erneuern")) }
+                }
+                if (renewDialog) {
+                    AlertDialog(
+                        onDismissRequest = { renewDialog = false },
+                        title = { Text(tr("Schlüssel erneuern?")) },
+                        text = { Text(tr("Alle bestehenden Tasker-Aktionen funktionieren danach nicht mehr und müssen neu angelegt werden.")) },
+                        confirmButton = {
+                            TextButton(onClick = { AppSettings.resetExternalSecret(); renewDialog = false }) { Text(tr("Erneuern")) }
+                        },
+                        dismissButton = { TextButton(onClick = { renewDialog = false }) { Text(tr("Abbrechen")) } }
+                    )
+                }
+            }
+
             Section(tr("Sicherung")) {
                 Text(
                     tr("Speichert alle Geräte inklusive Zugangsdaten, Befehlen und Sensoren verschlüsselt in einer Datei. ") +

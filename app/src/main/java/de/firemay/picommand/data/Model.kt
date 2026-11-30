@@ -24,7 +24,9 @@ data class Device(
     val commands: List<CustomCommand> = emptyList(),
     val sensors: List<SensorConfig> = emptyList(),
     val gpioLabels: Map<Int, String> = emptyMap(),
-    val webLinks: List<WebLink> = emptyList()
+    val webLinks: List<WebLink> = emptyList(),
+    /** ntfy-Thema für Meldungen vom Pi (leer = nicht eingerichtet) */
+    val ntfyTopic: String = ""
 ) {
     val displayName: String get() = name.ifBlank { host }
 
@@ -37,6 +39,7 @@ data class Device(
         put("sensors", JSONArray().apply { sensors.forEach { put(it.toJson()) } })
         put("gpioLabels", JSONObject().apply { gpioLabels.forEach { (k, v) -> put(k.toString(), v) } })
         put("webLinks", JSONArray().apply { webLinks.forEach { put(it.toJson()) } })
+        put("ntfyTopic", ntfyTopic)
     }
 
     companion object {
@@ -66,7 +69,8 @@ data class Device(
                 gpioLabels = labelMap,
                 webLinks = (o.optJSONArray("webLinks") ?: JSONArray()).let { a ->
                     (0 until a.length()).map { WebLink.fromJson(a.getJSONObject(it)) }
-                }
+                },
+                ntfyTopic = o.optString("ntfyTopic")
             )
         }
     }

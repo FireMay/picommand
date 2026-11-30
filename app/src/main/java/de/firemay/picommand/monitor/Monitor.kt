@@ -58,8 +58,10 @@ object Monitor {
     fun schedule(context: Context) {
         initAll(context)
         val wm = WorkManager.getInstance(context)
-        if (AppSettings.monitorEnabled) {
-            val req = PeriodicWorkRequestBuilder<MonitorWorker>(AppSettings.intervalMin.toLong(), TimeUnit.MINUTES)
+        // Läuft auch ohne Überwachung, wenn Meldungen vom Pi abgerufen werden sollen
+        if (AppSettings.monitorEnabled || DeviceStore.devices.value.any { it.ntfyTopic.isNotBlank() }) {
+            val interval = if (AppSettings.monitorEnabled) AppSettings.intervalMin.toLong() else 15L
+            val req = PeriodicWorkRequestBuilder<MonitorWorker>(interval, TimeUnit.MINUTES)
                 .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
                 .build()
             wm.enqueueUniquePeriodicWork(PERIODIC, ExistingPeriodicWorkPolicy.UPDATE, req)
@@ -196,7 +198,8 @@ class MonitorWorker(context: Context, params: WorkerParameters) : CoroutineWorke
         val ctx = applicationContext
         Monitor.initAll(ctx)
         val manual = inputData.getBoolean("manual", false)
-        val devices = DeviceStore.devices.value.filter { it.monitor || manual }
+        val devices = if (!AppSettings.monitorEnabled && !manual) emptyList()
+                      else DeviceStore.devices.value.filter { it.monitor || manual }
         coroutineScope {
             devices.map { d ->
                 async {
@@ -208,6 +211,7 @@ class MonitorWorker(context: Context, params: WorkerParameters) : CoroutineWorke
             }.awaitAll()
         }
         StatusWidget.updateAll(ctx)
+        runCatching { PiMessages.poll(ctx) }
         checkUpdateInBackground(ctx)
         return Result.success()
     }
