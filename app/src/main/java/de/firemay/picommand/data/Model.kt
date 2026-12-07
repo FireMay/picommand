@@ -26,7 +26,11 @@ data class Device(
     val gpioLabels: Map<Int, String> = emptyMap(),
     val webLinks: List<WebLink> = emptyList(),
     /** ntfy-Thema für Meldungen vom Pi (leer = nicht eingerichtet) */
-    val ntfyTopic: String = ""
+    val ntfyTopic: String = "",
+    /** Reihenfolge der Kacheln im Gerätemenü (leer = Standard) */
+    val tileOrder: List<String> = emptyList(),
+    /** Ausgeblendete Kacheln */
+    val hiddenTiles: List<String> = emptyList()
 ) {
     val displayName: String get() = name.ifBlank { host }
 
@@ -40,6 +44,8 @@ data class Device(
         put("gpioLabels", JSONObject().apply { gpioLabels.forEach { (k, v) -> put(k.toString(), v) } })
         put("webLinks", JSONArray().apply { webLinks.forEach { put(it.toJson()) } })
         put("ntfyTopic", ntfyTopic)
+        put("tileOrder", JSONArray(tileOrder))
+        put("hiddenTiles", JSONArray(hiddenTiles))
     }
 
     companion object {
@@ -70,7 +76,9 @@ data class Device(
                 webLinks = (o.optJSONArray("webLinks") ?: JSONArray()).let { a ->
                     (0 until a.length()).map { WebLink.fromJson(a.getJSONObject(it)) }
                 },
-                ntfyTopic = o.optString("ntfyTopic")
+                ntfyTopic = o.optString("ntfyTopic"),
+                tileOrder = o.optJSONArray("tileOrder")?.let { a -> (0 until a.length()).map { a.getString(it) } } ?: emptyList(),
+                hiddenTiles = o.optJSONArray("hiddenTiles")?.let { a -> (0 until a.length()).map { a.getString(it) } } ?: emptyList()
             )
         }
     }

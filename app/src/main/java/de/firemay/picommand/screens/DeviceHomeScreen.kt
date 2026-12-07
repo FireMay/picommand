@@ -1,5 +1,17 @@
 package de.firemay.picommand.screens
 
+import de.firemay.picommand.ui.Muted
+import de.firemay.picommand.data.DeviceStore
+import androidx.compose.runtime.toMutableStateList
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.material.icons.filled.Tune
 import de.firemay.picommand.i18n.tr
 
 import android.widget.Toast
@@ -102,6 +114,15 @@ fun DeviceHomeScreen(device: Device, onBack: () -> Unit, onOpen: (String) -> Uni
     val context = LocalContext.current
     val client = SshManager.get(device)
     val activeTerminals by TerminalSessions.active.collectAsState()
+    var customize by remember { mutableStateOf(false) }
+    // Aktueller Stand aus dem Speicher (Kacheln können hier geändert werden)
+    val devices by DeviceStore.devices.collectAsState()
+    val cur = devices.firstOrNull { it.id == device.id } ?: device
+    val ordered = remember(cur.tileOrder) {
+        val byKey = features.associateBy { it.key }
+        (cur.tileOrder.mapNotNull { byKey[it] } + features.filter { it.key !in cur.tileOrder })
+    }
+    val visible = ordered.filter { it.key !in cur.hiddenTiles }
 
     fun power(reboot: Boolean) {
         scope.launch {
@@ -122,6 +143,7 @@ fun DeviceHomeScreen(device: Device, onBack: () -> Unit, onOpen: (String) -> Uni
         subtitle = "${device.user}@${device.host}",
         onBack = onBack,
         actions = {
+            IconButton(onClick = { customize = true }) { Icon(Icons.Filled.Tune, tr("Kacheln anpassen")) }
             IconButton(onClick = onHelp) { Icon(Icons.AutoMirrored.Filled.HelpOutline, tr("Hilfe & Anleitungen")) }
             IconButton(onClick = onEdit) { Icon(Icons.Filled.Settings, tr("Einstellungen")) }
         }
@@ -134,7 +156,7 @@ fun DeviceHomeScreen(device: Device, onBack: () -> Unit, onOpen: (String) -> Uni
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             item(span = { GridItemSpan(maxLineSpan) }) { UpdatesBanner(device) }
-            items(features, key = { it.key }) { f ->
+            items(visible, key = { it.key }) { f ->
                 Card(
                     modifier = Modifier.aspectRatio(1f).clip(RoundedCornerShape(20.dp)).clickable { onOpen(f.key) },
                     shape = RoundedCornerShape(20.dp),
@@ -183,10 +205,63 @@ fun DeviceHomeScreen(device: Device, onBack: () -> Unit, onOpen: (String) -> Uni
         }
     }
 
+    if (customize) {
+        TileDialog(
+            ordered = ordered,
+            hidden = cur.hiddenTiles,
+            onSave = { order, hidden ->
+                DeviceStore.update(device.id) { it.copy(tileOrder = order, hiddenTiles = hidden) }
+                customize = false
+            },
+            onDismiss = { customize = false }
+        )
+    }
+
     when (confirm) {
         "reboot" -> ConfirmDialog(tr("Neu starten?"), tr("${device.displayName} jetzt neu starten?"), tr("Neustart"),
             onConfirm = { power(true) }, onDismiss = { confirm = null })
         "shutdown" -> ConfirmDialog(tr("Herunterfahren?"), tr("${device.displayName} jetzt herunterfahren? Zum Einschalten brauchst du Strom-Reset oder Wake-on-LAN."),
             tr("Herunterfahren"), danger = true, onConfirm = { power(false) }, onDismiss = { confirm = null })
     }
+}
+
+
+/** Kacheln ein-/ausblenden und sortieren */
+@Composable
+private fun TileDialog(ordered: List<Feature>, hidden: List<String>, onSave: (List<String>, List<String>) -> Unit, onDismiss: () -> Unit) {
+    val list = remember { ordered.toMutableStateList() }
+    val off = remember { hidden.toMutableStateList() }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(tr("Kacheln anpassen")) },
+        text = {
+            Column {
+                Text(tr("Haken entfernen = Kachel ausblenden. Mit den Pfeilen änderst du die Reihenfolge."),
+                    style = MaterialTheme.typography.bodySmall, color = Muted)
+                LazyColumn(Modifier.heightIn(max = 420.dp).padding(top = 8.dp)) {
+                    itemsIndexed(list, key = { _, f -> f.key }) { i, f ->
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Checkbox(f.key !in off, { on -> if (on) off.remove(f.key) else off.add(f.key) })
+                            Image(painterResource(f.icon), null, Modifier.size(28.dp))
+                            Text(f.title, Modifier.weight(1f).padding(start = 8.dp),
+                                color = if (f.key in off) Muted else MaterialTheme.colorScheme.onSurface)
+                            IconButton(enabled = i > 0, onClick = { list.add(i - 1, list.removeAt(i)) }) {
+                                Icon(Icons.Filled.KeyboardArrowUp, tr("Nach oben"))
+                            }
+                            IconButton(enabled = i < list.size - 1, onClick = { list.add(i + 1, list.removeAt(i)) }) {
+                                Icon(Icons.Filled.KeyboardArrowDown, tr("Nach unten"))
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = { onSave(list.map { it.key }, off.toList()) }) { Text(tr("Speichern")) } },
+        dismissButton = {
+            Row {
+                TextButton(onClick = { onSave(emptyList(), emptyList()) }) { Text(tr("Standard")) }
+                TextButton(onClick = onDismiss) { Text(tr("Abbrechen")) }
+            }
+        }
+    )
 }

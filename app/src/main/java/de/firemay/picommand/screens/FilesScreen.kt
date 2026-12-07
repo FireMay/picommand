@@ -240,12 +240,10 @@ fun FilesScreen(device: Device, onBack: () -> Unit) {
         ) { pad ->
             Column(Modifier.fillMaxSize().padding(pad).imePadding()) {
                 busy?.let { LinearProgressIndicator(Modifier.fillMaxWidth()) }
-                OutlinedTextField(
-                    value = editText,
-                    onValueChange = { editText = it; editDirty = true },
-                    modifier = Modifier.fillMaxSize().padding(8.dp).horizontalScroll(rememberScrollState()),
-                    textStyle = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 13.sp, color = Color.White),
-                    keyboardOptions = KeyboardOptions(autoCorrect = false, capitalization = KeyboardCapitalization.None)
+                de.firemay.picommand.ui.CodeEditor(
+                    text = editText,
+                    onChange = { editText = it; editDirty = true },
+                    modifier = Modifier.fillMaxSize()
                 )
             }
         }

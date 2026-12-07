@@ -236,12 +236,7 @@ fun BootConfigScreen(device: Device, onBack: () -> Unit) {
                     Text("", Modifier.padding(bottom = 32.dp))
                 }
             } else {
-                OutlinedTextField(
-                    text, { text = it },
-                    modifier = Modifier.fillMaxSize().padding(12.dp),
-                    textStyle = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 13.sp),
-                    keyboardOptions = KeyboardOptions(autoCorrect = false, capitalization = KeyboardCapitalization.None)
-                )
+                de.firemay.picommand.ui.CodeEditor(text = text, onChange = { text = it }, modifier = Modifier.fillMaxSize())
             }
         }
     }
