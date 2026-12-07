@@ -1,0 +1,2 @@
+- Editor: line numbers, line/column, go to line
+- Hide and reorder tiles in the device menu

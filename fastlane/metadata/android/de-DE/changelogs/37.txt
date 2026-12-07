@@ -1,0 +1,2 @@
+- Editor: Zeilennummern, Zeile/Spalte, Gehe zu Zeile
+- Kacheln im Gerätemenü ausblenden und sortieren
