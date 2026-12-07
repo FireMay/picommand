@@ -50,6 +50,8 @@ import de.firemay.picommand.ssh.shQuote
 import de.firemay.picommand.ui.Amber
 import de.firemay.picommand.ui.Danger
 import de.firemay.picommand.ui.ErrorCard
+import de.firemay.picommand.ui.MissingTool
+import de.firemay.picommand.ui.MissingToolCard
 import de.firemay.picommand.ui.Muted
 import de.firemay.picommand.ui.OutputDialog
 import de.firemay.picommand.ui.PiGreen
@@ -60,7 +62,7 @@ import org.json.JSONObject
 data class Container(val id: String, val name: String, val image: String, val state: String, val status: String, val ports: String)
 
 @Composable
-fun DockerScreen(device: Device, onBack: () -> Unit) {
+fun DockerScreen(device: Device, onBack: () -> Unit, onHelp: (String) -> Unit = {}) {
     val client = SshManager.get(device)
     val scope = rememberCoroutineScope()
     var containers by remember { mutableStateOf<List<Container>>(emptyList()) }
@@ -71,6 +73,7 @@ fun DockerScreen(device: Device, onBack: () -> Unit) {
     var selected by remember { mutableStateOf<Container?>(null) }
     var output by remember { mutableStateOf<Pair<String, String?>?>(null) }
     var running by remember { mutableStateOf(false) }
+    var missing by remember { mutableStateOf<MissingTool?>(null) }
 
     fun docker(args: String): String = if (useSudo) client.sudo("docker $args") else "docker $args"
 
@@ -79,9 +82,28 @@ fun DockerScreen(device: Device, onBack: () -> Unit) {
         try {
             val check = client.exec("command -v docker >/dev/null 2>&1 && echo YES || echo NO")
             if (check.out.trim() != "YES") {
-                error = tr("Docker ist auf diesem Pi nicht installiert.\nInstallation: curl -fsSL https://get.docker.com | sh")
+                error = null
                 containers = emptyList()
+                val hw = client.exec("uname -m; awk '/MemTotal/ {print int(\$2/1024)}' /proc/meminfo").out.lines()
+                val arch = hw.getOrNull(0)?.trim().orEmpty()
+                val memMb = hw.getOrNull(1)?.trim()?.toIntOrNull() ?: 0
+                val note = when {
+                    arch == "armv6l" -> tr("Dieser Pi hat einen älteren ARMv6-Prozessor (z. B. Pi Zero oder Pi 1). Docker wird dafür nicht mehr offiziell unterstützt – die Installation klappt meist nicht oder Container laufen nicht.")
+                    memMb in 1..1024 -> tr("Dieser Pi hat nur $memMb MB Arbeitsspeicher. Docker läuft darauf, aber für mehr als ein, zwei kleine Container wird es eng.")
+                    else -> null
+                }
+                missing = MissingTool(
+                    title = tr("Docker ist nicht installiert"),
+                    text = tr("Auf diesem Pi läuft noch kein Docker. Mit Docker startest du Programme wie Pi-hole, Home Assistant oder Nextcloud als fertige „Container“, ohne sie einzeln einrichten zu müssen.\n\nSobald Docker installiert ist, siehst du hier alle Container und kannst sie starten, stoppen, neu starten und ihre Logs ansehen.\n\nDie Installation nutzt das offizielle Skript von Docker und dauert einige Minuten. Danach sollte der Pi einmal neu starten."),
+                    note = note,
+                    installLabel = tr("Docker installieren"),
+                    installCmd = "command -v curl >/dev/null || (apt-get update -qq && apt-get install -y curl); " +
+                        "curl -fsSL https://get.docker.com | sh && usermod -aG docker " + shQuote(device.user),
+                    rebootAfter = true,
+                    helpSlug = "20-docker"
+                )
             } else {
+                missing = null
                 val listCmd = "ps -a --format '{{json .}}'"
                 var r = client.exec(docker(listCmd), 20_000)
                 if (!r.ok && !useSudo && (r.err.contains("permission denied", true) || r.err.contains("Got permission", true))) {
@@ -134,7 +156,8 @@ fun DockerScreen(device: Device, onBack: () -> Unit) {
         Column(Modifier.fillMaxSize().padding(pad)) {
             if (loading) LinearProgressIndicator(Modifier.fillMaxWidth())
             error?.let { ErrorCard(it, Modifier.padding(12.dp)) }
-            if (!loading && error == null && containers.isEmpty()) {
+            missing?.let { MissingToolCard(device, it, Modifier.padding(12.dp), onHelp = onHelp, onInstalled = { refresh++ }) }
+            if (!loading && error == null && missing == null && containers.isEmpty()) {
                 Text(tr("Keine Container vorhanden."), color = Muted, modifier = Modifier.padding(16.dp))
             }
             LazyColumn(

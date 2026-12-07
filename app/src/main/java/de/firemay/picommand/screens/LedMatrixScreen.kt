@@ -1,5 +1,7 @@
 package de.firemay.picommand.screens
 
+import de.firemay.picommand.ui.MissingTool
+import de.firemay.picommand.ui.MissingToolCard
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -85,7 +87,7 @@ private val PALETTE = listOf(
 private fun Color.rgb() = JSONArray().put((red * 255).toInt()).put((green * 255).toInt()).put((blue * 255).toInt())
 
 @Composable
-fun LedMatrixScreen(device: Device, onBack: () -> Unit) {
+fun LedMatrixScreen(device: Device, onBack: () -> Unit, onHelp: (String) -> Unit = {}) {
     val client = SshManager.get(device)
     val scope = rememberCoroutineScope()
     var color by remember { mutableStateOf(PALETTE[0]) }
@@ -95,6 +97,7 @@ fun LedMatrixScreen(device: Device, onBack: () -> Unit) {
     var low by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf<String?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
+    var missing by remember { mutableStateOf<MissingTool?>(null) }
     val pixels = remember { mutableStateListOf<Color>().apply { repeat(64) { add(Color.Black) } } }
 
     fun run(label: String, cmd: JSONObject, onOut: (String) -> Unit = {}) {
@@ -105,9 +108,16 @@ fun LedMatrixScreen(device: Device, onBack: () -> Unit) {
             try {
                 val r = client.exec(device.python + " -c " + shQuote(LED_PY.trimIndent()) + " " + shQuote(cmd.toString()), 120_000)
                 when {
-                    r.out.contains("NOLIB") -> error = tr("Sense-HAT-Bibliothek fehlt. Installieren mit: sudo apt install sense-hat")
+                    r.out.contains("NOLIB") -> missing = MissingTool(
+                        title = tr("Sense-HAT-Software fehlt"),
+                        text = tr("Damit PiCommand die LED-Matrix steuern kann, braucht der Pi das Paket „sense-hat“. Ist der Sense HAT aufgesteckt, aber die Software fehlt, passiert sonst nichts.\n\nTippe auf „Installieren“. Danach sollte der Pi einmal neu starten."),
+                        installLabel = tr("Installieren"),
+                        installCmd = "apt-get install -y sense-hat || (apt-get update -qq && apt-get install -y sense-hat)",
+                        rebootAfter = true,
+                        helpSlug = "07-sensoren"
+                    )
                     !r.out.contains("OK") -> error = r.text.ifBlank { tr("Fehler (Rückgabewert ${r.code})") }.takeLast(600)
-                    else -> onOut(r.out)
+                    else -> { missing = null; onOut(r.out) }
                 }
             } catch (e: Exception) {
                 error = friendlyError(e)
@@ -127,6 +137,7 @@ fun LedMatrixScreen(device: Device, onBack: () -> Unit) {
                 Text(it, color = Muted, style = MaterialTheme.typography.bodySmall)
             }
             error?.let { Text(it, color = Danger) }
+            missing?.let { MissingToolCard(device, it, onHelp = onHelp, onInstalled = { missing = null }) }
 
             Text(tr("Farbe"), style = MaterialTheme.typography.titleSmall)
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {

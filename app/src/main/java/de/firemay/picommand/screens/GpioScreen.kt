@@ -1,5 +1,7 @@
 package de.firemay.picommand.screens
 
+import de.firemay.picommand.ui.MissingTool
+import de.firemay.picommand.ui.MissingToolCard
 import de.firemay.picommand.i18n.tr
 
 import android.widget.Toast
@@ -83,13 +85,14 @@ private fun parseGpio(out: String): Pair<String, Map<Int, GpioState>> {
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun GpioScreen(device: Device, onBack: () -> Unit) {
+fun GpioScreen(device: Device, onBack: () -> Unit, onHelp: (String) -> Unit = {}) {
     val client = SshManager.get(device)
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var tool by remember { mutableStateOf<String?>(null) }
     var states by remember { mutableStateOf<Map<Int, GpioState>>(emptyMap()) }
     var error by remember { mutableStateOf<String?>(null) }
+    var missing by remember { mutableStateOf<MissingTool?>(null) }
     var loading by remember { mutableStateOf(true) }
     var refresh by remember { mutableIntStateOf(0) }
     var pulseMode by remember { mutableStateOf(false) }
@@ -104,7 +107,15 @@ fun GpioScreen(device: Device, onBack: () -> Unit) {
             val (t, m) = parseGpio(r.out)
             tool = t
             states = m
-            error = if (t == "none") tr("Weder 'pinctrl' noch 'raspi-gpio' gefunden. Installieren: sudo apt install raspi-gpio") else null
+            error = null
+            missing = if (t == "none") MissingTool(
+                title = tr("GPIO-Werkzeug fehlt"),
+                text = tr("Um die Pins auszulesen und zu schalten, braucht PiCommand auf dem Pi das Programm „pinctrl“ oder „raspi-gpio“. Bei aktuellem Raspberry Pi OS ist pinctrl schon dabei – hier wurde keins von beiden gefunden.\n\nTippe auf „Installieren“, dann richtet PiCommand das passende Werkzeug ein."),
+                installLabel = tr("Installieren"),
+                installCmd = "apt-get install -y raspi-utils || apt-get install -y raspi-gpio || " +
+                    "(apt-get update -qq && (apt-get install -y raspi-utils || apt-get install -y raspi-gpio))",
+                helpSlug = "06-schnittstellen"
+            ) else null
         } catch (e: Exception) {
             error = friendlyError(e)
         }
@@ -153,6 +164,7 @@ fun GpioScreen(device: Device, onBack: () -> Unit) {
                 }
             }
             error?.let { ErrorCard(it, Modifier.padding(horizontal = 16.dp)) }
+            missing?.let { MissingToolCard(device, it, Modifier.padding(horizontal = 16.dp), onHelp = onHelp, onInstalled = { refresh++ }) }
             Text(
                 tr("Lange tippen zum Benennen. Achtung: Pins vertragen nur 3,3 V!"),
                 color = Muted, style = MaterialTheme.typography.bodySmall,

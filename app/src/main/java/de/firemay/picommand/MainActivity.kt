@@ -256,20 +256,20 @@ fun AppNav() {
                     "commands" -> CommandsScreen(d, back)
                     "processes" -> ProcessesScreen(d, back)
                     "services" -> ServicesScreen(d, back)
-                    "docker" -> DockerScreen(d, back)
+                    "docker" -> DockerScreen(d, back) { nav.navigate("help/$it?device=${d.id}") }
                     "logs" -> LogsScreen(d, back)
                     "network" -> NetworkToolsScreen(d, back)
                     "web" -> WebScreen(d, back)
                     "cron" -> CronScreen(d, back)
                     "bootconfig" -> BootConfigScreen(d, back)
                     "homeassistant" -> HomeAssistantScreen(d, back)
-                    "gpio" -> GpioScreen(d, back)
+                    "gpio" -> GpioScreen(d, back) { nav.navigate("help/$it?device=${d.id}") }
                     "camera" -> CameraScreen(d, back)
                     "sensors" -> SensorsScreen(d, back) { nav.navigate("device/${d.id}/ledmatrix") }
                     "info" -> InfoScreen(d, back)
                     "pinout" -> PinoutScreen(back)
                     "notify" -> PiNotifyScreen(d, back)
-                    "ledmatrix" -> LedMatrixScreen(d, back)
+                    "ledmatrix" -> LedMatrixScreen(d, back) { nav.navigate("help/$it?device=${d.id}") }
                     else -> LaunchedEffect(Unit) { back() }
                 }
             }
