@@ -1,0 +1,2 @@
+- Verständliche Hinweise mit Installieren-Knopf, wenn Docker, GPIO-Werkzeug oder Sense-HAT-Software fehlen
+- Neue Anleitung: Docker auf dem Pi
