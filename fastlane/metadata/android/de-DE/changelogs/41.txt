@@ -1,0 +1,4 @@
+- Kodi & LibreELEC: neue Kodi-Kachel (Bibliothek, Text senden, Nachricht, Neustart, Vorschaubilder, Backup, Update)
+- Kodi-Log mit Filter, Suche, Download und Teilen
+- Dateien: versteckte Dateien dauerhaft, Lesezeichen
+- LibreELEC wird erkannt, config.txt unter /flash speicherbar

@@ -1,0 +1,4 @@
+- Kodi & LibreELEC: new Kodi tile (library, send text, message, restart, thumbnails, backup, update)
+- Kodi log with filter, search, download and share
+- Files: remember hidden files, bookmarks
+- LibreELEC detected, config.txt under /flash can be saved
