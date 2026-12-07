@@ -64,6 +64,7 @@ import de.firemay.picommand.screens.PinoutScreen
 import de.firemay.picommand.screens.ProcessesScreen
 import de.firemay.picommand.screens.ServicesScreen
 import de.firemay.picommand.screens.DockerScreen
+import de.firemay.picommand.screens.KodiScreen
 import de.firemay.picommand.screens.LogsScreen
 import de.firemay.picommand.screens.NetworkToolsScreen
 import de.firemay.picommand.screens.WebScreen
@@ -245,14 +246,17 @@ fun AppNav() {
                 )
             }
         }
-        composable("device/{id}/{feature}") { entry ->
+        composable(
+            "device/{id}/{feature}?open={open}",
+            arguments = listOf(navArgument("open") { type = NavType.StringType; nullable = true; defaultValue = null })
+        ) { entry ->
             val feature = entry.arguments?.getString("feature") ?: ""
             WithDevice(nav, entry.arguments?.getString("id")) { d ->
                 val back: () -> Unit = { nav.popBackStack() }
                 when (feature) {
                     "dashboard" -> DashboardScreen(d, back)
                     "terminal" -> TerminalScreen(d, back)
-                    "files" -> FilesScreen(d, back)
+                    "files" -> FilesScreen(d, back, entry.arguments?.getString("open"))
                     "commands" -> CommandsScreen(d, back)
                     "processes" -> ProcessesScreen(d, back)
                     "services" -> ServicesScreen(d, back)
@@ -266,6 +270,7 @@ fun AppNav() {
                     "gpio" -> GpioScreen(d, back) { nav.navigate("help/$it?device=${d.id}") }
                     "camera" -> CameraScreen(d, back)
                     "sensors" -> SensorsScreen(d, back) { nav.navigate("device/${d.id}/ledmatrix") }
+                    "kodi" -> KodiScreen(d, back) { path -> nav.navigate("device/${d.id}/files?open=" + android.net.Uri.encode(path)) }
                     "info" -> InfoScreen(d, back)
                     "pinout" -> PinoutScreen(back)
                     "notify" -> PiNotifyScreen(d, back)

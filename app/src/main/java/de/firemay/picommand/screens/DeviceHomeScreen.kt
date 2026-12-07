@@ -1,5 +1,6 @@
 package de.firemay.picommand.screens
 
+import androidx.compose.runtime.LaunchedEffect
 import de.firemay.picommand.ui.Muted
 import de.firemay.picommand.data.DeviceStore
 import androidx.compose.runtime.toMutableStateList
@@ -83,6 +84,9 @@ import de.firemay.picommand.ui.PiScaffold
 import de.firemay.picommand.ui.Raspberry
 import kotlinx.coroutines.launch
 
+/** Funktionen, die unter LibreELEC nicht laufen (kein apt, kein Python, schreibgeschütztes System) */
+private val LIBREELEC_UNSUPPORTED = setOf("docker", "homeassistant", "notify", "sensors", "camera", "gpio")
+
 private data class Feature(val key: String, val title: String, val icon: Int)
 
 private val features = listOf(
@@ -103,6 +107,7 @@ private val features = listOf(
     Feature("gpio", "GPIO", R.drawable.menu_gpio),
     Feature("camera", tr("Kamera"), R.drawable.menu_camera),
     Feature("sensors", tr("Sensoren"), R.drawable.menu_sensors),
+    Feature("kodi", "Kodi", R.drawable.menu_kodi),
     Feature("info", "Info", R.drawable.menu_info),
     Feature("pinout", "Pinout", R.drawable.menu_pinout),
 )
@@ -122,7 +127,27 @@ fun DeviceHomeScreen(device: Device, onBack: () -> Unit, onOpen: (String) -> Uni
         val byKey = features.associateBy { it.key }
         (cur.tileOrder.mapNotNull { byKey[it] } + features.filter { it.key !in cur.tileOrder })
     }
-    val visible = ordered.filter { it.key !in cur.hiddenTiles }
+    // Kacheln, die je nach System keinen Sinn ergeben
+    val unsupported = buildSet {
+        if (!cur.hasKodi) add("kodi")
+        if (cur.isLibreElec) addAll(LIBREELEC_UNSUPPORTED)
+    }
+    val visible = ordered.filter { it.key !in cur.hiddenTiles && it.key !in unsupported }
+
+    // System erkennen (LibreELEC, Kodi vorhanden?) – einmal pro Aufruf, still im Hintergrund
+    LaunchedEffect(device.id) {
+        runCatching {
+            val r = client.exec(
+                ". /etc/os-release 2>/dev/null; echo \"OS=\$ID\"; " +
+                    "for d in /storage/.kodi \"\$HOME/.kodi\"; do [ -d \"\$d/userdata\" ] && { echo \"KODI=\$d\"; break; }; done", 10_000
+            )
+            val os = r.out.lines().firstOrNull { it.startsWith("OS=") }?.removePrefix("OS=")?.trim().orEmpty()
+            val kodi = r.out.lines().firstOrNull { it.startsWith("KODI=") }?.removePrefix("KODI=")?.trim().orEmpty()
+            if (r.ok && (os != cur.os || kodi != cur.kodiDir)) {
+                DeviceStore.update(device.id) { it.copy(os = os, kodiDir = kodi) }
+            }
+        }
+    }
 
     fun power(reboot: Boolean) {
         scope.launch {
@@ -155,7 +180,18 @@ fun DeviceHomeScreen(device: Device, onBack: () -> Unit, onOpen: (String) -> Uni
             horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            item(span = { GridItemSpan(maxLineSpan) }) { UpdatesBanner(device) }
+            if (cur.isLibreElec && cur.password == "libreelec") {
+                item(span = { GridItemSpan(maxLineSpan) }) {
+                    Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF2A2310))) {
+                        Column(Modifier.padding(14.dp)) {
+                            Text(tr("Standardpasswort aktiv"), fontWeight = FontWeight.SemiBold, color = Amber)
+                            Text(tr("Dieser LibreELEC-Pi nutzt noch das Standardpasswort „libreelec“. Jeder im Netz kann sich damit anmelden. Ändere es im Terminal mit dem Befehl passwd und trage das neue Passwort danach in PiCommand ein."),
+                                style = MaterialTheme.typography.bodySmall)
+                        }
+                    }
+                }
+            }
+            if (!cur.isLibreElec) item(span = { GridItemSpan(maxLineSpan) }) { UpdatesBanner(device) }
             items(visible, key = { it.key }) { f ->
                 Card(
                     modifier = Modifier.aspectRatio(1f).clip(RoundedCornerShape(20.dp)).clickable { onOpen(f.key) },
@@ -207,7 +243,7 @@ fun DeviceHomeScreen(device: Device, onBack: () -> Unit, onOpen: (String) -> Uni
 
     if (customize) {
         TileDialog(
-            ordered = ordered,
+            ordered = ordered.filter { it.key !in unsupported },
             hidden = cur.hiddenTiles,
             onSave = { order, hidden ->
                 DeviceStore.update(device.id) { it.copy(tileOrder = order, hiddenTiles = hidden) }

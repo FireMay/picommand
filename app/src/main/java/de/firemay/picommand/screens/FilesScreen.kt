@@ -1,5 +1,12 @@
 package de.firemay.picommand.screens
 
+import de.firemay.picommand.ui.PiGreen
+import androidx.compose.runtime.collectAsState
+import androidx.compose.material.icons.filled.Movie
+import androidx.compose.material.icons.filled.BookmarkRemove
+import androidx.compose.material.icons.filled.BookmarkAdd
+import androidx.compose.material.icons.filled.Bookmark
+import androidx.compose.material.icons.filled.Bookmarks
 import de.firemay.picommand.i18n.tr
 
 import android.net.Uri
@@ -116,7 +123,7 @@ private fun parent(path: String): String {
 private val dateFmt = SimpleDateFormat("dd.MM.yyyy HH:mm", Locale.GERMANY)
 
 @Composable
-fun FilesScreen(device: Device, onBack: () -> Unit) {
+fun FilesScreen(device: Device, onBack: () -> Unit, openPath: String? = null) {
     val client = SshManager.get(device)
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -126,7 +133,10 @@ fun FilesScreen(device: Device, onBack: () -> Unit) {
     var loading by remember { mutableStateOf(true) }
     var busy by remember { mutableStateOf<String?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
-    var showHidden by remember { mutableStateOf(false) }
+    var showHidden by remember { mutableStateOf(device.showHidden) }
+    val storedDevices by de.firemay.picommand.data.DeviceStore.devices.collectAsState()
+    val bookmarks = (storedDevices.firstOrNull { it.id == device.id } ?: device).fileBookmarks
+    var bookmarkMenu by remember { mutableStateOf(false) }
     var reload by remember { mutableStateOf(0) }
 
     var renameTarget by remember { mutableStateOf<RemoteFile?>(null) }
@@ -275,6 +285,18 @@ fun FilesScreen(device: Device, onBack: () -> Unit) {
         }
     }
 
+    /** Öffnet einen Pfad: Ordner anzeigen oder Datei im Editor öffnen */
+    fun openAny(p: String) {
+        run(tr("Öffne …")) {
+            val a = client.sftp { it.stat(p) }
+            val name = p.trimEnd('/').substringAfterLast('/').ifBlank { "/" }
+            if (a.isDir) path = p
+            else openFile(RemoteFile(name, p, false, false, a.size, a.mTime.toLong() * 1000, a.permissionsString ?: "", a.uId, a.gId))
+        }
+    }
+
+    LaunchedEffect(openPath) { if (openPath != null) openAny(openPath) }
+
     val currentPath = path
     BackHandler(enabled = currentPath != null && currentPath != "/") {
         path = parent(currentPath ?: "/")
@@ -287,6 +309,42 @@ fun FilesScreen(device: Device, onBack: () -> Unit) {
         actions = {
             IconButton(onClick = { path = parent(currentPath ?: "/") }) { Icon(Icons.Filled.ArrowUpward, tr("Ebene höher")) }
             IconButton(onClick = { path = null }) { Icon(Icons.Filled.Home, "Home") }
+            Box {
+                IconButton(onClick = { bookmarkMenu = true }) { Icon(Icons.Filled.Bookmarks, tr("Lesezeichen")) }
+                DropdownMenu(expanded = bookmarkMenu, onDismissRequest = { bookmarkMenu = false }) {
+                    val cp = currentPath
+                    if (cp != null) {
+                        val marked = cp in bookmarks
+                        DropdownMenuItem(
+                            text = { Text(if (marked) tr("Ordner aus Lesezeichen entfernen") else tr("Diesen Ordner merken")) },
+                            leadingIcon = { Icon(if (marked) Icons.Filled.BookmarkRemove else Icons.Filled.BookmarkAdd, null) },
+                            onClick = {
+                                bookmarkMenu = false
+                                de.firemay.picommand.data.DeviceStore.update(device.id) {
+                                    it.copy(fileBookmarks = if (marked) it.fileBookmarks - cp else it.fileBookmarks + cp)
+                                }
+                            })
+                        HorizontalDivider()
+                    }
+                    bookmarks.forEach { b ->
+                        DropdownMenuItem(
+                            text = { Text(b.trimEnd('/').substringAfterLast('/').ifBlank { "/" } + "\n" + b, style = MaterialTheme.typography.bodySmall) },
+                            leadingIcon = { Icon(Icons.Filled.Bookmark, null, tint = PiGreen) },
+                            onClick = { bookmarkMenu = false; openAny(b) })
+                    }
+                    if (device.hasKodi) {
+                        listOf(device.kodiDir + "/temp/kodi.log", device.kodiDir + "/userdata").filter { it !in bookmarks }.forEach { b ->
+                            DropdownMenuItem(
+                                text = { Text("Kodi: " + b.substringAfterLast('/') + "\n" + b, style = MaterialTheme.typography.bodySmall) },
+                                leadingIcon = { Icon(Icons.Filled.Movie, null, tint = Muted) },
+                                onClick = { bookmarkMenu = false; openAny(b) })
+                        }
+                    }
+                    if (bookmarks.isEmpty() && !device.hasKodi) {
+                        DropdownMenuItem(enabled = false, text = { Text(tr("Noch keine Lesezeichen. Öffne einen Ordner und tippe auf „Diesen Ordner merken“ – oder nutze bei einer Datei „Als Lesezeichen merken“.")) }, onClick = {})
+                    }
+                }
+            }
             var menu by remember { mutableStateOf(false) }
             Box {
                 IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, tr("Mehr")) }
@@ -295,7 +353,12 @@ fun FilesScreen(device: Device, onBack: () -> Unit) {
                         onClick = { menu = false; reload++ })
                     DropdownMenuItem(text = { Text(if (showHidden) tr("Versteckte ausblenden") else tr("Versteckte anzeigen")) },
                         leadingIcon = { Icon(if (showHidden) Icons.Filled.VisibilityOff else Icons.Filled.Visibility, null) },
-                        onClick = { menu = false; showHidden = !showHidden })
+                        onClick = {
+                            menu = false
+                            showHidden = !showHidden
+                            val v = showHidden
+                            de.firemay.picommand.data.DeviceStore.update(device.id) { it.copy(showHidden = v) }
+                        })
                     DropdownMenuItem(text = { Text(tr("Neuer Ordner")) }, leadingIcon = { Icon(Icons.Filled.CreateNewFolder, null) },
                         onClick = { menu = false; newDialog = "dir" })
                     DropdownMenuItem(text = { Text(tr("Neue Datei")) }, leadingIcon = { Icon(Icons.Filled.NoteAdd, null) },
@@ -323,7 +386,14 @@ fun FilesScreen(device: Device, onBack: () -> Unit) {
                         onEdit = { openFile(f) },
                         onRename = { renameTarget = f },
                         onDelete = { deleteTarget = f },
-                        onInfo = { infoTarget = f }
+                        onInfo = { infoTarget = f },
+                        bookmarked = f.path in bookmarks,
+                        onBookmark = {
+                            val marked = f.path in bookmarks
+                            de.firemay.picommand.data.DeviceStore.update(device.id) {
+                                it.copy(fileBookmarks = if (marked) it.fileBookmarks - f.path else it.fileBookmarks + f.path)
+                            }
+                        }
                     )
                     HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.3f))
                 }
@@ -412,7 +482,9 @@ private fun FileRow(
     onEdit: () -> Unit,
     onRename: () -> Unit,
     onDelete: () -> Unit,
-    onInfo: () -> Unit
+    onInfo: () -> Unit,
+    bookmarked: Boolean = false,
+    onBookmark: () -> Unit = {}
 ) {
     var menu by remember { mutableStateOf(false) }
     Row(
@@ -444,6 +516,9 @@ private fun FileRow(
                     DropdownMenuItem(text = { Text(tr("Herunterladen")) }, leadingIcon = { Icon(Icons.Filled.Download, null) },
                         onClick = { menu = false; onDownload() })
                 }
+                DropdownMenuItem(text = { Text(if (bookmarked) tr("Lesezeichen entfernen") else tr("Als Lesezeichen merken")) },
+                    leadingIcon = { Icon(if (bookmarked) Icons.Filled.BookmarkRemove else Icons.Filled.BookmarkAdd, null) },
+                    onClick = { menu = false; onBookmark() })
                 DropdownMenuItem(text = { Text(tr("Umbenennen")) }, leadingIcon = { Icon(Icons.Filled.DriveFileRenameOutline, null) },
                     onClick = { menu = false; onRename() })
                 DropdownMenuItem(text = { Text(tr("Eigenschaften")) }, leadingIcon = { Icon(Icons.Filled.Info, null) },

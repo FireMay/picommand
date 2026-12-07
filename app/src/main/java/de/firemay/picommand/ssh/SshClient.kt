@@ -178,7 +178,9 @@ class SshClient(val device: Device, private val onHostKeyLearned: ((String, Stri
 
     /** Baut einen sudo-Aufruf. Mit Passwort wird es per stdin übergeben, sonst passwortloses sudo. */
     fun sudo(command: String): String =
-        if (device.password.isNotEmpty())
+        if (device.user == "root")
+            "sh -c " + shQuote(command) // root (z. B. LibreELEC) braucht kein sudo
+        else if (device.password.isNotEmpty())
             "echo " + shQuote(device.password) + " | sudo -S -p '' sh -c " + shQuote(command)
         else
             "sudo -n sh -c " + shQuote(command)

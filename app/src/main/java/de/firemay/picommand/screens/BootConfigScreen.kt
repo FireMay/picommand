@@ -141,7 +141,7 @@ fun BootConfigScreen(device: Device, onBack: () -> Unit) {
 
     suspend fun load() {
         val r = client.exec(
-            "for f in /boot/firmware/config.txt /boot/config.txt; do [ -f \$f ] && ! grep -q 'moved to /boot/firmware' \$f && " +
+            "for f in /boot/firmware/config.txt /boot/config.txt /flash/config.txt; do [ -f \$f ] && ! grep -q 'moved to /boot/firmware' \$f && " +
                     "{ echo \"@@PATH@@\$f\"; cat \$f; break; }; done", 15_000
         )
         val first = r.out.lineSequence().firstOrNull { it.startsWith("@@PATH@@") }
@@ -158,6 +158,12 @@ fun BootConfigScreen(device: Device, onBack: () -> Unit) {
         try { load() } catch (e: Exception) { error = friendlyError(e) } finally { busy = null }
     }
 
+    /** sudo-Befehl; unter LibreELEC wird /flash dafür kurz beschreibbar gemacht */
+    fun writeSudo(p: String, cmd: String): String =
+        if (p.startsWith("/flash/"))
+            client.sudo("mount -o remount,rw /flash && { $cmd; }; rc=\$?; sync; mount -o remount,ro /flash; exit \$rc")
+        else client.sudo(cmd)
+
     fun save() {
         val p = path ?: return
         busy = tr("Speichere …")
@@ -166,12 +172,12 @@ fun BootConfigScreen(device: Device, onBack: () -> Unit) {
             try {
                 val stamp = SimpleDateFormat("yyyyMMdd-HHmmss", Locale.ROOT).format(Date())
                 val content = if (text.endsWith("\n")) text else text + "\n"
-                val r = client.exec(client.sudo(
-                    "cp -p ${shQuote(p)} ${shQuote("$p.picommand-$stamp")} && " + writeFileCmd(p, content) + " && sync && echo '@@OK@@'"
+                val r = client.exec(writeSudo(p,
+                    (if (p.startsWith("/flash/")) "cp " else "cp -p ") + "${shQuote(p)} ${shQuote("$p.picommand-$stamp")} && " + writeFileCmd(p, content) + " && sync && echo '@@OK@@'"
                 ), 30_000)
                 if (!r.out.contains("@@OK@@")) throw IllegalStateException(r.text.ifBlank { tr("Speichern fehlgeschlagen") })
                 // Nur die letzten 10 Sicherungen behalten
-                client.exec(client.sudo("ls -1t ${shQuote(p)}.picommand-* 2>/dev/null | tail -n +11 | xargs -r rm -f"), 15_000)
+                client.exec(writeSudo(p, "ls -1t ${shQuote(p)}.picommand-* 2>/dev/null | tail -n +11 | xargs -r rm -f"), 15_000)
                 load()
                 askReboot = true
             } catch (e: Exception) {

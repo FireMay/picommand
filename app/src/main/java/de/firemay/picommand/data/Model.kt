@@ -30,8 +30,22 @@ data class Device(
     /** Reihenfolge der Kacheln im Gerätemenü (leer = Standard) */
     val tileOrder: List<String> = emptyList(),
     /** Ausgeblendete Kacheln */
-    val hiddenTiles: List<String> = emptyList()
+    val hiddenTiles: List<String> = emptyList(),
+    /** Dateien: versteckte Dateien dauerhaft anzeigen */
+    val showHidden: Boolean = false,
+    /** Dateien: Lesezeichen (Ordner oder Dateien) */
+    val fileBookmarks: List<String> = emptyList(),
+    /** Erkanntes System (ID aus /etc/os-release, z. B. "raspbian", "debian", "libreelec") */
+    val os: String = "",
+    /** Kodi-Datenordner, falls gefunden (z. B. /storage/.kodi) */
+    val kodiDir: String = "",
+    val kodiPort: Int = 8080,
+    val kodiUser: String = "kodi",
+    val kodiPassword: String = ""
 ) {
+    val isLibreElec: Boolean get() = os == "libreelec" || os == "coreelec"
+    val hasKodi: Boolean get() = kodiDir.isNotBlank()
+
     val displayName: String get() = name.ifBlank { host }
 
     fun toJson(): JSONObject = JSONObject().apply {
@@ -46,6 +60,10 @@ data class Device(
         put("ntfyTopic", ntfyTopic)
         put("tileOrder", JSONArray(tileOrder))
         put("hiddenTiles", JSONArray(hiddenTiles))
+        put("showHidden", showHidden)
+        put("fileBookmarks", JSONArray(fileBookmarks))
+        put("os", os); put("kodiDir", kodiDir)
+        put("kodiPort", kodiPort); put("kodiUser", kodiUser); put("kodiPassword", kodiPassword)
     }
 
     companion object {
@@ -78,7 +96,14 @@ data class Device(
                 },
                 ntfyTopic = o.optString("ntfyTopic"),
                 tileOrder = o.optJSONArray("tileOrder")?.let { a -> (0 until a.length()).map { a.getString(it) } } ?: emptyList(),
-                hiddenTiles = o.optJSONArray("hiddenTiles")?.let { a -> (0 until a.length()).map { a.getString(it) } } ?: emptyList()
+                hiddenTiles = o.optJSONArray("hiddenTiles")?.let { a -> (0 until a.length()).map { a.getString(it) } } ?: emptyList(),
+                showHidden = o.optBoolean("showHidden", false),
+                fileBookmarks = o.optJSONArray("fileBookmarks")?.let { a -> (0 until a.length()).map { a.getString(it) } } ?: emptyList(),
+                os = o.optString("os"),
+                kodiDir = o.optString("kodiDir"),
+                kodiPort = o.optInt("kodiPort", 8080),
+                kodiUser = o.optString("kodiUser", "kodi"),
+                kodiPassword = o.optString("kodiPassword")
             )
         }
     }
