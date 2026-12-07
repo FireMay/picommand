@@ -193,6 +193,35 @@ fun KodiScreen(device: Device, onBack: () -> Unit, onOpenFile: (String) -> Unit)
         }
     }
 
+    // Backup wiederherstellen: Datei wählen → Rückfrage → hochladen, Kodi stoppen, entpacken, starten
+    var restoreUri by remember { mutableStateOf<Uri?>(null) }
+    val restoreLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
+        if (uri != null) restoreUri = uri
+    }
+
+    fun restore(uri: Uri) = work(tr("Spiele Backup ein …")) {
+        val parent = kd.substringBeforeLast('/').ifBlank { "/" }
+        val name = kd.substringAfterLast('/')
+        val tmp = "$parent/picommand-restore.tar.gz"
+        withContext(Dispatchers.IO) {
+            context.contentResolver.openInputStream(uri)!!.use { ins -> client.sftp { it.put(ins, tmp) } }
+        }
+        // Prüfen, ob es ein Kodi-Backup ist (enthält den Ordner .kodi)
+        val check = client.exec("tar -tzf ${shQuote(tmp)} 2>/dev/null | grep -qE '^(\\./)?$name/' && echo '@@KODI@@'", 120_000)
+        if (!check.out.contains("@@KODI@@")) {
+            client.exec("rm -f ${shQuote(tmp)}", 15_000)
+            throw IllegalStateException(tr("Das ist kein Kodi-Backup von PiCommand (Ordner $name nicht gefunden)."))
+        }
+        val svc = "systemctl list-unit-files 2>/dev/null | grep -q '^kodi.service'"
+        val cmd = "if $svc; then systemctl stop kodi; fi; " +
+            "tar -xzf ${shQuote(tmp)} -C ${shQuote(parent)}; rc=\$?; rm -f ${shQuote(tmp)}; " +
+            "if $svc; then systemctl start kodi; fi; [ \$rc = 0 ] && echo '@@OK@@'"
+        val r = client.exec(if (d.isLibreElec) client.sudo(cmd) else cmd, 20 * 60_000)
+        if (!r.out.contains("@@OK@@")) throw IllegalStateException(r.text.ifBlank { tr("Wiederherstellen fehlgeschlagen") })
+        toast(tr("Backup eingespielt – Kodi startet neu"))
+        refresh++
+    }
+
     // LibreELEC-Update: Datei vom Handy nach /storage/.update
     val updateLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
         if (uri == null) return@rememberLauncherForActivityResult
@@ -290,6 +319,7 @@ fun KodiScreen(device: Device, onBack: () -> Unit, onOpenFile: (String) -> Unit)
                     OutlinedButton(onClick = {
                         backupLauncher.launch("kodi-backup-" + SimpleDateFormat("yyyy-MM-dd", Locale.ROOT).format(Date()) + ".tar.gz")
                     }) { Text(tr("Backup aufs Handy")) }
+                    OutlinedButton(onClick = { restoreLauncher.launch(arrayOf("*/*")) }) { Text(tr("Backup wiederherstellen")) }
                 }
             }
 
@@ -355,6 +385,14 @@ fun KodiScreen(device: Device, onBack: () -> Unit, onOpenFile: (String) -> Unit)
                     refresh++
                 }
             }, onDismiss = { confirm = null })
+    }
+
+    restoreUri?.let { uri ->
+        ConfirmDialog(tr("Backup wiederherstellen?"),
+            tr("Kodi wird kurz beendet, die Einstellungen, Add-ons und Bibliothek aus dem Backup werden eingespielt und Kodi startet wieder. Deine aktuellen Kodi-Einstellungen werden dabei überschrieben.") +
+                (if (!d.isLibreElec) "\n\n" + tr("Bitte Kodi vorher auf dem Pi beenden.") else ""),
+            tr("Wiederherstellen"), danger = true,
+            onConfirm = { restoreUri = null; restore(uri) }, onDismiss = { restoreUri = null })
     }
 
     if (askReboot) {
