@@ -1,5 +1,6 @@
 package de.firemay.picommand.screens
 
+import de.firemay.picommand.ssh.b64Pipe
 import de.firemay.picommand.i18n.tr
 
 import androidx.compose.foundation.background
@@ -189,7 +190,7 @@ fun CronScreen(device: Device, onBack: () -> Unit) {
         error = null
         scope.launch {
             try {
-                val r = client.exec(cmd("echo ${b64(render(newLines))} | base64 -d | crontab - && echo '@@OK@@'"), 20_000)
+                val r = client.exec(cmd(b64Pipe(render(newLines)) + " | crontab - && echo '@@OK@@'"), 20_000)
                 if (!r.out.contains("@@OK@@")) throw IllegalStateException(r.text.ifBlank { "crontab konnte nicht gespeichert werden" })
                 reload++
             } catch (e: Exception) {

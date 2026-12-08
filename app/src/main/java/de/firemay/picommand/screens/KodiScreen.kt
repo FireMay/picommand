@@ -95,7 +95,7 @@ private class KodiRpc(private val client: SshClient, private val d: Device) {
         if (params != null) req.put("params", params)
         val auth = if (d.kodiUser.isNotBlank() || d.kodiPassword.isNotBlank()) "-u " + shQuote(d.kodiUser + ":" + d.kodiPassword) + " " else ""
         val cmd = "command -v curl >/dev/null || { echo '@@NOCURL@@'; exit 0; }; " +
-            "echo ${b64(req.toString())} | base64 -d | curl -s -m 20 $auth-H 'Content-Type: application/json' --data-binary @- " +
+            "curl -s -m 20 $auth-H 'Content-Type: application/json' --data-binary ${shQuote(req.toString())} " +
             "-w '\\n@@HTTP=%{http_code}' http://127.0.0.1:${d.kodiPort}/jsonrpc"
         val r = client.exec(cmd, 30_000)
         if (r.out.contains("@@NOCURL@@")) return Result(false, null, tr("Auf dem Pi fehlt „curl“."))
