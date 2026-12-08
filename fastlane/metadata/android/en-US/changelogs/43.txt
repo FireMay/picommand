@@ -1,0 +1,1 @@
+- Editor opened from the Kodi tile can be closed again

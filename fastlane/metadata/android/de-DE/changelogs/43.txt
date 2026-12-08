@@ -1,0 +1,1 @@
+- Editor aus der Kodi-Kachel lässt sich wieder schließen
