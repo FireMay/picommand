@@ -1,5 +1,6 @@
 package de.firemay.picommand.screens
 
+import androidx.compose.runtime.saveable.rememberSaveable
 import de.firemay.picommand.ui.PiGreen
 import androidx.compose.runtime.collectAsState
 import androidx.compose.material.icons.filled.Movie
@@ -137,6 +138,9 @@ fun FilesScreen(device: Device, onBack: () -> Unit, openPath: String? = null) {
     val storedDevices by de.firemay.picommand.data.DeviceStore.devices.collectAsState()
     val bookmarks = (storedDevices.firstOrNull { it.id == device.id } ?: device).fileBookmarks
     var bookmarkMenu by remember { mutableStateOf(false) }
+    // Von außen geöffnete Datei (z. B. aus der Kodi-Kachel): nur einmal öffnen, beim Schließen zurück dorthin
+    var initialDone by rememberSaveable { mutableStateOf(false) }
+    var closeToCaller by rememberSaveable { mutableStateOf(false) }
     var reload by remember { mutableStateOf(0) }
 
     var renameTarget by remember { mutableStateOf<RemoteFile?>(null) }
@@ -230,7 +234,8 @@ fun FilesScreen(device: Device, onBack: () -> Unit, openPath: String? = null) {
     val edit = editing
     if (edit != null) {
         var askDiscard by remember { mutableStateOf(false) }
-        val close: () -> Unit = { if (editDirty) { askDiscard = true } else { editing = null } }
+        val finish: () -> Unit = { editing = null; editDirty = false; if (closeToCaller) { closeToCaller = false; onBack() } }
+        val close: () -> Unit = { if (editDirty) { askDiscard = true } else finish() }
         BackHandler { close() }
         PiScaffold(
             title = edit.name,
@@ -259,7 +264,7 @@ fun FilesScreen(device: Device, onBack: () -> Unit, openPath: String? = null) {
         }
         if (askDiscard) {
             ConfirmDialog(tr("Änderungen verwerfen?"), tr("Die Datei wurde geändert und noch nicht gespeichert."), tr("Verwerfen"), danger = true,
-                onConfirm = { editing = null; editDirty = false }, onDismiss = { askDiscard = false })
+                onConfirm = { askDiscard = false; finish() }, onDismiss = { askDiscard = false })
         }
         return
     }
@@ -286,16 +291,21 @@ fun FilesScreen(device: Device, onBack: () -> Unit, openPath: String? = null) {
     }
 
     /** Öffnet einen Pfad: Ordner anzeigen oder Datei im Editor öffnen */
-    fun openAny(p: String) {
+    fun openAny(p: String, fromOutside: Boolean = false) {
         run(tr("Öffne …")) {
             val a = client.sftp { it.stat(p) }
             val name = p.trimEnd('/').substringAfterLast('/').ifBlank { "/" }
             if (a.isDir) path = p
-            else openFile(RemoteFile(name, p, false, false, a.size, a.mTime.toLong() * 1000, a.permissionsString ?: "", a.uId, a.gId))
+            else {
+                if (fromOutside) closeToCaller = true
+                openFile(RemoteFile(name, p, false, false, a.size, a.mTime.toLong() * 1000, a.permissionsString ?: "", a.uId, a.gId))
+            }
         }
     }
 
-    LaunchedEffect(openPath) { if (openPath != null) openAny(openPath) }
+    LaunchedEffect(openPath) {
+        if (openPath != null && !initialDone) { initialDone = true; openAny(openPath, fromOutside = true) }
+    }
 
     val currentPath = path
     BackHandler(enabled = currentPath != null && currentPath != "/") {
