@@ -1,5 +1,6 @@
 package de.firemay.picommand.screens
 
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.saveable.rememberSaveable
 import de.firemay.picommand.ui.PiGreen
 import androidx.compose.runtime.collectAsState
@@ -141,6 +142,8 @@ fun FilesScreen(device: Device, onBack: () -> Unit, openPath: String? = null) {
     // Von außen geöffnete Datei (z. B. aus der Kodi-Kachel): nur einmal öffnen, beim Schließen zurück dorthin
     var initialDone by rememberSaveable { mutableStateOf(false) }
     var closeToCaller by rememberSaveable { mutableStateOf(false) }
+    // Solange eine von außen übergebene Datei lädt, keine Ordneransicht zeigen (sonst kurzes Aufblitzen)
+    var externalPending by rememberSaveable { mutableStateOf(openPath != null) }
     var reload by remember { mutableStateOf(0) }
 
     var renameTarget by remember { mutableStateOf<RemoteFile?>(null) }
@@ -234,7 +237,10 @@ fun FilesScreen(device: Device, onBack: () -> Unit, openPath: String? = null) {
     val edit = editing
     if (edit != null) {
         var askDiscard by remember { mutableStateOf(false) }
-        val finish: () -> Unit = { editing = null; editDirty = false; if (closeToCaller) { closeToCaller = false; onBack() } }
+        val finish: () -> Unit = {
+            if (closeToCaller) onBack() // Editor bleibt stehen, bis die Kodi-Kachel wieder da ist – kein Aufblitzen der Ordner
+            else { editing = null; editDirty = false }
+        }
         val close: () -> Unit = { if (editDirty) { askDiscard = true } else finish() }
         BackHandler { close() }
         PiScaffold(
@@ -269,6 +275,17 @@ fun FilesScreen(device: Device, onBack: () -> Unit, openPath: String? = null) {
         return
     }
 
+    suspend fun loadIntoEditor(f: RemoteFile) {
+        val bytes = client.sftp { sftp -> sftp.get(f.path).use { it.readBytes() } }
+        if (bytes.take(4000).any { it == 0.toByte() }) {
+            toast(tr("Binärdatei – bitte herunterladen"))
+        } else {
+            editText = String(bytes, Charsets.UTF_8)
+            editDirty = false
+            editing = f
+        }
+    }
+
     fun openFile(f: RemoteFile) {
         if (f.isDir) {
             path = f.path
@@ -278,33 +295,43 @@ fun FilesScreen(device: Device, onBack: () -> Unit, openPath: String? = null) {
             toast(tr("Zu groß für den Editor – bitte herunterladen"))
             return
         }
-        run(tr("Öffne ${f.name} …")) {
-            val bytes = client.sftp { sftp -> sftp.get(f.path).use { it.readBytes() } }
-            if (bytes.take(4000).any { it == 0.toByte() }) {
-                toast(tr("Binärdatei – bitte herunterladen"))
-            } else {
-                editText = String(bytes, Charsets.UTF_8)
-                editDirty = false
-                editing = f
-            }
-        }
+        run(tr("Öffne ${f.name} …")) { loadIntoEditor(f) }
     }
 
     /** Öffnet einen Pfad: Ordner anzeigen oder Datei im Editor öffnen */
     fun openAny(p: String, fromOutside: Boolean = false) {
-        run(tr("Öffne …")) {
-            val a = client.sftp { it.stat(p) }
-            val name = p.trimEnd('/').substringAfterLast('/').ifBlank { "/" }
-            if (a.isDir) path = p
-            else {
-                if (fromOutside) closeToCaller = true
-                openFile(RemoteFile(name, p, false, false, a.size, a.mTime.toLong() * 1000, a.permissionsString ?: "", a.uId, a.gId))
+        scope.launch {
+            busy = tr("Öffne …")
+            try {
+                val a = client.sftp { it.stat(p) }
+                val name = p.trimEnd('/').substringAfterLast('/').ifBlank { "/" }
+                if (a.isDir) path = p
+                else {
+                    val f = RemoteFile(name, p, false, false, a.size, a.mTime.toLong() * 1000, a.permissionsString ?: "", a.uId, a.gId)
+                    if (f.size > 2 * 1024 * 1024) toast(tr("Zu groß für den Editor – bitte herunterladen"))
+                    else {
+                        loadIntoEditor(f)
+                        if (fromOutside && editing != null) closeToCaller = true
+                    }
+                }
+            } catch (e: Exception) {
+                toast(tr("Fehler: ") + friendlyError(e))
+            } finally {
+                busy = null
+                if (fromOutside) externalPending = false
             }
         }
     }
 
     LaunchedEffect(openPath) {
         if (openPath != null && !initialDone) { initialDone = true; openAny(openPath, fromOutside = true) }
+    }
+
+    if (externalPending && editing == null) {
+        PiScaffold(title = openPath?.substringAfterLast('/') ?: tr("Dateien"), subtitle = device.displayName, onBack = onBack) { pad ->
+            Box(Modifier.fillMaxSize().padding(pad), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+        }
+        return
     }
 
     val currentPath = path
