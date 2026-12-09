@@ -1,0 +1,1 @@
+- Kein kurzes Aufblitzen der Ordneransicht mehr beim Öffnen und Schließen von Dateien aus der Kodi-Kachel

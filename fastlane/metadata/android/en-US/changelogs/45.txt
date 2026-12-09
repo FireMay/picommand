@@ -1,0 +1,1 @@
+- No more brief flash of the folder view when opening and closing files from the Kodi tile
