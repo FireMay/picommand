@@ -1,0 +1,2 @@
+- Fixed RAM display on systems set to German (showed swap instead of memory)
+- Fixed process CPU values on systems set to German

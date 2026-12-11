@@ -1,0 +1,2 @@
+- RAM-Anzeige bei deutscher Systemsprache korrigiert (zeigte den Swap statt des Arbeitsspeichers)
+- Prozess-CPU-Werte bei deutscher Systemsprache korrigiert
