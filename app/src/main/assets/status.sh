@@ -1,3 +1,5 @@
+# Einheitliche Ausgabe unabhängig von der Systemsprache (z. B. „Speicher:“ statt „Mem:“, Komma statt Punkt)
+export LC_ALL=C
 t=$(cat /sys/class/thermal/thermal_zone0/temp 2>/dev/null || echo 0)
 d=$(df -P / | awk 'NR==2{gsub("%","",$5); print $5}')
 th=$(vcgencmd get_throttled 2>/dev/null | cut -d= -f2)

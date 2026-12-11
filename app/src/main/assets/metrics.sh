@@ -1,3 +1,5 @@
+# Einheitliche Ausgabe unabhängig von der Systemsprache (z. B. „Speicher:“ statt „Mem:“, Komma statt Punkt)
+export LC_ALL=C
 head -1 /proc/stat
 echo ---
 cat /sys/class/thermal/thermal_zone0/temp 2>/dev/null || echo 0

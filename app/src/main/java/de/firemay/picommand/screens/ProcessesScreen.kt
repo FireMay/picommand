@@ -72,7 +72,7 @@ fun ProcessesScreen(device: Device, onBack: () -> Unit) {
         do {
             try {
                 val sort = if (sortByMem) "-pmem" else "-pcpu"
-                val r = client.exec("ps -eo pid=,user=,pcpu=,pmem=,comm=,args= --sort=$sort | head -n 150", 10_000)
+                val r = client.exec("LC_ALL=C ps -eo pid=,user=,pcpu=,pmem=,comm=,args= --sort=$sort | head -n 150", 10_000)
                 procs = r.out.lines().mapNotNull { line ->
                     val p = line.trim().split(Regex("\\s+"), limit = 6)
                     if (p.size < 5) null else Proc(

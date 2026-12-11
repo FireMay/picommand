@@ -1,3 +1,5 @@
+# Einheitliche Ausgabe unabhängig von der Systemsprache (z. B. „Speicher:“ statt „Mem:“, Komma statt Punkt)
+export LC_ALL=C
 v() { "$@" 2>/dev/null; }
 echo "Modell|$(tr -d '\0' 2>/dev/null < /proc/device-tree/model)"
 echo "Hostname|$(hostname)"

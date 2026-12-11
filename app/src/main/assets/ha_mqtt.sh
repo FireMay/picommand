@@ -1,5 +1,6 @@
 #!/bin/bash
 # PiCommand -> Home Assistant (MQTT-Discovery)
+export LC_ALL=C  # einheitliche Ausgabe unabhängig von der Systemsprache
 # Wird von picommand-mqtt.timer regelmäßig aufgerufen. Einstellungen: /etc/picommand-mqtt.conf
 # Aufruf:  picommand-mqtt.sh            Werte senden (und Geräte-Erkennung stündlich auffrischen)
 #          picommand-mqtt.sh listen     auf Knöpfe aus Home Assistant warten (Neustart/Herunterfahren)
