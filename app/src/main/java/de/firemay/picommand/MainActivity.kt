@@ -64,6 +64,7 @@ import de.firemay.picommand.screens.PinoutScreen
 import de.firemay.picommand.screens.ProcessesScreen
 import de.firemay.picommand.screens.ServicesScreen
 import de.firemay.picommand.screens.DockerScreen
+import de.firemay.picommand.screens.DrivesScreen
 import de.firemay.picommand.screens.KodiScreen
 import de.firemay.picommand.screens.LogsScreen
 import de.firemay.picommand.screens.NetworkToolsScreen
@@ -263,6 +264,7 @@ fun AppNav() {
                     "docker" -> DockerScreen(d, back) { nav.navigate("help/$it?device=${d.id}") }
                     "logs" -> LogsScreen(d, back)
                     "network" -> NetworkToolsScreen(d, back)
+                    "drives" -> DrivesScreen(d, back)
                     "web" -> WebScreen(d, back)
                     "cron" -> CronScreen(d, back)
                     "bootconfig" -> BootConfigScreen(d, back)

@@ -65,15 +65,24 @@ jobs:
         env:
           MSG: ${{ github.event.head_commit.message }}
         run: |
-          printf '%s\n' "${MSG:-Neuer Build}" | { grep -v -E '^(Co-Authored-By|Claude-Session):' || true; } > notes.md
-          echo "" >> notes.md
-          echo "Build ${{ github.run_number }} · ${{ github.sha }}" >> notes.md
+          RUN=${{ github.run_number }}
+          DE=fastlane/metadata/android/de-DE/changelogs/$RUN.txt
+          EN=fastlane/metadata/android/en-US/changelogs/$RUN.txt
+          if [ -f "$DE" ]; then
+            { echo "## Deutsch"; cat "$DE"; echo; if [ -f "$EN" ]; then echo "## English"; cat "$EN"; echo; fi; } > notes.md
+          else
+            printf '%s\n' "${MSG:-Neuer Build}" | { grep -v -E '^(Co-Authored-By|Claude-Session):' || true; } > notes.md
+            echo "" >> notes.md
+          fi
+          echo "Build $RUN · ${{ github.sha }}" >> notes.md
+          VER=$(sed -n 's/.*versionName = "\([^"]*\)".*/\1/p' app/build.gradle.kts | head -1)
+          echo "VER=${VER:-?}" >> "$GITHUB_ENV"
 
       - name: Release mit APK erstellen
         uses: softprops/action-gh-release@v2
         with:
           tag_name: build-${{ github.run_number }}
-          name: PiCommand Build ${{ github.run_number }}
+          name: PiCommand ${{ env.VER }} (Build ${{ github.run_number }})
           body_path: notes.md
           make_latest: true
           files: PiCommand.apk

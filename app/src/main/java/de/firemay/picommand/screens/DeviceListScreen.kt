@@ -1,5 +1,6 @@
 package de.firemay.picommand.screens
 
+import androidx.compose.material.icons.filled.Feedback
 import de.firemay.picommand.i18n.tr
 import de.firemay.picommand.monitor.Monitor
 
@@ -102,6 +103,7 @@ fun DeviceListScreen(onOpen: (String) -> Unit, onAdd: () -> Unit, onEdit: (Strin
     val status = remember { mutableStateMapOf<String, Boolean?>() }
     var refreshTick by remember { mutableIntStateOf(0) }
     var toDelete by remember { mutableStateOf<Device?>(null) }
+    var feedback by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
 
@@ -166,6 +168,8 @@ fun DeviceListScreen(onOpen: (String) -> Unit, onAdd: () -> Unit, onEdit: (Strin
                         onClick = { topMenu = false; onSettings() })
                     DropdownMenuItem(text = { Text(tr("Hilfe & Anleitungen")) }, leadingIcon = { Icon(Icons.Filled.MenuBook, null) },
                         onClick = { topMenu = false; onHelp() })
+                    DropdownMenuItem(text = { Text(tr("Feedback / Fehler melden")) }, leadingIcon = { Icon(Icons.Filled.Feedback, null) },
+                        onClick = { topMenu = false; feedback = true })
                     DropdownMenuItem(text = { Text(tr("Über PiCommand")) }, leadingIcon = { Icon(Icons.Filled.Info, null) },
                         onClick = { topMenu = false; onAbout() })
                 }
@@ -307,6 +311,7 @@ fun DeviceListScreen(onOpen: (String) -> Unit, onAdd: () -> Unit, onEdit: (Strin
             onDismiss = { toDelete = null }
         )
     }
+    if (feedback) de.firemay.picommand.ui.FeedbackDialog(onDismiss = { feedback = false })
 }
 
 @Composable

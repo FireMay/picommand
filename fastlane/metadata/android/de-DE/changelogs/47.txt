@@ -1,0 +1,7 @@
+- Papierkorb im Datei-Manager: Gelöschtes 30 Tage wiederherstellbar
+- Docker: Container auf neue Versionen prüfen und mit einem Tipp aktualisieren (Compose)
+- Dienste: eigenen Autostart-Dienst für ein Skript anlegen
+- Neue Kachel Laufwerke: USB-Sticks und Festplatten einbinden, auch dauerhaft beim Start
+- SSH: Passwort-Anmeldung am Pi abschalten, wenn der Schlüssel funktioniert
+- Feedback / Fehler melden direkt aus der App
+- Update-Meldung zeigt jetzt, was neu ist

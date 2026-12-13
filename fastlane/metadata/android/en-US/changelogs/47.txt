@@ -1,0 +1,7 @@
+- Trash in the file manager: deleted items can be restored for 30 days
+- Docker: check containers for new versions and update with one tap (Compose)
+- Services: create your own autostart service for a script
+- New Drives tile: mount USB sticks and hard drives, also permanently at boot
+- SSH: switch off password login on the Pi once the key works
+- Feedback / report a bug right from the app
+- Update message now shows what is new

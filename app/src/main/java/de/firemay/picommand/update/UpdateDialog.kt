@@ -30,7 +30,7 @@ fun UpdateDialog(info: UpdateInfo, onDismiss: () -> Unit, onSkip: (() -> Unit)? 
         title = { Text(tr("Update verfügbar")) },
         text = {
             Column {
-                Text(tr("${info.title} (Build ${info.build})"))
+                Text(if (info.title.contains("(Build")) info.title else tr("${info.title} (Build ${info.build})"))
                 Text(
                     tr("Installiert: ${Updater.currentVersionName(context)} (Build ${Updater.currentBuild(context)})") +
                             (if (info.size > 0) tr(" · Download ${formatBytes(info.size)}") else ""),
@@ -38,11 +38,11 @@ fun UpdateDialog(info: UpdateInfo, onDismiss: () -> Unit, onSkip: (() -> Unit)? 
                     modifier = Modifier.padding(top = 4.dp)
                 )
                 if (info.notes.isNotBlank()) {
-                    Text(tr("Neu:"), style = MaterialTheme.typography.labelMedium, color = Muted, modifier = Modifier.padding(top = 12.dp))
+                    Text(tr("Was ist neu:"), style = MaterialTheme.typography.labelMedium, color = Muted, modifier = Modifier.padding(top = 12.dp))
                     Text(
                         info.notes,
                         style = MaterialTheme.typography.bodySmall,
-                        modifier = Modifier.heightIn(max = 200.dp).verticalScroll(rememberScrollState())
+                        modifier = Modifier.heightIn(max = 280.dp).verticalScroll(rememberScrollState())
                     )
                 }
                 Text(

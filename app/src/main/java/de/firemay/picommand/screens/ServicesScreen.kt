@@ -1,5 +1,9 @@
 package de.firemay.picommand.screens
 
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.LocalTextStyle
+import androidx.compose.material3.Checkbox
+import androidx.compose.material.icons.filled.Add
 import de.firemay.picommand.i18n.tr
 
 import android.widget.Toast
@@ -81,6 +85,7 @@ fun ServicesScreen(device: Device, onBack: () -> Unit) {
     var selected by remember { mutableStateOf<ServiceUnit?>(null) }
     var output by remember { mutableStateOf<Pair<String, String?>?>(null) }
     var running by remember { mutableStateOf(false) }
+    var create by remember { mutableStateOf(false) }
 
     LaunchedEffect(refresh) {
         loading = true
@@ -140,7 +145,10 @@ fun ServicesScreen(device: Device, onBack: () -> Unit) {
         title = tr("Dienste"),
         subtitle = tr("${shown.size} von ${units.size} · ${device.displayName}"),
         onBack = onBack,
-        actions = { IconButton(onClick = { refresh++ }) { Icon(Icons.Filled.Refresh, tr("Aktualisieren")) } }
+        actions = {
+            IconButton(onClick = { create = true }) { Icon(Icons.Filled.Add, tr("Eigenen Dienst anlegen")) }
+            IconButton(onClick = { refresh++ }) { Icon(Icons.Filled.Refresh, tr("Aktualisieren")) }
+        }
     ) { pad ->
         Column(Modifier.fillMaxSize().padding(pad)) {
             if (loading) LinearProgressIndicator(Modifier.fillMaxWidth())
@@ -210,4 +218,83 @@ fun ServicesScreen(device: Device, onBack: () -> Unit) {
     output?.let { (title, text) ->
         OutputDialog(title, text, running, onDismiss = { if (!running) output = null })
     }
+    if (create) {
+        NewServiceDialog(device, onDismiss = { create = false }, onCreate = { name, unit ->
+            create = false
+            output = tr("Dienst $name anlegen") to null
+            running = true
+            scope.launch {
+                val text = try {
+                    val f = "/etc/systemd/system/$name.service"
+                    val r = client.exec(client.sudo(
+                        "if [ -e $f ]; then echo '@@EXISTS@@'; exit 0; fi; " +
+                            de.firemay.picommand.ssh.b64Pipe(unit) + " > $f && systemctl daemon-reload && systemctl enable --now $name.service; " +
+                            "sleep 2; systemctl --no-pager --lines=15 status $name.service"), 60_000)
+                    if (r.out.contains("@@EXISTS@@")) tr("Es gibt schon einen Dienst mit dem Namen „$name“. Bitte einen anderen Namen wählen.")
+                    else tr("Angelegt: $f\nDer Dienst startet ab jetzt bei jedem Hochfahren automatisch.\n\n") + r.text
+                } catch (e: Exception) { tr("Fehler: ") + friendlyError(e) }
+                output = output?.first.orEmpty() to text
+                running = false
+                refresh++
+            }
+        })
+    }
+}
+
+/** Formular für einen eigenen systemd-Dienst (Autostart für ein Skript oder Programm) */
+@Composable
+private fun NewServiceDialog(device: Device, onDismiss: () -> Unit, onCreate: (String, String) -> Unit) {
+    var name by remember { mutableStateOf("") }
+    var desc by remember { mutableStateOf("") }
+    var cmd by remember { mutableStateOf("") }
+    var user by remember { mutableStateOf(device.user) }
+    var dir by remember { mutableStateOf("") }
+    var restart by remember { mutableStateOf(true) }
+    var network by remember { mutableStateOf(true) }
+    val cleanName = name.lowercase().replace(' ', '-').filter { it.isLetterOrDigit() || it in "-_" }
+    val valid = cleanName.isNotBlank() && cmd.trim().startsWith("/")
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(tr("Eigener Autostart-Dienst")) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(tr("Startet ein Skript oder Programm automatisch beim Hochfahren und hält es am Laufen."),
+                    style = MaterialTheme.typography.bodySmall, color = Muted)
+                OutlinedTextField(name, { name = it }, label = { Text(tr("Name")) }, singleLine = true,
+                    supportingText = { Text(if (cleanName.isBlank()) tr("z. B. mein-skript") else "$cleanName.service") })
+                OutlinedTextField(desc, { desc = it }, label = { Text(tr("Beschreibung (optional)")) }, singleLine = true)
+                OutlinedTextField(cmd, { cmd = it }, label = { Text(tr("Befehl")) },
+                    supportingText = { Text(tr("Mit vollem Pfad, z. B. /usr/bin/python3 /home/pi/skript.py")) },
+                    textStyle = LocalTextStyle.current.copy(fontFamily = FontFamily.Monospace))
+                OutlinedTextField(user, { user = it.trim() }, label = { Text(tr("Läuft als Benutzer")) }, singleLine = true)
+                OutlinedTextField(dir, { dir = it.trim() }, label = { Text(tr("Arbeitsordner (optional)")) }, singleLine = true)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Checkbox(restart, { restart = it }); Text(tr("Bei Absturz automatisch neu starten"))
+                }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Checkbox(network, { network = it }); Text(tr("Erst starten, wenn das Netzwerk da ist"))
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(enabled = valid, onClick = {
+                val unit = buildString {
+                    appendLine("[Unit]")
+                    appendLine("Description=" + desc.ifBlank { cleanName }.replace('\n', ' '))
+                    if (network) { appendLine("Wants=network-online.target"); appendLine("After=network-online.target") }
+                    appendLine()
+                    appendLine("[Service]")
+                    appendLine("ExecStart=" + cmd.trim().replace('\n', ' '))
+                    if (user.isNotBlank() && user != "root") appendLine("User=$user")
+                    if (dir.isNotBlank()) appendLine("WorkingDirectory=$dir")
+                    if (restart) { appendLine("Restart=on-failure"); appendLine("RestartSec=5") }
+                    appendLine()
+                    appendLine("[Install]")
+                    appendLine("WantedBy=multi-user.target")
+                }
+                onCreate(cleanName, unit)
+            }) { Text(tr("Anlegen & starten")) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(tr("Abbrechen")) } }
+    )
 }

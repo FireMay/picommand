@@ -1,5 +1,9 @@
 package de.firemay.picommand.screens
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.saveable.rememberSaveable
 import de.firemay.picommand.ui.PiGreen
@@ -148,6 +152,7 @@ fun FilesScreen(device: Device, onBack: () -> Unit, openPath: String? = null) {
 
     var renameTarget by remember { mutableStateOf<RemoteFile?>(null) }
     var deleteTarget by remember { mutableStateOf<RemoteFile?>(null) }
+    var showTrash by remember { mutableStateOf(false) }
     var infoTarget by remember { mutableStateOf<RemoteFile?>(null) }
     var newDialog by remember { mutableStateOf<String?>(null) } // "dir" oder "file"
     var pendingDownload by remember { mutableStateOf<RemoteFile?>(null) }
@@ -396,6 +401,8 @@ fun FilesScreen(device: Device, onBack: () -> Unit, openPath: String? = null) {
                             val v = showHidden
                             de.firemay.picommand.data.DeviceStore.update(device.id) { it.copy(showHidden = v) }
                         })
+                    DropdownMenuItem(text = { Text(tr("Papierkorb")) }, leadingIcon = { Icon(Icons.Filled.Delete, null) },
+                        onClick = { menu = false; showTrash = true })
                     DropdownMenuItem(text = { Text(tr("Neuer Ordner")) }, leadingIcon = { Icon(Icons.Filled.CreateNewFolder, null) },
                         onClick = { menu = false; newDialog = "dir" })
                     DropdownMenuItem(text = { Text(tr("Neue Datei")) }, leadingIcon = { Icon(Icons.Filled.NoteAdd, null) },
@@ -461,23 +468,49 @@ fun FilesScreen(device: Device, onBack: () -> Unit, openPath: String? = null) {
         }
     }
     deleteTarget?.let { f ->
-        ConfirmDialog(
-            tr("Löschen?"),
-            if (f.isDir) tr("Ordner \"${f.name}\" mit gesamtem Inhalt löschen?") else tr("Datei \"${f.name}\" löschen?"),
-            tr("Löschen"), danger = true,
-            onConfirm = {
-                run(tr("Lösche …")) {
-                    if (f.isDir && !f.isLink) {
-                        val r = client.exec("rm -rf " + shQuote(f.path))
-                        if (!r.ok) throw IllegalStateException(r.text)
-                    } else {
-                        client.sftp { it.rm(f.path) }
+        var permanent by remember(f.path) { mutableStateOf(f.path.contains("/.picommand-trash/")) }
+        AlertDialog(
+            onDismissRequest = { deleteTarget = null },
+            title = { Text(tr("Löschen?")) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(if (f.isDir) tr("Ordner \"${f.name}\" mit gesamtem Inhalt löschen?") else tr("Datei \"${f.name}\" löschen?"))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Checkbox(permanent, { permanent = it })
+                        Text(tr("Endgültig löschen (nicht in den Papierkorb)"), style = MaterialTheme.typography.bodySmall)
                     }
-                    reload++
+                    if (!permanent) Text(tr("Landet im Papierkorb und lässt sich 30 Tage lang wiederherstellen (Menü → Papierkorb)."),
+                        style = MaterialTheme.typography.bodySmall, color = Muted)
                 }
             },
-            onDismiss = { deleteTarget = null }
+            confirmButton = {
+                TextButton(onClick = {
+                    val perm = permanent
+                    deleteTarget = null
+                    run(tr("Lösche …")) {
+                        if (perm) {
+                            if (f.isDir && !f.isLink) {
+                                val r = client.exec("rm -rf " + shQuote(f.path))
+                                if (!r.ok) throw IllegalStateException(r.text)
+                            } else {
+                                client.sftp { it.rm(f.path) }
+                            }
+                        } else {
+                            val r = client.exec(Trash.moveCmd(f.path), 120_000)
+                            if (!r.out.contains("@@OK@@"))
+                                throw IllegalStateException(tr("Konnte nicht in den Papierkorb verschieben: ") + r.text +
+                                    tr("\nTipp: „Endgültig löschen“ wählen."))
+                            toast(tr("In den Papierkorb verschoben"))
+                        }
+                        reload++
+                    }
+                }) { Text(tr("Löschen"), color = Danger) }
+            },
+            dismissButton = { TextButton(onClick = { deleteTarget = null }) { Text(tr("Abbrechen")) } }
         )
+    }
+    if (showTrash) {
+        TrashDialog(client, onClose = { changed -> showTrash = false; if (changed) reload++ })
     }
     infoTarget?.let { f ->
         AlertDialog(
@@ -584,5 +617,95 @@ fun TextInputDialog(
             TextButton(enabled = value.isNotBlank(), onClick = { onConfirm(value.trim()); onDismiss() }) { Text("OK") }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(tr("Abbrechen")) } }
+    )
+}
+
+
+/** Papierkorb auf dem Pi: ~/.picommand-trash/<zeitstempel>/<datei> + .origin mit dem Originalpfad */
+private object Trash {
+    const val DIR = "\"\$HOME/.picommand-trash\""
+    fun moveCmd(path: String) =
+        "T=$DIR; mkdir -p \"\$T\" && id=\$(date +%Y%m%d-%H%M%S)-\$\$ && mkdir \"\$T/\$id\" && " +
+            "mv -- ${shQuote(path)} \"\$T/\$id/\" && printf '%s' ${shQuote(path)} > \"\$T/\$id/.origin\" && echo '@@OK@@'"
+    val listCmd =
+        "T=$DIR; [ -d \"\$T\" ] || exit 0; find \"\$T\" -mindepth 1 -maxdepth 1 -type d -mtime +30 -exec rm -rf {} + 2>/dev/null; " +
+            "for d in \"\$T\"/*/; do [ -f \"\$d.origin\" ] || continue; " +
+            "printf '%s|%s|%s\\n' \"\$(basename \"\$d\")\" \"\$(du -sh \"\$d\" 2>/dev/null | cut -f1)\" \"\$(cat \"\$d.origin\")\"; done"
+    fun restoreCmd(id: String) =
+        "T=$DIR; d=\"\$T/\"${shQuote(id)}; o=\$(cat \"\$d/.origin\") || exit 1; " +
+            "if [ -e \"\$o\" ]; then echo '@@EXISTS@@'; else mkdir -p \"\$(dirname \"\$o\")\" && " +
+            "mv -- \"\$d/\$(basename \"\$o\")\" \"\$o\" && rm -rf \"\$d\" && echo '@@OK@@'; fi"
+    fun deleteCmd(id: String) = "rm -rf $DIR/${shQuote(id)} && echo '@@OK@@'"
+    val emptyCmd = "rm -rf $DIR && echo '@@OK@@'"
+}
+
+private data class TrashEntry(val id: String, val size: String, val origin: String)
+
+@Composable
+private fun TrashDialog(client: de.firemay.picommand.ssh.SshClient, onClose: (Boolean) -> Unit) {
+    val scope = rememberCoroutineScope()
+    var entries by remember { mutableStateOf<List<TrashEntry>?>(null) }
+    var msg by remember { mutableStateOf<String?>(null) }
+    var busy by remember { mutableStateOf(false) }
+    var changed by remember { mutableStateOf(false) }
+    var reload by remember { mutableStateOf(0) }
+    LaunchedEffect(reload) {
+        entries = try {
+            client.exec(Trash.listCmd, 60_000).out.lines().filter { it.contains('|') }.map {
+                val p = it.split('|', limit = 3)
+                TrashEntry(p[0], p.getOrElse(1) { "" }, p.getOrElse(2) { "" })
+            }.sortedByDescending { it.id }
+        } catch (e: Exception) { msg = de.firemay.picommand.ssh.friendlyError(e); emptyList() }
+    }
+    fun act(cmd: String, ok: String) {
+        busy = true
+        scope.launch {
+            msg = try {
+                val r = client.exec(cmd, 120_000)
+                when {
+                    r.out.contains("@@EXISTS@@") -> tr("Am ursprünglichen Ort gibt es schon etwas mit diesem Namen – bitte erst umbenennen oder verschieben.")
+                    r.out.contains("@@OK@@") -> { changed = true; ok }
+                    else -> r.text
+                }
+            } catch (e: Exception) { de.firemay.picommand.ssh.friendlyError(e) }
+            busy = false
+            reload++
+        }
+    }
+    AlertDialog(
+        onDismissRequest = { onClose(changed) },
+        title = { Text(tr("Papierkorb")) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(tr("Gelöschtes bleibt 30 Tage hier und wird dann automatisch entfernt."), style = MaterialTheme.typography.bodySmall, color = Muted)
+                if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
+                msg?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+                val list = entries
+                when {
+                    list == null -> LinearProgressIndicator(Modifier.fillMaxWidth())
+                    list.isEmpty() -> Text(tr("Der Papierkorb ist leer."))
+                    else -> LazyColumn(Modifier.heightIn(max = 380.dp)) {
+                        items(list, key = { it.id }) { e ->
+                            Column(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
+                                Text(e.origin.substringAfterLast('/'), fontWeight = FontWeight.SemiBold)
+                                Text(e.origin.substringBeforeLast('/').ifBlank { "/" } + " · " + e.size + " · " +
+                                    e.id.take(8).let { "${it.substring(6, 8)}.${it.substring(4, 6)}.${it.substring(0, 4)}" },
+                                    style = MaterialTheme.typography.bodySmall, color = Muted)
+                                Row {
+                                    TextButton(enabled = !busy, onClick = { act(Trash.restoreCmd(e.id), tr("Wiederhergestellt")) }) { Text(tr("Wiederherstellen")) }
+                                    TextButton(enabled = !busy, onClick = { act(Trash.deleteCmd(e.id), tr("Endgültig gelöscht")) }) { Text(tr("Endgültig löschen"), color = Danger) }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = { onClose(changed) }) { Text(tr("Schließen")) } },
+        dismissButton = {
+            if (!entries.isNullOrEmpty()) TextButton(enabled = !busy, onClick = { act(Trash.emptyCmd, tr("Papierkorb geleert")) }) {
+                Text(tr("Leeren"), color = Danger)
+            }
+        }
     )
 }

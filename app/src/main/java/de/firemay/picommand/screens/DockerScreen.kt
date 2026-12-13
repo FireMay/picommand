@@ -1,5 +1,8 @@
 package de.firemay.picommand.screens
 
+import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.filled.SystemUpdate
 import de.firemay.picommand.i18n.tr
 
 import androidx.compose.foundation.background
@@ -74,6 +77,7 @@ fun DockerScreen(device: Device, onBack: () -> Unit, onHelp: (String) -> Unit = 
     var output by remember { mutableStateOf<Pair<String, String?>?>(null) }
     var running by remember { mutableStateOf(false) }
     var missing by remember { mutableStateOf<MissingTool?>(null) }
+    var updCheck by remember { mutableStateOf(false) }
 
     fun docker(args: String): String = if (useSudo) client.sudo("docker $args") else "docker $args"
 
@@ -151,7 +155,11 @@ fun DockerScreen(device: Device, onBack: () -> Unit, onHelp: (String) -> Unit = 
         title = "Docker",
         subtitle = tr("${containers.count { it.state == "running" }} von ${containers.size} laufen · ${device.displayName}"),
         onBack = onBack,
-        actions = { IconButton(onClick = { refresh++ }) { Icon(Icons.Filled.Refresh, tr("Aktualisieren")) } }
+        actions = {
+            if (missing == null && containers.isNotEmpty())
+                IconButton(onClick = { updCheck = true }) { Icon(Icons.Filled.SystemUpdate, tr("Auf neue Versionen prüfen")) }
+            IconButton(onClick = { refresh++ }) { Icon(Icons.Filled.Refresh, tr("Aktualisieren")) }
+        }
     ) { pad ->
         Column(Modifier.fillMaxSize().padding(pad)) {
             if (loading) LinearProgressIndicator(Modifier.fillMaxWidth())
@@ -219,7 +227,117 @@ fun DockerScreen(device: Device, onBack: () -> Unit, onHelp: (String) -> Unit = 
             confirmButton = { TextButton(onClick = { selected = null }) { Text(tr("Schließen")) } }
         )
     }
+    if (updCheck) {
+        DockerUpdateDialog(client, { args -> docker(args) }, onClose = { changed -> updCheck = false; if (changed) refresh++ })
+    }
     output?.let { (title, text) ->
         OutputDialog(title, text, running, onDismiss = { if (!running) output = null })
     }
+}
+
+
+private data class DockerUpdate(val name: String, val image: String, val dir: String, val service: String, val files: String)
+
+/** Zieht für alle Container das Image neu und zeigt, welche eine neuere Version haben. Compose-Container lassen sich direkt neu erstellen. */
+@Composable
+private fun DockerUpdateDialog(client: de.firemay.picommand.ssh.SshClient, docker: (String) -> String, onClose: (Boolean) -> Unit) {
+    val scope = rememberCoroutineScope()
+    var phase by remember { mutableStateOf("ask") } // ask, checking, result
+    var updates by remember { mutableStateOf<List<DockerUpdate>>(emptyList()) }
+    var log by remember { mutableStateOf("") }
+    var busy by remember { mutableStateOf<String?>(null) }
+    var changed by remember { mutableStateOf(false) }
+    var done by remember { mutableStateOf(setOf<String>()) }
+
+    fun check() {
+        phase = "checking"
+        scope.launch {
+            try {
+                // Für jedes Image einmal ziehen, dann Image-ID des Containers mit der neuesten vergleichen
+                val viaSudo = docker("").contains("sudo")
+                val script = "D=docker; " +
+                    "for c in \$(\$D ps -a --format '{{.Names}}'); do " +
+                    "img=\$(\$D inspect -f '{{.Config.Image}}' \"\$c\"); cur=\$(\$D inspect -f '{{.Image}}' \"\$c\"); " +
+                    "case \"\$img\" in sha256:*) continue;; esac; " +
+                    "\$D pull -q \"\$img\" >/dev/null 2>&1; new=\$(\$D image inspect -f '{{.Id}}' \"\$img\" 2>/dev/null); " +
+                    "dir=\$(\$D inspect -f '{{index .Config.Labels \"com.docker.compose.project.working_dir\"}}' \"\$c\"); " +
+                    "svc=\$(\$D inspect -f '{{index .Config.Labels \"com.docker.compose.service\"}}' \"\$c\"); " +
+                    "fil=\$(\$D inspect -f '{{index .Config.Labels \"com.docker.compose.project.config_files\"}}' \"\$c\"); " +
+                    "[ -n \"\$new\" ] && [ \"\$cur\" != \"\$new\" ] && echo \"UPD|\$c|\$img|\$dir|\$svc|\$fil\"; done; echo '@@DONE@@'"
+                val r = client.exec(if (viaSudo) client.sudo(script) else script, 30 * 60_000)
+                updates = r.out.lines().filter { it.startsWith("UPD|") }.map {
+                    val p = it.split('|')
+                    DockerUpdate(p.getOrElse(1) { "" }, p.getOrElse(2) { "" }, p.getOrElse(3) { "" }, p.getOrElse(4) { "" }, p.getOrElse(5) { "" })
+                }
+                if (!r.out.contains("@@DONE@@")) log = r.text.takeLast(2000)
+            } catch (e: Exception) {
+                log = de.firemay.picommand.ssh.friendlyError(e)
+            }
+            phase = "result"
+        }
+    }
+
+    fun recreate(u: DockerUpdate) {
+        busy = u.name
+        scope.launch {
+            try {
+                val files = u.files.split(',').filter { it.isNotBlank() }.joinToString(" ") { "-f " + shQuote(it) }
+                val cmd = "cd ${shQuote(u.dir)} && (docker compose $files up -d ${shQuote(u.service)} 2>&1 || docker-compose $files up -d ${shQuote(u.service)} 2>&1)"
+                val r = client.exec(if (docker("").contains("sudo")) client.sudo(cmd) else cmd, 15 * 60_000)
+                log = r.text.takeLast(2000)
+                if (r.ok) { done = done + u.name; changed = true }
+            } catch (e: Exception) {
+                log = de.firemay.picommand.ssh.friendlyError(e)
+            }
+            busy = null
+        }
+    }
+
+    AlertDialog(
+        onDismissRequest = { if (phase != "checking" && busy == null) onClose(changed) },
+        title = { Text(tr("Container-Updates")) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                when (phase) {
+                    "ask" -> Text(tr("PiCommand lädt für jeden Container die neueste Version des Images herunter und vergleicht sie mit der laufenden. Laufende Container werden dabei nicht verändert.\n\nDas kann je nach Anzahl und Internet einige Minuten dauern."))
+                    "checking" -> {
+                        LinearProgressIndicator(Modifier.fillMaxWidth())
+                        Text(tr("Prüfe und lade neue Versionen … bitte warten."))
+                    }
+                    else -> {
+                        if (updates.isEmpty()) Text(tr("Alle Container sind auf dem neuesten Stand."), color = PiGreen)
+                        else {
+                            Text(tr("Für diese Container gibt es eine neuere Version. Die neue Version ist schon heruntergeladen, der Container läuft aber noch mit der alten."),
+                                style = MaterialTheme.typography.bodySmall, color = Muted)
+                            updates.forEach { u ->
+                                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)) {
+                                    Column(Modifier.fillMaxWidth().padding(10.dp)) {
+                                        Text(u.name, fontWeight = FontWeight.SemiBold)
+                                        Text(u.image, style = MaterialTheme.typography.bodySmall, color = Muted)
+                                        when {
+                                            u.name in done -> Text(tr("✓ Mit neuer Version neu gestartet"), color = PiGreen)
+                                            u.dir.isNotBlank() && u.service.isNotBlank() -> TextButton(enabled = busy == null, onClick = { recreate(u) }) {
+                                                Text(if (busy == u.name) tr("Aktualisiere …") else tr("Jetzt aktualisieren"))
+                                            }
+                                            else -> Text(tr("Nicht mit Docker Compose erstellt – der Container muss mit seinen ursprünglichen Einstellungen neu angelegt werden (z. B. über Portainer oder den ursprünglichen docker-run-Befehl)."),
+                                                style = MaterialTheme.typography.bodySmall, color = Amber)
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        if (log.isNotBlank()) Text(log, fontFamily = FontFamily.Monospace, fontSize = 11.sp, color = Muted)
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            when (phase) {
+                "ask" -> TextButton(onClick = { check() }) { Text(tr("Prüfen")) }
+                "result" -> TextButton(enabled = busy == null, onClick = { onClose(changed) }) { Text(tr("Schließen")) }
+                else -> {}
+            }
+        },
+        dismissButton = { if (phase == "ask") TextButton(onClick = { onClose(false) }) { Text(tr("Abbrechen")) } }
+    )
 }

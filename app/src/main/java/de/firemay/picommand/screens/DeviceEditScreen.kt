@@ -1,5 +1,6 @@
 package de.firemay.picommand.screens
 
+import de.firemay.picommand.ui.ConfirmDialog
 import de.firemay.picommand.i18n.tr
 
 import de.firemay.picommand.ui.Amber
@@ -294,6 +295,78 @@ fun DeviceEditScreen(
                 Text(tr("Dafür muss zuerst das Passwort eingetragen sein."), style = MaterialTheme.typography.bodySmall, color = Muted)
             }
             keyResult?.let { (ok, msg) -> Text((if (ok) "✓ " else "✗ ") + msg, color = if (ok) PiGreen else Danger) }
+
+            // ---------- Passwort-Anmeldung am Pi abschalten ----------
+            if (useKey && key.isNotBlank() && password.isNotEmpty() && user != "root") {
+                var pwBusy by remember { mutableStateOf(false) }
+                var pwMsg by remember { mutableStateOf<Pair<Boolean, String>?>(null) }
+                var askDisable by remember { mutableStateOf(false) }
+                Text(tr("Passwort-Anmeldung am Pi"), style = MaterialTheme.typography.titleSmall, color = Muted,
+                    modifier = Modifier.padding(top = 12.dp))
+                Text(
+                    tr("Wenn die Schlüssel-Anmeldung funktioniert, kannst du die Anmeldung per Passwort am Pi ganz abschalten. ") +
+                        tr("Dann kann niemand mehr Passwörter durchprobieren. Andere Geräte (PC, zweites Handy) brauchen danach ebenfalls einen Schlüssel."),
+                    style = MaterialTheme.typography.bodySmall, color = Muted
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(enabled = !pwBusy, onClick = { askDisable = true }) { Text(tr("Abschalten")) }
+                    OutlinedButton(enabled = !pwBusy, onClick = {
+                        pwBusy = true; pwMsg = null
+                        scope.launch {
+                            pwMsg = try {
+                                val c = de.firemay.picommand.ssh.SshClient(build())
+                                try {
+                                    val r = c.exec(c.sudo("rm -f /etc/ssh/sshd_config.d/10-picommand.conf && sshd -t && " +
+                                        "(systemctl reload ssh 2>/dev/null || systemctl reload sshd) && echo '@@OK@@'"), 30_000)
+                                    if (!r.out.contains("@@OK@@")) throw IllegalStateException(r.text)
+                                } finally { c.disconnect() }
+                                true to tr("Passwort-Anmeldung ist wieder erlaubt.")
+                            } catch (e: Exception) { false to friendlyError(e) } finally { pwBusy = false }
+                        }
+                    }) { Text(tr("Wieder erlauben")) }
+                }
+                pwMsg?.let { (ok, msg) -> Text((if (ok) "✓ " else "✗ ") + msg, color = if (ok) PiGreen else Danger) }
+                if (askDisable) {
+                    ConfirmDialog(
+                        tr("Passwort-Anmeldung abschalten?"),
+                        tr("PiCommand prüft zuerst, ob die Anmeldung nur mit dem Schlüssel klappt, und schaltet erst dann ab. ") +
+                            tr("Danach kommst du nur noch mit diesem Schlüssel (oder am Pi selbst mit Tastatur) hinein. Rückgängig machen geht hier über „Wieder erlauben“."),
+                        tr("Abschalten"), danger = true,
+                        onConfirm = {
+                            askDisable = false
+                            pwBusy = true; pwMsg = null
+                            scope.launch {
+                                pwMsg = try {
+                                    val d = build()
+                                    // 1. Gegenprobe: nur Schlüssel, ohne Passwort
+                                    val keyOnly = de.firemay.picommand.ssh.SshClient(d.copy(password = ""))
+                                    try {
+                                        if (!keyOnly.exec("echo ok", 15_000).out.contains("ok"))
+                                            throw IllegalStateException(tr("Anmeldung nur mit Schlüssel klappt nicht – Abbruch, nichts geändert."))
+                                    } finally { keyOnly.disconnect() }
+                                    // 2. Abschalten über eine eigene Datei in sshd_config.d (sauber rückgängig zu machen)
+                                    val c = de.firemay.picommand.ssh.SshClient(d)
+                                    try {
+                                        val r = c.exec(c.sudo(
+                                            "grep -qE '^[[:space:]]*Include[[:space:]]+/etc/ssh/sshd_config.d' /etc/ssh/sshd_config || { echo '@@NOINC@@'; exit 0; }; " +
+                                                "mkdir -p /etc/ssh/sshd_config.d && " +
+                                                "printf 'PasswordAuthentication no\nKbdInteractiveAuthentication no\n' > /etc/ssh/sshd_config.d/10-picommand.conf && " +
+                                                "if sshd -t; then (systemctl reload ssh 2>/dev/null || systemctl reload sshd) && echo '@@OK@@'; " +
+                                                "else rm -f /etc/ssh/sshd_config.d/10-picommand.conf; echo '@@BAD@@'; fi"), 30_000)
+                                        when {
+                                            r.out.contains("@@NOINC@@") -> throw IllegalStateException(tr("Dieses System liest keine Zusatzdateien für SSH ein. Bitte von Hand in /etc/ssh/sshd_config ändern (siehe Hilfe „SSH-Schlüssel“)."))
+                                            r.out.contains("@@BAD@@") -> throw IllegalStateException(tr("SSH-Prüfung fehlgeschlagen – nichts geändert."))
+                                            !r.out.contains("@@OK@@") -> throw IllegalStateException(r.text)
+                                        }
+                                    } finally { c.disconnect() }
+                                    true to tr("Passwort-Anmeldung am Pi ist abgeschaltet. Nur noch Schlüssel funktionieren.")
+                                } catch (e: Exception) { false to friendlyError(e) } finally { pwBusy = false }
+                            }
+                        },
+                        onDismiss = { askDisable = false }
+                    )
+                }
+            }
 
             // ---------- Host-Schlüssel ----------
             Text(tr("Host-Schlüssel des Pi"), style = MaterialTheme.typography.titleSmall, color = Muted,
