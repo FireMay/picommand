@@ -67,6 +67,8 @@ import de.firemay.picommand.screens.DockerScreen
 import de.firemay.picommand.screens.DrivesScreen
 import de.firemay.picommand.screens.DoctorScreen
 import de.firemay.picommand.screens.BackupScreen
+import de.firemay.picommand.screens.AppStoreScreen
+import de.firemay.picommand.screens.TailscaleScreen
 import de.firemay.picommand.screens.KodiScreen
 import de.firemay.picommand.screens.LogsScreen
 import de.firemay.picommand.screens.NetworkToolsScreen
@@ -269,6 +271,8 @@ fun AppNav() {
                     "drives" -> DrivesScreen(d, back)
                     "doctor" -> DoctorScreen(d, back)
                     "backup" -> BackupScreen(d, back)
+                    "appstore" -> AppStoreScreen(d, back)
+                    "tailscale" -> TailscaleScreen(d, back)
                     "web" -> WebScreen(d, back)
                     "cron" -> CronScreen(d, back)
                     "bootconfig" -> BootConfigScreen(d, back)

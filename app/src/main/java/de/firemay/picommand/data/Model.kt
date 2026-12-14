@@ -41,7 +41,9 @@ data class Device(
     val kodiDir: String = "",
     val kodiPort: Int = 8080,
     val kodiUser: String = "kodi",
-    val kodiPassword: String = ""
+    val kodiPassword: String = "",
+    /** Zweite Adresse für unterwegs (z. B. Tailscale) – wird genutzt, wenn [host] nicht erreichbar ist */
+    val altHost: String = ""
 ) {
     val isLibreElec: Boolean get() = os == "libreelec" || os == "coreelec"
     val hasKodi: Boolean get() = kodiDir.isNotBlank()
@@ -64,6 +66,7 @@ data class Device(
         put("fileBookmarks", JSONArray(fileBookmarks))
         put("os", os); put("kodiDir", kodiDir)
         put("kodiPort", kodiPort); put("kodiUser", kodiUser); put("kodiPassword", kodiPassword)
+        put("altHost", altHost)
     }
 
     companion object {
@@ -103,7 +106,8 @@ data class Device(
                 kodiDir = o.optString("kodiDir"),
                 kodiPort = o.optInt("kodiPort", 8080),
                 kodiUser = o.optString("kodiUser", "kodi"),
-                kodiPassword = o.optString("kodiPassword")
+                kodiPassword = o.optString("kodiPassword"),
+                altHost = o.optString("altHost")
             )
         }
     }

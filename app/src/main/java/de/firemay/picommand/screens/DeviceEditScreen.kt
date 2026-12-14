@@ -74,6 +74,7 @@ fun DeviceEditScreen(
 
     var name by remember { mutableStateOf(original.name) }
     var host by remember { mutableStateOf(original.host) }
+    var altHost by remember { mutableStateOf(original.altHost) }
     var port by remember { mutableStateOf(original.port.toString()) }
     var user by remember { mutableStateOf(original.user) }
     var password by remember { mutableStateOf(original.password) }
@@ -97,6 +98,7 @@ fun DeviceEditScreen(
     fun build(): Device = original.copy(
         name = name.trim(),
         host = host.trim(),
+        altHost = altHost.trim(),
         port = port.toIntOrNull() ?: 22,
         user = user.trim(),
         password = password,
@@ -139,6 +141,10 @@ fun DeviceEditScreen(
                 OutlinedTextField(port, { port = it.filter(Char::isDigit) }, label = { Text("Port") }, singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.weight(0.4f))
             }
+            OutlinedTextField(altHost, { altHost = it.trim() }, label = { Text(tr("Adresse unterwegs (optional)")) }, singleLine = true,
+                supportingText = { Text(tr("z. B. die Tailscale-Adresse 100.x.y.z – wird automatisch genutzt, wenn die normale Adresse nicht erreichbar ist.")) },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, autoCorrect = false, capitalization = KeyboardCapitalization.None),
+                modifier = Modifier.fillMaxWidth())
             OutlinedTextField(
                 user, { user = it.trim() }, label = { Text(tr("Benutzer")) }, singleLine = true,
                 // keine Autokorrektur / Großschreibung – sonst wird aus "pi" schnell "Pi"

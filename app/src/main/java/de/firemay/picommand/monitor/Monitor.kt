@@ -136,7 +136,7 @@ object Monitor {
 
     /** Misst den Zustand eines Geräts. */
     suspend fun measure(device: Device): DeviceStatus {
-        if (!isReachable(device.host, device.port, 3000)) return DeviceStatus(online = false)
+        if (!isReachable(device, 3000)) return DeviceStatus(online = false)
         val client = SshClient(device)
         return try {
             val r = withTimeoutOrNull(25_000) { client.script("status.sh", timeoutMs = 20_000) }

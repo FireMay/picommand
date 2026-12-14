@@ -106,7 +106,7 @@ fun OverviewScreen(onBack: () -> Unit, onOpen: (String) -> Unit) {
 }
 
 private suspend fun measureLive(d: Device): DeviceStatus {
-    if (!isReachable(d.host, d.port, 2500)) return DeviceStatus(online = false)
+    if (!isReachable(d, 2500)) return DeviceStatus(online = false)
     return try {
         val r = SshManager.get(d).script("status.sh", timeoutMs = 15_000)
         val line = r.out.lines().firstOrNull { it.startsWith("STATUS|") }

@@ -107,10 +107,10 @@ fun DeviceListScreen(onOpen: (String) -> Unit, onAdd: () -> Unit, onEdit: (Strin
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
 
-    LaunchedEffect(devices.map { it.host to it.port }, refreshTick) {
+    LaunchedEffect(devices.map { Triple(it.host, it.port, it.altHost) }, refreshTick) {
         devices.forEach { d ->
             status[d.id] = null
-            launch { status[d.id] = isReachable(d.host, d.port) }
+            launch { status[d.id] = isReachable(d) }
         }
     }
 

@@ -77,7 +77,7 @@ class SshClient(val device: Device, private val onHostKeyLearned: ((String, Stri
             val pass = device.keyPassphrase.takeIf { it.isNotEmpty() }?.toByteArray()
             jsch.addIdentity("key-${device.id}", device.privateKey.trim().toByteArray(), null, pass)
         }
-        val s = jsch.getSession(device.user, device.host, device.port)
+        val s = jsch.getSession(device.user, effectiveHostBlocking(device), device.port)
         // Umlaute in die übliche (zusammengesetzte) Form bringen – manche Tastaturen liefern sie zerlegt
         if (device.password.isNotEmpty()) s.setPassword(java.text.Normalizer.normalize(device.password, java.text.Normalizer.Form.NFC))
         // Liefert das Passwort auch für "keyboard-interactive" (manche Pis/PAM-Setups verlangen das)
@@ -225,12 +225,42 @@ object SshManager {
     }
 
     private fun sameConnection(a: Device, b: Device) =
-        a.host == b.host && a.port == b.port && a.user == b.user && a.password == b.password &&
+        a.host == b.host && a.altHost == b.altHost && a.port == b.port && a.user == b.user && a.password == b.password &&
                 a.privateKey == b.privateKey && a.keyPassphrase == b.keyPassphrase && a.python == b.python
 
     fun disconnect(id: String) {
         clients.remove(id)?.disconnect()
     }
+}
+
+/** Merkt sich pro Gerät, über welche Adresse es zuletzt erreichbar war (für die Anzeige) */
+val activeHosts = java.util.concurrent.ConcurrentHashMap<String, String>()
+
+private fun reachableBlocking(host: String, port: Int, timeoutMs: Int): Boolean =
+    try { Socket().use { it.connect(InetSocketAddress(host, port), timeoutMs) }; true } catch (e: Exception) { false }
+
+/**
+ * Wählt die Adresse: normale Adresse, wenn erreichbar, sonst die Adresse für unterwegs (z. B. Tailscale).
+ * Ohne Zweitadresse wird immer [Device.host] genommen. Blockiert kurz – nur aus IO-Threads aufrufen.
+ */
+fun effectiveHostBlocking(device: Device): String {
+    val alt = device.altHost.trim()
+    if (alt.isEmpty() || alt == device.host) return device.host
+    val host = when {
+        reachableBlocking(device.host, device.port, 1500) -> device.host
+        reachableBlocking(alt, device.port, 4000) -> alt
+        else -> device.host
+    }
+    activeHosts[device.id] = host
+    return host
+}
+
+/** Erreichbarkeit eines Geräts – prüft auch die Adresse für unterwegs */
+suspend fun isReachable(device: Device, timeoutMs: Int = 1500): Boolean = withContext(Dispatchers.IO) {
+    if (reachableBlocking(device.host, device.port, timeoutMs)) { activeHosts[device.id] = device.host; true }
+    else if (device.altHost.isNotBlank() && reachableBlocking(device.altHost.trim(), device.port, timeoutMs + 2500)) {
+        activeHosts[device.id] = device.altHost.trim(); true
+    } else false
 }
 
 suspend fun isReachable(host: String, port: Int, timeoutMs: Int = 1500): Boolean =

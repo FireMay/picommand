@@ -1,0 +1,3 @@
+- New App store tile: install Pi-hole, AdGuard, Home Assistant, Mosquitto, Zigbee2MQTT, Node-RED, Jellyfin, Nextcloud, Syncthing, Portainer, Uptime Kuma and Heimdall with one tap
+- New Tailscale tile: install, log in, share home network, exit node
+- On-the-go address: PiCommand automatically switches to a second address (e.g. Tailscale) when the Pi is not reachable at home

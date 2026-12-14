@@ -1,0 +1,3 @@
+- Neue Kachel App-Store: Pi-hole, AdGuard, Home Assistant, Mosquitto, Zigbee2MQTT, Node-RED, Jellyfin, Nextcloud, Syncthing, Portainer, Uptime Kuma und Heimdall mit einem Tipp installieren
+- Neue Kachel Tailscale: installieren, anmelden, Heimnetz freigeben, Exit-Node
+- Adresse für unterwegs: PiCommand wechselt automatisch auf die zweite Adresse (z. B. Tailscale), wenn der Pi zu Hause nicht erreichbar ist

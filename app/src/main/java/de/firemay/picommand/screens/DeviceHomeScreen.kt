@@ -85,13 +85,14 @@ import de.firemay.picommand.ui.Raspberry
 import kotlinx.coroutines.launch
 
 /** Funktionen, die unter LibreELEC nicht laufen (kein apt, kein Python, schreibgeschütztes System) */
-private val LIBREELEC_UNSUPPORTED = setOf("docker", "homeassistant", "notify", "sensors", "camera", "gpio", "drives")
+private val LIBREELEC_UNSUPPORTED = setOf("docker", "homeassistant", "notify", "sensors", "camera", "gpio", "drives", "appstore", "tailscale")
 
 private data class Feature(val key: String, val title: String, val icon: Int)
 
 private val features = listOf(
     Feature("dashboard", "Monitor", R.drawable.menu_dashboard),
     Feature("doctor", tr("Pi-Doktor"), R.drawable.menu_doctor),
+    Feature("appstore", tr("App-Store"), R.drawable.menu_appstore),
     Feature("terminal", "Terminal", R.drawable.menu_terminal),
     Feature("files", tr("Dateien"), R.drawable.menu_files),
     Feature("commands", tr("Befehle"), R.drawable.menu_commands),
@@ -100,6 +101,7 @@ private val features = listOf(
     Feature("docker", "Docker", R.drawable.menu_docker),
     Feature("logs", "Logs", R.drawable.menu_logs),
     Feature("network", tr("Netzwerk"), R.drawable.menu_network),
+    Feature("tailscale", "Tailscale", R.drawable.menu_tailscale),
     Feature("drives", tr("Laufwerke"), R.drawable.menu_drives),
     Feature("backup", tr("Backup"), R.drawable.menu_backup),
     Feature("web", tr("Web-UIs"), R.drawable.menu_web),
@@ -168,7 +170,7 @@ fun DeviceHomeScreen(device: Device, onBack: () -> Unit, onOpen: (String) -> Uni
 
     PiScaffold(
         title = device.displayName,
-        subtitle = "${device.user}@${device.host}",
+        subtitle = "${device.user}@${de.firemay.picommand.ssh.activeHosts[device.id] ?: device.host}",
         onBack = onBack,
         actions = {
             IconButton(onClick = { customize = true }) { Icon(Icons.Filled.Tune, tr("Kacheln anpassen")) }

@@ -1,0 +1,117 @@
+[
+  {
+    "id": "pihole", "name": "Pi-hole", "category": "net",
+    "de": "Werbeblocker für das ganze Heimnetz. Danach im Router den Pi als DNS-Server eintragen.",
+    "en": "Ad blocker for your whole home network. Afterwards set the Pi as DNS server in your router.",
+    "port": 8081, "path": "/admin", "https": false,
+    "ports": [53, 8081],
+    "params": [{"key": "password", "de": "Passwort für die Weboberfläche", "en": "Web interface password", "type": "password"}],
+    "compose": "services:\n  pihole:\n    container_name: pihole\n    image: pihole/pihole:latest\n    ports:\n      - \"53:53/tcp\"\n      - \"53:53/udp\"\n      - \"8081:80/tcp\"\n    environment:\n      TZ: \"{{TZ}}\"\n      FTLCONF_webserver_api_password: \"{{password}}\"\n      FTLCONF_dns_listeningMode: \"all\"\n    volumes:\n      - ./etc-pihole:/etc/pihole\n    cap_add:\n      - SYS_NICE\n    restart: unless-stopped\n"
+  },
+  {
+    "id": "adguard", "name": "AdGuard Home", "category": "net",
+    "de": "Werbe- und Trackerblocker als Alternative zu Pi-hole. Einrichtung im Browser (Port 3000), danach Weboberfläche auf Port 8083. Nicht zusammen mit Pi-hole.",
+    "en": "Ad and tracker blocker, alternative to Pi-hole. Setup in the browser (port 3000), then web UI on port 8083. Not together with Pi-hole.",
+    "port": 3000, "path": "/", "https": false,
+    "ports": [53, 3000, 8083],
+    "params": [],
+    "compose": "services:\n  adguard:\n    container_name: adguard\n    image: adguard/adguardhome:latest\n    ports:\n      - \"53:53/tcp\"\n      - \"53:53/udp\"\n      - \"3000:3000/tcp\"\n      - \"8083:80/tcp\"\n    volumes:\n      - ./work:/opt/adguardhome/work\n      - ./conf:/opt/adguardhome/conf\n    restart: unless-stopped\n"
+  },
+  {
+    "id": "homeassistant", "name": "Home Assistant", "category": "home",
+    "de": "Smart-Home-Zentrale (Container-Version, ohne Add-ons). Erste Einrichtung im Browser auf Port 8123.",
+    "en": "Smart home hub (container version, without add-ons). First setup in the browser on port 8123.",
+    "port": 8123, "path": "/", "https": false,
+    "ports": [8123],
+    "params": [],
+    "compose": "services:\n  homeassistant:\n    container_name: homeassistant\n    image: ghcr.io/home-assistant/home-assistant:stable\n    volumes:\n      - ./config:/config\n      - /etc/localtime:/etc/localtime:ro\n      - /run/dbus:/run/dbus:ro\n    environment:\n      TZ: \"{{TZ}}\"\n    privileged: true\n    network_mode: host\n    restart: unless-stopped\n"
+  },
+  {
+    "id": "mosquitto", "name": "Mosquitto (MQTT)", "category": "home",
+    "de": "MQTT-Broker – Grundlage für Zigbee2MQTT, Tasmota, Shelly und Home Assistant. Mit Benutzer und Passwort abgesichert.",
+    "en": "MQTT broker – basis for Zigbee2MQTT, Tasmota, Shelly and Home Assistant. Secured with user and password.",
+    "port": 0, "path": "", "https": false,
+    "ports": [1883],
+    "params": [
+      {"key": "mqttuser", "de": "MQTT-Benutzer", "en": "MQTT user", "type": "text", "default": "mqtt"},
+      {"key": "password", "de": "MQTT-Passwort", "en": "MQTT password", "type": "password"}
+    ],
+    "prepare": "mkdir -p config data log && printf 'listener 1883\\nallow_anonymous false\\npassword_file /mosquitto/config/passwd\\npersistence true\\npersistence_location /mosquitto/data/\\nlog_dest stdout\\n' > config/mosquitto.conf && touch config/passwd && chown -R 1883:1883 config data log",
+    "post": "docker exec mosquitto mosquitto_passwd -b /mosquitto/config/passwd '{{mqttuser}}' '{{password}}' && docker exec mosquitto chmod 0700 /mosquitto/config/passwd && docker restart mosquitto >/dev/null && echo 'MQTT-Benutzer angelegt / user created'",
+    "compose": "services:\n  mosquitto:\n    container_name: mosquitto\n    image: eclipse-mosquitto:2\n    ports:\n      - \"1883:1883\"\n    volumes:\n      - ./config:/mosquitto/config\n      - ./data:/mosquitto/data\n      - ./log:/mosquitto/log\n    restart: unless-stopped\n"
+  },
+  {
+    "id": "zigbee2mqtt", "name": "Zigbee2MQTT", "category": "home",
+    "de": "Zigbee-Geräte ohne Hersteller-Cloud. Braucht einen Zigbee-USB-Stick und einen MQTT-Broker (z. B. Mosquitto). Einrichtung im Browser auf Port 8080.",
+    "en": "Zigbee devices without vendor cloud. Needs a Zigbee USB stick and an MQTT broker (e.g. Mosquitto). Setup in the browser on port 8080.",
+    "port": 8080, "path": "/", "https": false,
+    "ports": [8080],
+    "params": [{"key": "serial", "de": "Zigbee-Stick", "en": "Zigbee stick", "type": "serial"}],
+    "compose": "services:\n  zigbee2mqtt:\n    container_name: zigbee2mqtt\n    image: koenkk/zigbee2mqtt:latest\n    ports:\n      - \"8080:8080\"\n    volumes:\n      - ./data:/app/data\n      - /run/udev:/run/udev:ro\n    devices:\n      - \"{{serial}}:/dev/ttyACM0\"\n    environment:\n      TZ: \"{{TZ}}\"\n    restart: unless-stopped\n"
+  },
+  {
+    "id": "nodered", "name": "Node-RED", "category": "home",
+    "de": "Automationen per Drag & Drop im Browser – ideal für MQTT, GPIO und Smart Home.",
+    "en": "Drag & drop automations in the browser – great for MQTT, GPIO and smart home.",
+    "port": 1880, "path": "/", "https": false,
+    "ports": [1880],
+    "params": [],
+    "prepare": "mkdir -p data && chown 1000:1000 data",
+    "compose": "services:\n  nodered:\n    container_name: nodered\n    image: nodered/node-red:latest\n    ports:\n      - \"1880:1880\"\n    volumes:\n      - ./data:/data\n    environment:\n      TZ: \"{{TZ}}\"\n    restart: unless-stopped\n"
+  },
+  {
+    "id": "jellyfin", "name": "Jellyfin", "category": "media",
+    "de": "Eigener Medienserver für Filme, Serien und Musik – wie Netflix, nur mit deinen Dateien.",
+    "en": "Your own media server for movies, shows and music – like Netflix with your files.",
+    "port": 8096, "path": "/", "https": false,
+    "ports": [8096],
+    "params": [{"key": "media", "de": "Ordner mit deinen Medien", "en": "Folder with your media", "type": "text", "default": "/home/{{USER}}/Videos"}],
+    "compose": "services:\n  jellyfin:\n    container_name: jellyfin\n    image: jellyfin/jellyfin:latest\n    user: \"{{PUID}}:{{PGID}}\"\n    ports:\n      - \"8096:8096\"\n    volumes:\n      - ./config:/config\n      - ./cache:/cache\n      - \"{{media}}:/media:ro\"\n    restart: unless-stopped\n",
+    "prepare": "mkdir -p config cache && chown {{PUID}}:{{PGID}} config cache"
+  },
+  {
+    "id": "nextcloud", "name": "Nextcloud", "category": "files",
+    "de": "Eigene Cloud für Dateien, Kalender und Kontakte. Nur mit 64-Bit-System. Aufruf über https auf Port 8443 (Zertifikatswarnung bestätigen).",
+    "en": "Your own cloud for files, calendar and contacts. 64-bit system only. Open via https on port 8443 (accept the certificate warning).",
+    "port": 8443, "path": "/", "https": true,
+    "ports": [8443],
+    "params": [],
+    "compose": "services:\n  nextcloud:\n    container_name: nextcloud\n    image: lscr.io/linuxserver/nextcloud:latest\n    environment:\n      PUID: \"{{PUID}}\"\n      PGID: \"{{PGID}}\"\n      TZ: \"{{TZ}}\"\n    ports:\n      - \"8443:443\"\n    volumes:\n      - ./config:/config\n      - ./data:/data\n    restart: unless-stopped\n"
+  },
+  {
+    "id": "syncthing", "name": "Syncthing", "category": "files",
+    "de": "Ordner zwischen Pi, PC und Handy synchronisieren – ohne Cloud. Weboberfläche auf Port 8384.",
+    "en": "Sync folders between Pi, PC and phone – without a cloud. Web UI on port 8384.",
+    "port": 8384, "path": "/", "https": false,
+    "ports": [8384, 22000],
+    "params": [],
+    "compose": "services:\n  syncthing:\n    container_name: syncthing\n    image: syncthing/syncthing:latest\n    environment:\n      PUID: \"{{PUID}}\"\n      PGID: \"{{PGID}}\"\n    ports:\n      - \"8384:8384\"\n      - \"22000:22000/tcp\"\n      - \"22000:22000/udp\"\n      - \"21027:21027/udp\"\n    volumes:\n      - ./data:/var/syncthing\n    restart: unless-stopped\n"
+  },
+  {
+    "id": "portainer", "name": "Portainer", "category": "tools",
+    "de": "Docker-Container bequem im Browser verwalten. Aufruf über https auf Port 9443, beim ersten Öffnen Admin-Konto anlegen (innerhalb von 5 Minuten).",
+    "en": "Manage Docker containers in the browser. Open via https on port 9443 and create the admin account on first visit (within 5 minutes).",
+    "port": 9443, "path": "/", "https": true,
+    "ports": [9443],
+    "params": [],
+    "compose": "services:\n  portainer:\n    container_name: portainer\n    image: portainer/portainer-ce:latest\n    ports:\n      - \"9443:9443\"\n    volumes:\n      - /var/run/docker.sock:/var/run/docker.sock\n      - ./data:/data\n    restart: unless-stopped\n"
+  },
+  {
+    "id": "uptimekuma", "name": "Uptime Kuma", "category": "tools",
+    "de": "Überwacht Webseiten, Server und Dienste und meldet Ausfälle (z. B. per Telegram oder ntfy).",
+    "en": "Monitors websites, servers and services and reports outages (e.g. via Telegram or ntfy).",
+    "port": 3001, "path": "/", "https": false,
+    "ports": [3001],
+    "params": [],
+    "compose": "services:\n  uptimekuma:\n    container_name: uptimekuma\n    image: louislam/uptime-kuma:1\n    ports:\n      - \"3001:3001\"\n    volumes:\n      - ./data:/app/data\n    restart: unless-stopped\n"
+  },
+  {
+    "id": "heimdall", "name": "Heimdall", "category": "tools",
+    "de": "Startseite mit Kacheln für alle deine Dienste im Heimnetz.",
+    "en": "Start page with tiles for all your home network services.",
+    "port": 8088, "path": "/", "https": false,
+    "ports": [8088],
+    "params": [],
+    "compose": "services:\n  heimdall:\n    container_name: heimdall\n    image: lscr.io/linuxserver/heimdall:latest\n    environment:\n      PUID: \"{{PUID}}\"\n      PGID: \"{{PGID}}\"\n      TZ: \"{{TZ}}\"\n    ports:\n      - \"8088:80\"\n    volumes:\n      - ./config:/config\n    restart: unless-stopped\n"
+  }
+]
