@@ -8,9 +8,11 @@ An SSH key is more secure and more convenient than a password.
 
 The password stays saved because **sudo** commands may need it (e.g. reboot, updates).
 
-## Advanced: disable password login
-To allow keys only, set in `/etc/ssh/sshd_config`:
-```
-PasswordAuthentication no
-```
-and run `sudo systemctl restart ssh`. **Make sure key login works first** – otherwise you lock yourself out.
+## Disable password login
+Once key login works, open [Edit connection](action:edit) and tap **Disable** under **Password login on the Pi**. Then nobody can get onto the Pi with a guessed password.
+
+- PiCommand first tests whether key login really works – otherwise nothing is changed
+- **Allow again** undoes it at any time
+- Note: other programs or computers that logged in with a password will then need a key too
+
+Technically PiCommand creates the file `/etc/ssh/sshd_config.d/10-picommand.conf`.

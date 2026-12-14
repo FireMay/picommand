@@ -97,6 +97,7 @@ object Monitor {
                 PackageManager.PERMISSION_GRANTED
 
     fun notify(context: Context, device: Device, kind: String, title: String, text: String) {
+        runCatching { AlertLog.add(context, AlertEntry(System.currentTimeMillis(), device.id, device.displayName, kind, title, text)) }
         if (!canNotify(context)) return
         ensureChannel(context)
         val intent = Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)

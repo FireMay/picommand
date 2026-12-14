@@ -1,5 +1,6 @@
 package de.firemay.picommand.screens
 
+import androidx.compose.material.icons.filled.Build
 import de.firemay.picommand.ui.MissingTool
 import de.firemay.picommand.ui.MissingToolCard
 import de.firemay.picommand.i18n.tr
@@ -85,7 +86,7 @@ private fun parseGpio(out: String): Pair<String, Map<Int, GpioState>> {
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun GpioScreen(device: Device, onBack: () -> Unit, onHelp: (String) -> Unit = {}) {
+fun GpioScreen(device: Device, onBack: () -> Unit, onHelp: (String) -> Unit = {}, onProjects: () -> Unit = {}) {
     val client = SshManager.get(device)
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -143,7 +144,10 @@ fun GpioScreen(device: Device, onBack: () -> Unit, onHelp: (String) -> Unit = {}
         title = "GPIO",
         subtitle = tr("Werkzeug: ${tool ?: "…"} · BCM-Nummerierung"),
         onBack = onBack,
-        actions = { IconButton(onClick = { refresh++ }) { Icon(Icons.Filled.Refresh, tr("Aktualisieren")) } }
+        actions = {
+            IconButton(onClick = onProjects) { Icon(Icons.Filled.Build, tr("GPIO-Projekte")) }
+            IconButton(onClick = { refresh++ }) { Icon(Icons.Filled.Refresh, tr("Aktualisieren")) }
+        }
     ) { pad ->
         Column(Modifier.fillMaxSize().padding(pad)) {
             if (loading) LinearProgressIndicator(Modifier.fillMaxWidth())

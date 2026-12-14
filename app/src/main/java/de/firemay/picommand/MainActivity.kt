@@ -188,9 +188,11 @@ fun AppNav() {
                 onSettings = { nav.navigate("settings") },
                 onOverview = { nav.navigate("overview") },
                 onHelp = { nav.navigate("help") },
-                onFlash = { nav.navigate("flash") }
+                onFlash = { nav.navigate("flash") },
+                onAlerts = { nav.navigate("alerts") }
             )
         }
+        composable("alerts") { de.firemay.picommand.screens.AlertLogScreen(onBack = { nav.popBackStack() }) }
         composable("flash") {
             de.firemay.picommand.screens.FlashScreen(
                 onBack = { nav.popBackStack() },
@@ -284,7 +286,10 @@ fun AppNav() {
                     "cron" -> CronScreen(d, back)
                     "bootconfig" -> BootConfigScreen(d, back)
                     "homeassistant" -> HomeAssistantScreen(d, back)
-                    "gpio" -> GpioScreen(d, back) { nav.navigate("help/$it?device=${d.id}") }
+                    "gpio" -> GpioScreen(d, back, onHelp = { nav.navigate("help/$it?device=${d.id}") }, onProjects = { nav.navigate("device/${d.id}/gpioprojects") })
+                    "gpioprojects" -> de.firemay.picommand.screens.GpioProjectsScreen(d, back)
+                    "samba" -> de.firemay.picommand.screens.SambaScreen(d, back)
+                    "firewall" -> de.firemay.picommand.screens.FirewallScreen(d, back)
                     "camera" -> CameraScreen(d, back)
                     "sensors" -> SensorsScreen(d, back) { nav.navigate("device/${d.id}/ledmatrix") }
                     "kodi" -> KodiScreen(d, back) { path -> nav.navigate("device/${d.id}/files?open=" + android.net.Uri.encode(path)) }

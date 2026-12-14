@@ -1,5 +1,7 @@
 package de.firemay.picommand.screens
 
+import de.firemay.picommand.ui.CommandExplainDialog
+import androidx.compose.material.icons.automirrored.filled.HelpOutline
 import de.firemay.picommand.i18n.tr
 
 import android.Manifest
@@ -145,6 +147,7 @@ fun TerminalScreen(device: Device, onBack: () -> Unit) {
     var ctrlArmed by remember { mutableStateOf(false) }
     var directManual by remember { mutableStateOf(false) }
     var lineInput by remember { mutableStateOf("") }
+    var explain by remember { mutableStateOf<String?>(null) }
     var directValue by remember { mutableStateOf(TextFieldValue(SENTINEL, TextRange(SENTINEL.length))) }
     val focus = remember { FocusRequester() }
     val keyboard = LocalSoftwareKeyboardController.current
@@ -359,6 +362,9 @@ fun TerminalScreen(device: Device, onBack: () -> Unit) {
                         ),
                         keyboardActions = KeyboardActions(onSend = { sendLine() })
                     )
+                    if (lineInput.isNotBlank()) IconButton(onClick = { explain = lineInput }) {
+                        Icon(Icons.AutoMirrored.Filled.HelpOutline, tr("Was macht dieser Befehl?"), tint = Muted)
+                    }
                     IconButton(onClick = { sendLine() }) {
                         Icon(Icons.AutoMirrored.Filled.Send, tr("Senden"), tint = PiGreen)
                     }
@@ -366,6 +372,8 @@ fun TerminalScreen(device: Device, onBack: () -> Unit) {
             }
         }
     }
+
+    explain?.let { CommandExplainDialog(it, onDismiss = { explain = null }) }
 
     if (showSelect) {
         val text = remember { emulator.allText() }

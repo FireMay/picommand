@@ -1,5 +1,6 @@
 package de.firemay.picommand.screens
 
+import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.SdCard
 import androidx.compose.material.icons.filled.Feedback
 import de.firemay.picommand.i18n.tr
@@ -99,7 +100,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 @Composable
-fun DeviceListScreen(onOpen: (String) -> Unit, onAdd: () -> Unit, onEdit: (String) -> Unit, onScan: () -> Unit, onAbout: () -> Unit, onSettings: () -> Unit, onOverview: () -> Unit, onHelp: () -> Unit, onFlash: () -> Unit = {}) {
+fun DeviceListScreen(onOpen: (String) -> Unit, onAdd: () -> Unit, onEdit: (String) -> Unit, onScan: () -> Unit, onAbout: () -> Unit, onSettings: () -> Unit, onOverview: () -> Unit, onHelp: () -> Unit, onFlash: () -> Unit = {}, onAlerts: () -> Unit = {}) {
     val devices by DeviceStore.devices.collectAsState()
     val status = remember { mutableStateMapOf<String, Boolean?>() }
     var refreshTick by remember { mutableIntStateOf(0) }
@@ -163,6 +164,8 @@ fun DeviceListScreen(onOpen: (String) -> Unit, onAdd: () -> Unit, onEdit: (Strin
                 DropdownMenu(expanded = topMenu, onDismissRequest = { topMenu = false }) {
                     DropdownMenuItem(text = { Text(tr("Übersicht aller Pis")) }, leadingIcon = { Icon(Icons.Filled.Dashboard, null) },
                         onClick = { topMenu = false; onOverview() })
+                    DropdownMenuItem(text = { Text(tr("Meldungs-Verlauf")) }, leadingIcon = { Icon(Icons.Filled.History, null) },
+                        onClick = { topMenu = false; onAlerts() })
                     DropdownMenuItem(text = { Text(tr("Neuen Pi einrichten (SD-Karte)")) }, leadingIcon = { Icon(Icons.Filled.SdCard, null) },
                         onClick = { topMenu = false; onFlash() })
                     DropdownMenuItem(text = { Text(tr("QR-Code scannen")) }, leadingIcon = { Icon(Icons.Filled.QrCodeScanner, null) },

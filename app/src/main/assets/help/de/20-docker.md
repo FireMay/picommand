@@ -33,3 +33,8 @@ Die meisten Anleitungen nutzen eine Datei `docker-compose.yml`. Lege dafür eine
 docker compose up -d
 ```
 Danach siehst du den Container in PiCommand unter [Docker](action:docker).
+
+## Neue Versionen
+In [Docker](action:docker) prüft **Auf neue Versionen prüfen**, ob es für deine Container neuere Images gibt. Die laufenden Container bleiben dabei unverändert. Danach siehst du, welche Container veraltet sind, und kannst sie mit **Jetzt aktualisieren** auf die neue Version umstellen – auch Container aus Docker Compose. Einstellungen und Daten in eingebundenen Ordnern bleiben erhalten.
+
+Fertige Programme wie Pi-hole oder Uptime Kuma lassen sich übrigens noch einfacher über den [App-Store](action:appstore) installieren.

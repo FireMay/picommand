@@ -1,0 +1,7 @@
+Neu in 3.1.0:
+- Meldungs-Verlauf: alle Warnungen und Pi-Meldungen mit Uhrzeit, auch verpasste
+- Freigaben (NAS): Ordner und USB-Laufwerke per Samba im Heimnetz freigeben
+- Firewall und Fail2ban mit Assistent, SSH bleibt immer erlaubt
+- GPIO-Projekte: Taster, Bewegungsmelder, Lüfter nach Temperatur, Status-LED, LED-Test
+- Terminal: "Was macht dieser Befehl?" erklärt Befehle und warnt vor gefährlichen
+- Hilfe komplett überarbeitet: 15 neue Anleitungen, SSH und Docker aktualisiert

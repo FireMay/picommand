@@ -33,3 +33,8 @@ Most guides use a `docker-compose.yml` file. Create a folder, save the file ther
 docker compose up -d
 ```
 The container then shows up in PiCommand under [Docker](action:docker).
+
+## New versions
+In [Docker](action:docker), **Check for new versions** looks for newer images of your containers. Running containers are not changed. Afterwards you see which containers are outdated and can switch them to the new version with **Update now** – including Docker Compose containers. Settings and data in mounted folders are kept.
+
+Ready-made programs like Pi-hole or Uptime Kuma are even easier to install via the [App Store](action:appstore).

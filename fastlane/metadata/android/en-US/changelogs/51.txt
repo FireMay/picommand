@@ -1,0 +1,7 @@
+New in 3.1.0:
+- Alert history: all warnings and Pi messages with time, including missed ones
+- Shares (NAS): share folders and USB drives on your home network via Samba
+- Firewall and Fail2ban with a wizard, SSH always stays allowed
+- GPIO projects: button, motion sensor, fan by temperature, status LED, LED test
+- Terminal: "What does this command do?" explains commands and warns about dangerous ones
+- Help reworked: 15 new guides, SSH and Docker updated

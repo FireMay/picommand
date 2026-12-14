@@ -71,6 +71,9 @@ object PiMessages {
     fun resetSince(device: Device) = AppSettings.setNtfySince(device.id, (System.currentTimeMillis() / 1000).toString())
 
     private fun show(context: Context, device: Device, m: Message) {
+        runCatching {
+            AlertLog.add(context, AlertEntry(m.time * 1000, device.id, device.displayName, "message", m.title.ifBlank { device.displayName }, m.text))
+        }
         if (!Monitor.canNotify(context)) return
         val nm = context.getSystemService(NotificationManager::class.java)
         if (nm.getNotificationChannel(CHANNEL_ID) == null) {
