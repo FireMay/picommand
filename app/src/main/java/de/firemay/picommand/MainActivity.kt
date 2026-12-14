@@ -187,7 +187,14 @@ fun AppNav() {
                 onAbout = { nav.navigate("about") },
                 onSettings = { nav.navigate("settings") },
                 onOverview = { nav.navigate("overview") },
-                onHelp = { nav.navigate("help") }
+                onHelp = { nav.navigate("help") },
+                onFlash = { nav.navigate("flash") }
+            )
+        }
+        composable("flash") {
+            de.firemay.picommand.screens.FlashScreen(
+                onBack = { nav.popBackStack() },
+                onDeviceCreated = { id -> nav.popBackStack(); nav.navigate("edit/$id") }
             )
         }
         composable(

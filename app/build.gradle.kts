@@ -18,7 +18,7 @@ android {
         targetSdk = 34
         // Build-Nummer = GitHub-Laufnummer -> die App erkennt damit neuere Releases (Tag build-N)
         versionCode = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1
-        versionName = "2.7.0"
+        versionName = "3.0.0"
     }
 
     // Release-Schlüssel kommt aus GitHub-Secrets (siehe Workflow), nie aus dem Repo.
@@ -80,6 +80,8 @@ dependencies {
     val composeBom = platform("androidx.compose:compose-bom:2024.06.00")
     implementation(composeBom)
     implementation("androidx.core:core-ktx:1.13.1")
+    // XZ-Entpacker für Raspberry-Pi-OS-Abbilder (.img.xz)
+    implementation("org.tukaani:xz:1.10")
     implementation("androidx.activity:activity-compose:1.9.0")
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.7.0")
     implementation("androidx.compose.ui:ui")

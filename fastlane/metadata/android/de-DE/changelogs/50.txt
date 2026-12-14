@@ -1,0 +1,4 @@
+- Neu (Beta): Neuen Pi einrichten – Raspberry Pi OS direkt vom Handy auf eine SD-Karte im USB-Kartenleser schreiben, mit WLAN, Benutzer, SSH und eigenem Schlüssel. Kein PC nötig.
+- Eigene SD-Karten-Images (z. B. aus dem Backup) zurückschreiben
+- Nur einrichten: WLAN, Benutzer und SSH auf einer fertigen Karte nachtragen
+- Neue Anleitungen: Pi-Doktor, Backup, App-Store, Tailscale, Neuer Pi

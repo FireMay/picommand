@@ -1,0 +1,4 @@
+- New (beta): Set up a new Pi – write Raspberry Pi OS from your phone to an SD card in a USB card reader, with Wi-Fi, user, SSH and its own key. No PC needed.
+- Write your own SD card images back (e.g. from Backup)
+- Configure only: add Wi-Fi, user and SSH to a ready card
+- New guides: Pi Doctor, Backup, App store, Tailscale, New Pi
