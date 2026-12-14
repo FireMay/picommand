@@ -1,0 +1,3 @@
+- New Pi Doctor tile: checks power, temperature, storage, services, SD card, updates and security – with one-tap repair
+- New Backup tile: back up folders to the phone and restore, scheduled backups to USB/NAS, whole SD card as image
+- Overview: run a command on several Pis at once (e.g. update all)

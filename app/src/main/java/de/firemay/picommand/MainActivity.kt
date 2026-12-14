@@ -65,6 +65,8 @@ import de.firemay.picommand.screens.ProcessesScreen
 import de.firemay.picommand.screens.ServicesScreen
 import de.firemay.picommand.screens.DockerScreen
 import de.firemay.picommand.screens.DrivesScreen
+import de.firemay.picommand.screens.DoctorScreen
+import de.firemay.picommand.screens.BackupScreen
 import de.firemay.picommand.screens.KodiScreen
 import de.firemay.picommand.screens.LogsScreen
 import de.firemay.picommand.screens.NetworkToolsScreen
@@ -265,6 +267,8 @@ fun AppNav() {
                     "logs" -> LogsScreen(d, back)
                     "network" -> NetworkToolsScreen(d, back)
                     "drives" -> DrivesScreen(d, back)
+                    "doctor" -> DoctorScreen(d, back)
+                    "backup" -> BackupScreen(d, back)
                     "web" -> WebScreen(d, back)
                     "cron" -> CronScreen(d, back)
                     "bootconfig" -> BootConfigScreen(d, back)

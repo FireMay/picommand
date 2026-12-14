@@ -1,0 +1,3 @@
+- Neue Kachel Pi-Doktor: prüft Strom, Temperatur, Speicher, Dienste, SD-Karte, Updates und Sicherheit – mit Reparatur per Knopfdruck
+- Neue Kachel Backup: Ordner aufs Handy sichern und zurückspielen, automatische Sicherung nach Zeitplan auf USB/NAS, ganze SD-Karte als Image
+- Übersicht: einen Befehl auf mehreren Pis gleichzeitig ausführen (z. B. alle aktualisieren)

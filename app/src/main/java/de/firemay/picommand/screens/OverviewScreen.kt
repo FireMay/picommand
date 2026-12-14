@@ -1,5 +1,11 @@
 package de.firemay.picommand.screens
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.Icon
+import androidx.compose.material.icons.filled.DynamicFeed
+import androidx.compose.material.icons.Icons
 import de.firemay.picommand.i18n.tr
 
 import androidx.compose.foundation.background
@@ -75,7 +81,14 @@ fun OverviewScreen(onBack: () -> Unit, onOpen: (String) -> Unit) {
         }
     }
 
-    PiScaffold(title = tr("Übersicht"), subtitle = tr("${devices.size} Gerät(e) · aktualisiert alle 5 s"), onBack = onBack) { pad ->
+    var fleet by remember { mutableStateOf(false) }
+    if (fleet) FleetDialog(onDismiss = { fleet = false })
+    PiScaffold(
+        title = tr("Übersicht"), subtitle = tr("${devices.size} Gerät(e) · aktualisiert alle 5 s"), onBack = onBack,
+        actions = {
+            if (devices.isNotEmpty()) IconButton(onClick = { fleet = true }) { Icon(Icons.Filled.DynamicFeed, tr("Mehrere Pis gleichzeitig")) }
+        }
+    ) { pad ->
         if (devices.isEmpty()) {
             Text(tr("Noch keine Geräte angelegt."), color = Muted, modifier = Modifier.padding(pad).padding(24.dp))
             return@PiScaffold

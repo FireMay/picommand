@@ -91,6 +91,7 @@ private data class Feature(val key: String, val title: String, val icon: Int)
 
 private val features = listOf(
     Feature("dashboard", "Monitor", R.drawable.menu_dashboard),
+    Feature("doctor", tr("Pi-Doktor"), R.drawable.menu_doctor),
     Feature("terminal", "Terminal", R.drawable.menu_terminal),
     Feature("files", tr("Dateien"), R.drawable.menu_files),
     Feature("commands", tr("Befehle"), R.drawable.menu_commands),
@@ -100,6 +101,7 @@ private val features = listOf(
     Feature("logs", "Logs", R.drawable.menu_logs),
     Feature("network", tr("Netzwerk"), R.drawable.menu_network),
     Feature("drives", tr("Laufwerke"), R.drawable.menu_drives),
+    Feature("backup", tr("Backup"), R.drawable.menu_backup),
     Feature("web", tr("Web-UIs"), R.drawable.menu_web),
     Feature("cron", tr("Zeitpläne"), R.drawable.menu_cron),
     Feature("bootconfig", "config.txt", R.drawable.menu_config),
