@@ -140,9 +140,15 @@ fun DeviceListScreen(onOpen: (String) -> Unit, onAdd: () -> Unit, onEdit: (Strin
     var showUpdatePrompt by remember { mutableStateOf(AppSettings.updatePromptPending) }
     LaunchedEffect(Unit) {
         val now = System.currentTimeMillis()
-        if (AppSettings.autoUpdateCheck && now - AppSettings.lastUpdateCheck > 6 * 3600_000L) {
-            val info = runCatching { Updater.checkForUpdate(context) }.getOrNull()
-            AppSettings.lastUpdateCheck = now
+        // Beim Öffnen eigenständig prüfen (höchstens alle 20 Min., unabhängig von der Hintergrundprüfung).
+        // Ein Fehlschlag (kein Netz, GitHub-Limit) zählt nicht als Prüfung.
+        if (AppSettings.autoUpdateCheck && now - AppSettings.lastStartUpdateCheck > 20 * 60_000L) {
+            val result = runCatching { Updater.checkForUpdate(context) }
+            if (result.isSuccess) {
+                AppSettings.lastStartUpdateCheck = now
+                AppSettings.lastUpdateCheck = now
+            }
+            val info = result.getOrNull()
             if (info != null && info.build != AppSettings.skippedBuild) {
                 update = info
             }

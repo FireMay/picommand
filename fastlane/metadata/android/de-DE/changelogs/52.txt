@@ -1,0 +1,3 @@
+Fix in 3.1.1:
+- Update-Hinweis erscheint jetzt zuverlässig beim Öffnen der App. Vorher wurde nur alle 6 Stunden geprüft, und die Hintergrundprüfung hat das zusätzlich verzögert.
+- Ohne Netz zählt eine fehlgeschlagene Prüfung nicht mehr als erledigt

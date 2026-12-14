@@ -221,7 +221,9 @@ class MonitorWorker(context: Context, params: WorkerParameters) : CoroutineWorke
         if (!AppSettings.autoUpdateCheck) return
         val now = System.currentTimeMillis()
         if (now - AppSettings.lastUpdateCheck < 12 * 3600_000L) return
-        val info = runCatching { Updater.checkForUpdate(ctx) }.getOrNull()
+        val result = runCatching { Updater.checkForUpdate(ctx) }
+        if (result.isFailure) return  // kein Netz / GitHub-Limit: beim nächsten Lauf erneut versuchen
+        val info = result.getOrNull()
         AppSettings.lastUpdateCheck = now
         if (info != null && info.build != AppSettings.notifiedBuild && info.build != AppSettings.skippedBuild) {
             AppSettings.notifiedBuild = info.build

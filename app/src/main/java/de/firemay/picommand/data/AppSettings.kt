@@ -49,6 +49,10 @@ object AppSettings {
         get() = prefs.getLong("lastUpdateCheck", 0L)
         set(v) = prefs.edit().putLong("lastUpdateCheck", v).apply()
 
+    var lastStartUpdateCheck: Long
+        get() = prefs.getLong("lastStartUpdateCheck", 0L)
+        set(v) = prefs.edit().putLong("lastStartUpdateCheck", v).apply()
+
     var skippedBuild: Long
         get() = prefs.getLong("skippedBuild", 0L)
         set(v) = prefs.edit().putLong("skippedBuild", v).apply()
