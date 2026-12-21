@@ -1,80 +1,119 @@
 <p align="center"><img src="logo.svg" width="128" alt="PiCommand"></p>
 
-# PiCommand
-
-**Control your Raspberry Pi over SSH – no ads, no subscription, no tracking.**
-**Raspberry Pis per SSH steuern – ohne Werbung, ohne Abo, ohne Tracking.**
-
-[Deutsch weiter unten](#deutsch)
+<h1 align="center">PiCommand</h1>
 
 <p align="center">
-  <img src="fastlane/metadata/android/de-DE/images/phoneScreenshots/01-geraete.png" width="200" alt="01-geraete">
-  <img src="fastlane/metadata/android/de-DE/images/phoneScreenshots/02-menue.png" width="200" alt="02-menue">
-  <img src="fastlane/metadata/android/de-DE/images/phoneScreenshots/04-monitor.png" width="200" alt="04-monitor">
-  <img src="fastlane/metadata/android/de-DE/images/phoneScreenshots/05-terminal.png" width="200" alt="05-terminal">
-  <img src="fastlane/metadata/android/de-DE/images/phoneScreenshots/06-dateien.png" width="200" alt="06-dateien">
-  <img src="fastlane/metadata/android/de-DE/images/phoneScreenshots/09-homeassistant.png" width="200" alt="09-homeassistant">
-  <img src="fastlane/metadata/android/de-DE/images/phoneScreenshots/10-config.png" width="200" alt="10-config">
-  <img src="fastlane/metadata/android/de-DE/images/phoneScreenshots/12-scan.png" width="200" alt="12-scan">
+<b>Control your Raspberry Pi from your Android phone – free, no ads, no subscription, no tracking.</b><br>
+<b>Raspberry Pis vom Android-Handy steuern – kostenlos, ohne Werbung, ohne Abo, ohne Tracking.</b>
 </p>
 
+<p align="center">
+  <a href="https://github.com/FireMay/picommand/releases/latest/download/PiCommand.apk"><img src="https://img.shields.io/badge/Download-APK-6CC24A?style=for-the-badge&logo=android&logoColor=white" alt="Download APK"></a>
+  <a href="https://github.com/FireMay/picommand/releases/latest"><img src="https://img.shields.io/github/v/release/FireMay/picommand?style=for-the-badge&label=Version&color=555" alt="Version"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPLv3-555?style=for-the-badge" alt="GPLv3"></a>
+</p>
 
-## Features
+<p align="center"><a href="#deutsch">🇩🇪 Deutsch weiter unten</a></p>
 
-- **Network scan** – finds SSH devices on your Wi-Fi and flags likely Raspberry Pis
-- **Overview** – all Pis at a glance with CPU, temperature, RAM, storage and uptime
-- **Multiple devices** – password or SSH key (RSA/ED25519), online status, credentials stored encrypted
-- **Monitor** – CPU, temperature (with history), RAM, swap, storage, network, uptime, load
-- **Terminal** – full xterm-compatible terminal (nano, htop, mc …), keeps running in the background, optional tmux with auto-reconnect
-- **File manager** – browse, upload/download, rename, delete, create folders, text editor
-- **Share to Pi** – send files from any app to a Pi via the Android share menu
-- **Commands** – one-tap commands/scripts, optional sudo, confirmation and dashboard widgets
-- **Processes** – sort by CPU/RAM, filter, terminate/kill
-- **Services** – list systemd services, start/stop/restart, enable/disable autostart
-- **Docker** – containers: start/stop/restart, logs, stats
-- **Logs** – journalctl viewer with service/priority filter, search and live mode
-- **System updates** – shows available apt updates, upgrades in the background on the Pi with live log
-- **Network tools** – interfaces, Wi-Fi signal, ping, port check, open ports, DNS, traceroute, speed test
-- **Web interfaces** – open Pi-hole, Portainer, Node-RED & co. through an SSH tunnel, even if the port is not exposed
-- **Home Assistant** – the Pi registers itself via MQTT discovery (temperature, CPU, RAM, storage, uptime, updates, Wi-Fi, under-voltage), optional restart/shutdown buttons
-- **config.txt editor** – switches for I²C, SPI, UART, 1-Wire, LEDs, GPU memory, raw editor, automatic backups
-- **Cron scheduler** – readable list, schedule wizard, enable/disable, test run, user or root
-- **Background monitoring** – notifications when a Pi goes offline, overheats, runs out of space or reports under-voltage, plus a home-screen widget
-- **Security** – host key pinning (warns if a Pi's identity changes), in-app SSH key generation and setup, biometric app lock, encrypted backup/restore
-- **GPIO** – on/off or pulse, custom pin names (`pinctrl` or `raspi-gpio`)
-- **Camera** – photo and live mode (camera module or USB webcam), save to gallery
-- **Sensors** – DS18B20, DHT11, DHT22, BMP180, BMP280, BME280, Sense HAT
-- **Info** – model, OS, kernel, IP, serial, firmware, under-voltage/throttling
-- **Pinout** – colour-coded 40-pin header
-- **Messages from the Pi** – `picommand-notify "text"` from scripts, cron or at boot (via ntfy)
-- **Tasker plugin** – run commands, switch GPIOs, reboot or read status from Tasker/MacroDroid/Automate, with result variables
-- **Sense HAT LED matrix** – scrolling text, pixel drawing, fill colour
-- **Built-in help** – offline guides from first setup to sensors, Home Assistant and troubleshooting
-- **Reboot, shutdown, Wake-on-LAN**
-- **Languages** – English and German
+<p align="center">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/01-geraete.png" width="200" alt="Devices">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/02-menue.png" width="200" alt="Device menu">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/04-monitor.png" width="200" alt="Monitor">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/05-terminal.png" width="200" alt="Terminal">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/06-dateien.png" width="200" alt="Files">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/09-homeassistant.png" width="200" alt="Home Assistant">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/10-config.png" width="200" alt="config.txt">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/12-scan.png" width="200" alt="Network scan">
+</p>
+
+## Why PiCommand?
+
+I liked RaspController, but not the ads and the subscription. So I built my own app: everything in one place, free, open source, and it stays that way. No account, no cloud – the app talks directly to your Pi over SSH.
+
+## Highlights
+
+- **Set up a new Pi from your phone (beta)** – write Raspberry Pi OS to an SD card via a USB card reader, with Wi-Fi, user and SSH key already configured. Insert, power on, done.
+- **Pi Doctor** – checks temperature, power supply, storage, crashed services, updates and security, and fixes common problems with one tap
+- **App Store** – install Pi-hole, Uptime Kuma, Node-RED, Jellyfin and more with one tap (Docker)
+- **Pi as NAS** – share folders and USB drives on your home network (Samba)
+- **Firewall & Fail2ban** – guided setup that never locks you out
+- **GPIO projects** – ready-made templates: button runs command, motion sensor alerts your phone, fan by temperature, status LED
+- **"What does this command do?"** – explains terminal commands in plain words and warns about dangerous ones
+- **Backups** – to your phone, automatically to a USB drive or NAS, or the whole SD card as an image
+- **Remote access** – Tailscale setup in the app
+- **Kodi / LibreELEC** – log viewer, cache, backup & restore, settings files
+
+## All features
+
+**Devices & overview**
+- Network scan finds Pis on your Wi-Fi
+- All Pis at a glance; run a command on several Pis at once
+- Password or SSH key (generated in the app), credentials stored encrypted, host key pinning
+- Share devices to a second phone via QR code
+- Customize the tile menu per device
+
+**Monitoring**
+- CPU, temperature, RAM, swap, storage, network, load, uptime
+- Background monitoring with notifications (offline, heat, full storage, under-voltage) and alert history
+- Home-screen widget
+- Messages from the Pi to your phone: `picommand-notify "text"`
+
+**Working on the Pi**
+- Full terminal (nano, htop, mc …), keeps running in the background, optional tmux
+- File manager with editor (line numbers), bookmarks, trash, upload/download, share from any app to the Pi
+- One-tap commands and dashboard
+- Processes, services (incl. own autostart services), logs, cron scheduler
+- Docker: containers, logs, stats, update to new image versions
+- System updates with live log
+- USB drives: mount, unmount, mount at boot
+- config.txt editor with switches for I²C, SPI, UART, 1-Wire, LEDs
+- Web interfaces through an SSH tunnel
+
+**Network**
+- Ping, DNS, traceroute, port check, open ports, interfaces, speed test
+- Wake-on-LAN
+
+**Hardware**
+- GPIO switching and projects, colour-coded pinout
+- Camera (camera module or USB webcam)
+- Sensors: DS18B20, DHT11/22, BMP180/280, BME280, Sense HAT incl. LED matrix
+
+**Smart home & automation**
+- Home Assistant via MQTT discovery
+- Tasker / MacroDroid / Automate plugin
+
+**App**
+- Built-in help with 40+ guides (English and German)
+- App lock (fingerprint/face/PIN), encrypted backup of all devices
+- In-app update notice with changelog
+- English and German
+
+## Download
+
+Get the APK from [Releases](https://github.com/FireMay/picommand/releases/latest) and install it. The app tells you when a new version is out.
+
+Requires Android 10 or newer.
+
+## Requirements on the Pi
+
+- SSH enabled (`sudo raspi-config` → Interface Options → SSH) – or set up the Pi directly with PiCommand
+- For reboot, updates and other admin actions: store the password in the app or use passwordless sudo
+- Everything else (Docker, Samba, firewall, sensors …) can be installed from within the app
+
+## Feedback
+
+Found a bug or have an idea? Use **Feedback / report a bug** in the app or open an [issue](https://github.com/FireMay/picommand/issues).
 
 ## Translations
 
-UI texts live in the code in German; translations are plain JSON files in
+UI texts are written in German in the code; translations are JSON files in
 [`app/src/main/assets/lang/`](app/src/main/assets/lang/) (`"German text": "translation"`, `{}` = placeholder).
 To add a language, copy `en.json`, translate the values and add the language code to `I18n.LANGUAGES`. Pull requests welcome!
 
 ## Support
 
 PiCommand is free and stays free. If you like it, you can [buy me a coffee on Ko-fi](https://ko-fi.com/firemay95701). ☕
-
-## Download
-
-Get the latest APK from [Releases](../../releases).
-
-## Requirements on the Pi
-
-- SSH enabled (`sudo raspi-config` → Interface Options → SSH)
-- Reboot/shutdown/sudo commands: store the password or use passwordless sudo
-- GPIO: `pinctrl` (current Raspberry Pi OS) or `raspi-gpio`
-- Camera: `rpicam-still`/`libcamera-still` or `fswebcam` (USB)
-- Sensors: see hint in the sensor dialog; set a venv Python path if needed
-- Docker (optional): user in the `docker` group, otherwise sudo is used
+A ⭐ on GitHub helps too – it makes the app easier to find.
 
 ## Building
 
@@ -83,7 +122,7 @@ Forks without the signing secrets get an APK signed with a debug key.
 
 ## License
 
-[GNU GPL v3](LICENSE)
+[GNU GPL v3](LICENSE) · Nils Oldenburg · Nordlogic
 
 Raspberry Pi is a trademark of Raspberry Pi Ltd. PiCommand is an independent project and is not affiliated with or endorsed by Raspberry Pi Ltd.
 
@@ -91,14 +130,53 @@ Raspberry Pi is a trademark of Raspberry Pi Ltd. PiCommand is an independent pro
 
 ## Deutsch
 
-PiCommand ist eine kostenlose Android-App zum Fernsteuern von Raspberry Pis per SSH – ohne Werbung, ohne Abo, ohne Tracking.
+PiCommand ist eine kostenlose Android-App, mit der du deine Raspberry Pis vom Handy aus steuerst – ohne Werbung, ohne Abo, ohne Tracking, ohne Konto und ohne Cloud. Die App verbindet sich direkt per SSH mit deinem Pi.
 
-**Funktionen:** Netzwerk-Scan, Übersicht aller Pis, Monitor, vollwertiges Terminal (auch mit tmux), Dateimanager, Teilen auf den Pi, Ein-Klick-Befehle, Prozesse, Dienste, Docker, Logs, System-Updates, Netzwerk-Werkzeuge, Weboberflächen per SSH-Tunnel, Home-Assistant-Anbindung per MQTT, config.txt-Editor, Cron-Planer, Hintergrund-Überwachung mit Benachrichtigungen und Widget, Host-Schlüssel-Prüfung, SSH-Schlüssel per Knopfdruck, App-Sperre, verschlüsselte Sicherung, GPIO, Kamera, Sensoren, Geräte-Info, Pinout, Neustart/Herunterfahren und Wake-on-LAN.
+**[➜ APK herunterladen](https://github.com/FireMay/picommand/releases/latest/download/PiCommand.apk)** · ab Android 10 · die App meldet neue Versionen selbst
 
-**Unterstützen:** PiCommand ist kostenlos. Wenn dir die App gefällt, freue ich mich über einen [Kaffee auf Ko-fi](https://ko-fi.com/firemay95701).
+### Warum PiCommand?
 
-**Download:** aktuelle APK unter [Releases](../../releases).
+Ich mochte RaspController, aber nicht die Werbung und das Abo. Also habe ich meine eigene App gebaut: alles an einem Ort, kostenlos, quelloffen – und das bleibt so.
 
-**Voraussetzungen auf dem Pi:** SSH aktiviert; für Neustart und sudo-Befehle Passwort im Gerät hinterlegen. Details siehe oben.
+### Das Besondere
+
+- **Neuen Pi vom Handy aus einrichten (Beta)** – Raspberry Pi OS per USB-Kartenleser auf die SD-Karte schreiben, WLAN, Benutzer und SSH-Schlüssel sind gleich eingerichtet. Karte rein, Strom an, fertig.
+- **Pi-Doktor** – prüft Temperatur, Netzteil, Speicher, abgestürzte Dienste, Updates und Sicherheit und behebt typische Probleme per Knopfdruck
+- **App-Store** – Pi-hole, Uptime Kuma, Node-RED, Jellyfin und mehr mit einem Tipp installieren (Docker)
+- **Pi als NAS** – Ordner und USB-Laufwerke im Heimnetz freigeben (Samba)
+- **Firewall & Fail2ban** – mit Assistent, der dich nie aussperrt
+- **GPIO-Projekte** – fertige Vorlagen: Taster startet Befehl, Bewegungsmelder meldet sich aufs Handy, Lüfter nach Temperatur, Status-LED
+- **„Was macht dieser Befehl?“** – erklärt Terminal-Befehle in einfachen Worten und warnt vor gefährlichen
+- **Backup** – aufs Handy, automatisch auf USB-Laufwerk oder NAS, oder die ganze SD-Karte als Image
+- **Fernzugriff** – Tailscale direkt in der App einrichten
+- **Kodi / LibreELEC** – Log, Cache, Backup und Wiederherstellung, Einstellungsdateien
+
+### Alle Funktionen
+
+**Geräte & Übersicht:** Netzwerk-Scan, alle Pis auf einen Blick, Befehle auf mehreren Pis gleichzeitig, Passwort oder SSH-Schlüssel (in der App erzeugt), verschlüsselte Zugangsdaten, Host-Schlüssel-Prüfung, Geräte per QR-Code aufs zweite Handy, Kachelmenü anpassbar
+
+**Überwachung:** CPU, Temperatur, RAM, Swap, Speicher, Netzwerk, Last, Laufzeit; Hintergrund-Überwachung mit Benachrichtigungen (offline, Hitze, Speicher voll, Unterspannung) und Meldungs-Verlauf; Widget; Nachrichten vom Pi aufs Handy
+
+**Arbeiten auf dem Pi:** vollwertiges Terminal (läuft im Hintergrund weiter, optional tmux), Dateimanager mit Editor, Lesezeichen und Papierkorb, Teilen auf den Pi, Ein-Klick-Befehle, Prozesse, Dienste (auch eigene Autostart-Dienste), Logs, Cron-Planer, Docker mit Update auf neue Versionen, System-Updates, USB-Laufwerke einbinden, config.txt-Editor, Weboberflächen per SSH-Tunnel
+
+**Netzwerk:** Ping, DNS, Traceroute, Port-Prüfung, offene Ports, Geschwindigkeitstest, Wake-on-LAN
+
+**Hardware:** GPIO und GPIO-Projekte, Pinbelegung, Kamera, Sensoren (DS18B20, DHT11/22, BMP180/280, BME280, Sense HAT mit LED-Matrix)
+
+**Smart Home:** Home Assistant per MQTT, Tasker-/MacroDroid-Plugin
+
+**App:** über 40 Anleitungen eingebaut, App-Sperre, verschlüsselte Sicherung aller Geräte, Update-Hinweis mit Änderungen, Deutsch und Englisch
+
+### Voraussetzungen auf dem Pi
+
+SSH muss aktiv sein – oder du richtest den Pi gleich mit PiCommand ein. Für Neustart, Updates und Admin-Aufgaben das Passwort in der App hinterlegen. Alles Weitere (Docker, Samba, Firewall, Sensoren …) lässt sich direkt aus der App installieren.
+
+### Fehler gefunden oder eine Idee?
+
+In der App unter **Feedback / Fehler melden** oder hier als [Issue](https://github.com/FireMay/picommand/issues).
+
+### Unterstützen
+
+PiCommand ist kostenlos und bleibt es. Wenn dir die App gefällt, freue ich mich über einen [Kaffee auf Ko-fi](https://ko-fi.com/firemay95701) ☕ – oder einfach über einen ⭐ hier auf GitHub, damit andere die App leichter finden.
 
 Raspberry Pi ist eine Marke von Raspberry Pi Ltd. PiCommand ist ein unabhängiges Projekt ohne Verbindung zu Raspberry Pi Ltd.
