@@ -1,0 +1,6 @@
+New in 3.2.0:
+- AI access: connect your Pi to Claude, ChatGPT, Gemini CLI, local AI (LM Studio, Open WebUI) or coding tools and ask in the chat how your Pi is doing
+- One button per AI with step-by-step guide and copy button for the address
+- Access from the internet (Tailscale Funnel) or home network only
+- Read-only, with secret key, kill switch and log of all queries
+- New guide "AI access"

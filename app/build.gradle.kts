@@ -18,7 +18,7 @@ android {
         targetSdk = 34
         // Build-Nummer = GitHub-Laufnummer -> die App erkennt damit neuere Releases (Tag build-N)
         versionCode = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1
-        versionName = "3.1.2"
+        versionName = "3.2.0"
     }
 
     // Release-Schlüssel kommt aus GitHub-Secrets (siehe Workflow), nie aus dem Repo.

@@ -36,6 +36,7 @@ I liked RaspController, but not the ads and the subscription. So I built my own 
 
 ## Highlights
 
+- **AI access (MCP)** – connect your Pi to Claude, ChatGPT, Gemini CLI, local AI (LM Studio, Open WebUI) or coding tools and just ask "How is my Pi doing?" – read-only, with secret key and access log
 - **Set up a new Pi from your phone (beta)** – write Raspberry Pi OS to an SD card via a USB card reader, with Wi-Fi, user and SSH key already configured. Insert, power on, done.
 - **Pi Doctor** – checks temperature, power supply, storage, crashed services, updates and security, and fixes common problems with one tap
 - **App Store** – install Pi-hole, Uptime Kuma, Node-RED, Jellyfin and more with one tap (Docker)
@@ -159,6 +160,7 @@ Ich mochte RaspController, aber nicht die Werbung und das Abo. Also habe ich mei
 
 ### Das Besondere
 
+- **KI-Zugang (MCP)** – den Pi mit Claude, ChatGPT, Gemini CLI, lokaler KI (LM Studio, Open WebUI) oder Programmier-Tools verbinden und einfach fragen: „Wie geht es meinem Pi?“ – nur lesend, mit geheimem Schlüssel und Protokoll
 - **Neuen Pi vom Handy aus einrichten (Beta)** – Raspberry Pi OS per USB-Kartenleser auf die SD-Karte schreiben, WLAN, Benutzer und SSH-Schlüssel sind gleich eingerichtet. Karte rein, Strom an, fertig.
 - **Pi-Doktor** – prüft Temperatur, Netzteil, Speicher, abgestürzte Dienste, Updates und Sicherheit und behebt typische Probleme per Knopfdruck
 - **App-Store** – Pi-hole, Uptime Kuma, Node-RED, Jellyfin und mehr mit einem Tipp installieren (Docker)

@@ -293,6 +293,7 @@ fun AppNav(demoRoute: String? = null) {
                     "gpioprojects" -> de.firemay.picommand.screens.GpioProjectsScreen(d, back)
                     "samba" -> de.firemay.picommand.screens.SambaScreen(d, back)
                     "firewall" -> de.firemay.picommand.screens.FirewallScreen(d, back)
+                    "ai" -> de.firemay.picommand.screens.AiAccessScreen(d, back) { nav.navigate("help/$it?device=${d.id}") }
                     "camera" -> CameraScreen(d, back)
                     "sensors" -> SensorsScreen(d, back) { nav.navigate("device/${d.id}/ledmatrix") }
                     "kodi" -> KodiScreen(d, back) { path -> nav.navigate("device/${d.id}/files?open=" + android.net.Uri.encode(path)) }

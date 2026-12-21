@@ -1,0 +1,6 @@
+Neu in 3.2.0:
+- KI-Zugang: den Pi mit Claude, ChatGPT, Gemini CLI, lokaler KI (LM Studio, Open WebUI) oder Programmier-Tools verbinden und im Chat fragen, wie es dem Pi geht
+- Ein Knopf pro KI mit Schritt-für-Schritt-Anleitung und Kopier-Knopf für die Adresse
+- Zugang aus dem Internet (Tailscale Funnel) oder nur im Heimnetz
+- Nur lesend, mit geheimem Schlüssel, Not-Aus und Protokoll aller Abfragen
+- Neue Anleitung "KI-Zugang"
