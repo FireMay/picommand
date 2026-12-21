@@ -9,6 +9,9 @@ echo 'pi ALL=(ALL) NOPASSWD: ALL' > /etc/sudoers.d/010_pi-nopasswd; chmod 440 /e
 rm -f /etc/ssh/sshd_config.d/rename_user.conf
 ssh-keygen -A
 systemctl enable ssh
+# cloud-init (Trixie-Erststart) abschalten – wir richten alles selbst ein
+mkdir -p /etc/cloud && touch /etc/cloud/cloud-init.disabled
+systemctl mask cloud-init.service cloud-init-local.service cloud-config.service cloud-final.service cloud-init-main.service cloud-init-network.service 2>/dev/null
 systemctl disable userconfig regenerate_ssh_host_keys 2>/dev/null
 # Erstinstallations-Assistent abschalten
 rm -f /etc/xdg/autostart/piwiz.desktop
