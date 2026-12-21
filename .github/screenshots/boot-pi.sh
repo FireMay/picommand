@@ -12,6 +12,7 @@ S="sshpass -p raspberry ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/d
 for i in $(seq 1 90); do
   if $S true 2>/dev/null; then echo "Pi bereit nach $((i*10)) s"; break; fi
   [ $((i % 6)) = 0 ] && tail -4 serial.log
+  grep -q "Dropping to a shell" serial.log && break
   sleep 10
 done
 $S 'uname -a; cat /proc/device-tree/model; echo; ip -br a' || { tail -150 serial.log; exit 1; }

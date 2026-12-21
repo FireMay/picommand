@@ -18,7 +18,13 @@ rm -f /etc/xdg/autostart/piwiz.desktop
 apt-get update -qq
 apt-get install -y -qq --no-install-recommends samba ufw fail2ban htop tmux docker.io
 # Generischer Debian-Kernel für die QEMU-Maschine "virt" (schneller und zuverlässiger als die raspi-Nachbildung)
+mkdir -p /etc/initramfs-tools/conf.d
+echo MODULES=most > /etc/initramfs-tools/conf.d/zz-virt.conf
+printf 'virtio_pci\nvirtio_blk\nvirtio_net\nvirtio_mmio\next4\n' >> /etc/initramfs-tools/modules
 apt-get install -y -qq linux-image-arm64 initramfs-tools
+KV=$(ls /lib/modules | grep -- '-arm64$' | sort -V | tail -1)
+update-initramfs -c -k "$KV" || update-initramfs -u -k "$KV"
+lsinitramfs /boot/initrd.img-$KV | grep -c virtio
 ls -la /boot
 # Pi-typische Werte, die es in der virtuellen Maschine nicht gibt (nur für die Demo-Screenshots)
 mkdir -p /opt/picommand-demo
