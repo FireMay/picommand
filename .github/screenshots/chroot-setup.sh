@@ -3,6 +3,8 @@ set -ux
 export DEBIAN_FRONTEND=noninteractive LC_ALL=C
 printf '#!/bin/sh\nexit 101\n' > /usr/sbin/policy-rc.d; chmod +x /usr/sbin/policy-rc.d
 id pi 2>/dev/null || useradd -m -s /bin/bash pi
+usermod -s /bin/bash pi
+mkdir -p /home/pi && cp -rn /etc/skel/. /home/pi/ 2>/dev/null
 for g in sudo adm video gpio i2c spi plugdev users dialout netdev; do getent group $g >/dev/null && usermod -aG $g pi; done
 echo 'pi:raspberry' | chpasswd
 echo 'pi ALL=(ALL) NOPASSWD: ALL' > /etc/sudoers.d/010_pi-nopasswd; chmod 440 /etc/sudoers.d/010_pi-nopasswd
@@ -13,6 +15,7 @@ systemctl enable ssh
 mkdir -p /etc/cloud && touch /etc/cloud/cloud-init.disabled
 systemctl mask cloud-init.service cloud-init-local.service cloud-config.service cloud-final.service cloud-init-main.service cloud-init-network.service 2>/dev/null
 systemctl disable userconfig regenerate_ssh_host_keys 2>/dev/null
+systemctl mask userconfig.service 2>/dev/null
 # Erstinstallations-Assistent abschalten
 rm -f /etc/xdg/autostart/piwiz.desktop
 apt-get update -qq
