@@ -1,0 +1,3 @@
+Fix in 3.1.2:
+- Shares (NAS): Samba was not detected after installation and shown as "not installed"
+- Device info: labels and storage line now in English too, CPU clock in MHz

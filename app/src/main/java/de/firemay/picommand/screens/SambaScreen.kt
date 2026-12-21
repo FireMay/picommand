@@ -87,7 +87,7 @@ fun SambaScreen(device: Device, onBack: () -> Unit) {
         loading = true
         try {
             val r = client.exec(
-                "export LC_ALL=C; command -v smbd >/dev/null && echo '@@SMB@@'; systemctl is-active smbd 2>/dev/null; echo '@@SHARES@@'; " +
+                "export LC_ALL=C PATH=\"${'$'}PATH:/usr/sbin:/sbin\"; command -v smbd >/dev/null && echo '@@SMB@@'; systemctl is-active smbd 2>/dev/null; echo '@@SHARES@@'; " +
                     "cat $SHARES_FILE 2>/dev/null; echo '@@USERS@@'; " + client.sudo("pdbedit -L 2>/dev/null") + "; echo '@@MNT@@'; " +
                     "findmnt -rn -o TARGET | grep -E '^/(mnt|media|srv)/'", 20_000
             )

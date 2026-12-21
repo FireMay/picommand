@@ -73,8 +73,11 @@ fun InfoScreen(device: Device, onBack: () -> Unit) {
                 var value = l.substring(i + 1).trim()
                 if (value.isEmpty()) return@mapNotNull null
                 if (key == "Throttling") value = describeThrottled(value)
-                if (key == tr("CPU-Takt")) value = value.toLongOrNull()?.let { tr("${it / 1_000_000} MHz") } ?: value
-                key to value
+                if (key == "CPU-Takt") value = value.toLongOrNull()?.let { "${it / 1_000_000} MHz" } ?: value
+                if (key == "Speicher /") Regex("""^(\S+) von (\S+) belegt \((\S+)\)$""").find(value)?.destructured?.let { (a, b, c) ->
+                    value = tr("$a von $b belegt ($c)")
+                }
+                tr(key) to value
             }
             error = null
         } catch (e: Exception) {

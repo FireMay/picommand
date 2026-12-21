@@ -18,12 +18,16 @@
 <p align="center">
   <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/01-geraete.png" width="200" alt="Devices">
   <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/02-menue.png" width="200" alt="Device menu">
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/04-monitor.png" width="200" alt="Monitor">
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/05-terminal.png" width="200" alt="Terminal">
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/06-dateien.png" width="200" alt="Files">
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/09-homeassistant.png" width="200" alt="Home Assistant">
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/10-config.png" width="200" alt="config.txt">
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/12-scan.png" width="200" alt="Network scan">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/03-monitor.png" width="200" alt="Monitor">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/04-pi-doktor.png" width="200" alt="Pi Doctor">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/05-firewall.png" width="200" alt="Firewall">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/06-gpio-projekte.png" width="200" alt="GPIO projects">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/07-befehl-erklaert.png" width="200" alt="Command explainer">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/08-meldungs-verlauf.png" width="200" alt="Alert history">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/09-uebersicht.png" width="200" alt="Overview">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/10-neuer-pi.png" width="200" alt="Set up a new Pi">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/11-backup.png" width="200" alt="Backup">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/12-dateien.png" width="200" alt="Files">
 </p>
 
 ## Why PiCommand?
@@ -133,6 +137,21 @@ Raspberry Pi is a trademark of Raspberry Pi Ltd. PiCommand is an independent pro
 PiCommand ist eine kostenlose Android-App, mit der du deine Raspberry Pis vom Handy aus steuerst – ohne Werbung, ohne Abo, ohne Tracking, ohne Konto und ohne Cloud. Die App verbindet sich direkt per SSH mit deinem Pi.
 
 **[➜ APK herunterladen](https://github.com/FireMay/picommand/releases/latest/download/PiCommand.apk)** · ab Android 10 · die App meldet neue Versionen selbst
+
+<p align="center">
+  <img src="fastlane/metadata/android/de-DE/images/phoneScreenshots/01-geraete.png" width="200" alt="Geräte">
+  <img src="fastlane/metadata/android/de-DE/images/phoneScreenshots/02-menue.png" width="200" alt="Gerätemenü">
+  <img src="fastlane/metadata/android/de-DE/images/phoneScreenshots/03-monitor.png" width="200" alt="Monitor">
+  <img src="fastlane/metadata/android/de-DE/images/phoneScreenshots/04-pi-doktor.png" width="200" alt="Pi-Doktor">
+  <img src="fastlane/metadata/android/de-DE/images/phoneScreenshots/05-firewall.png" width="200" alt="Firewall">
+  <img src="fastlane/metadata/android/de-DE/images/phoneScreenshots/06-gpio-projekte.png" width="200" alt="GPIO-Projekte">
+  <img src="fastlane/metadata/android/de-DE/images/phoneScreenshots/07-befehl-erklaert.png" width="200" alt="Befehls-Erklärer">
+  <img src="fastlane/metadata/android/de-DE/images/phoneScreenshots/08-meldungs-verlauf.png" width="200" alt="Meldungs-Verlauf">
+  <img src="fastlane/metadata/android/de-DE/images/phoneScreenshots/09-uebersicht.png" width="200" alt="Übersicht">
+  <img src="fastlane/metadata/android/de-DE/images/phoneScreenshots/10-neuer-pi.png" width="200" alt="Neuen Pi einrichten">
+  <img src="fastlane/metadata/android/de-DE/images/phoneScreenshots/11-backup.png" width="200" alt="Backup">
+  <img src="fastlane/metadata/android/de-DE/images/phoneScreenshots/12-dateien.png" width="200" alt="Dateien">
+</p>
 
 ### Warum PiCommand?
 

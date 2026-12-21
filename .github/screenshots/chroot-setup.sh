@@ -20,6 +20,7 @@ systemctl mask userconfig.service 2>/dev/null
 rm -f /etc/xdg/autostart/piwiz.desktop
 apt-get update -qq
 apt-get install -y -qq --no-install-recommends samba ufw fail2ban htop tmux docker.io
+apt-get install -y -qq --no-install-recommends docker-cli || true
 # Generischer Debian-Kernel für die QEMU-Maschine "virt" (schneller und zuverlässiger als die raspi-Nachbildung)
 mkdir -p /etc/initramfs-tools/conf.d
 echo MODULES=most > /etc/initramfs-tools/conf.d/zz-virt.conf

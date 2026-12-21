@@ -1280,5 +1280,20 @@
  "Überschreibt eine Systemdatei. Vorher besser eine Sicherung anlegen.": "Overwrites a system file. Better make a backup first.",
  "Was macht dieser Befehl?": "What does this command do?",
  "Mit sudo: läuft mit Administratorrechten.": "With sudo: runs with administrator rights.",
- "Erklärung aus der eingebauten Befehlsliste – ohne Internet. Nicht jede Option ist erfasst.": "Explanation from the built-in command list – offline. Not every option is covered."
+ "Erklärung aus der eingebauten Befehlsliste – ohne Internet. Nicht jede Option ist erfasst.": "Explanation from the built-in command list – offline. Not every option is covered.",
+ "Modell": "Model",
+ "Hostname": "Hostname",
+ "Kernel": "Kernel",
+ "Architektur": "Architecture",
+ "IP-Adressen": "IP addresses",
+ "CPU-Kerne": "CPU cores",
+ "RAM gesamt": "Total RAM",
+ "Seriennummer": "Serial number",
+ "Revision": "Revision",
+ "Firmware": "Firmware",
+ "Throttling": "Throttling",
+ "Kernspannung": "Core voltage",
+ "GPU-Speicher": "GPU memory",
+ "Python": "Python",
+ "{} von {} belegt ({})": "{} of {} used ({})"
 }
