@@ -1,0 +1,62 @@
+#!/bin/bash
+# Läuft im Android-Emulator-Schritt: installiert die Debug-APK und nimmt die Screenshots auf.
+set -x
+PKG=de.firemay.picommand
+DIR=$(cd "$(dirname "$0")" && pwd)
+adb install -r app/build/outputs/apk/debug/app-debug.apk
+adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS || true
+# Keine Bildschirmtastatur in den Bildern (Eingaben laufen trotzdem per "input text")
+for ime in $(adb shell ime list -s); do adb shell ime disable "$ime"; done
+# Aufgeräumte Statusleiste
+adb shell settings put global sysui_demo_allowed 1
+adb shell am broadcast -a com.android.systemui.demo -e command enter
+adb shell am broadcast -a com.android.systemui.demo -e command clock -e hhmm 1200
+adb shell am broadcast -a com.android.systemui.demo -e command battery -e level 100 -e plugged false
+adb shell am broadcast -a com.android.systemui.demo -e command network -e wifi show -e level 4 -e mobile hide
+adb shell am broadcast -a com.android.systemui.demo -e command notifications -e visible false
+
+tapfind() {
+  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+  adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+  read -r x y < <(python3 "$DIR/find.py" /tmp/ui.xml "$1")
+  [ -n "$x" ] && adb shell input tap "$x" "$y"
+}
+start() { # Sprache, Route
+  adb shell am force-stop $PKG
+  if [ -n "$2" ]; then adb shell am start -W -n $PKG/.MainActivity --ez demo_setup true --es demo_lang "$1" --es demo_route "$2"
+  else adb shell am start -W -n $PKG/.MainActivity --ez demo_setup true --es demo_lang "$1"; fi
+}
+cap() { adb exec-out screencap -p > "shots/$1/$2.png"; }
+
+for L in de en; do
+  mkdir -p shots/$L
+  # Erster Start: Verbindung aufbauen und Host-Schlüssel merken
+  start $L "device/demo1/dashboard"; sleep 40
+  start $L "";                               sleep 25; cap $L 01-geraete
+  start $L "device/demo1";                   sleep 15; cap $L 02-menue
+  start $L "device/demo1/dashboard";         sleep 35; cap $L 03-dashboard
+  start $L "device/demo1/doctor";            sleep 75; cap $L 04-doktor
+  start $L "device/demo1/appstore";          sleep 30; cap $L 05-appstore
+  start $L "device/demo1/terminal";          sleep 20
+  adb shell input text "htop"; adb shell input keyevent 66; sleep 12; cap $L 06-terminal
+  adb shell input text "q"; sleep 3
+  start $L "device/demo1/files";             sleep 20; cap $L 07-dateien
+  start $L "device/demo1/docker";            sleep 30; cap $L 08-docker
+  start $L "device/demo1/firewall";          sleep 35; cap $L 09-firewall
+  start $L "device/demo1/samba";             sleep 30; cap $L 10-freigaben
+  start $L "device/demo1/gpioprojects";      sleep 15; cap $L 11-gpio-projekte
+  start $L "alerts";                         sleep 8;  cap $L 12-meldungen
+  start $L "overview";                       sleep 35; cap $L 13-uebersicht
+  start $L "device/demo1/info";              sleep 30; cap $L 14-info
+  start $L "flash";                          sleep 10; cap $L 15-neuer-pi
+  start $L "device/demo1/backup";            sleep 25; cap $L 16-backup
+  start $L "help";                           sleep 8;  cap $L 17-hilfe
+  # Befehls-Erklärer: Zeile im Eingabefeld des Terminals, dann "?"
+  start $L "device/demo1/terminal";          sleep 20
+  tapfind "class:EditText"; sleep 2
+  adb shell input text "sudo%schmod%s-R%s777%s/var/www%s&&%srm%s-rf%s~/tmp"; sleep 2
+  if [ $L = de ]; then tapfind "Was macht dieser Befehl?"; else tapfind "What does this command do?"; fi
+  sleep 4; cap $L 18-befehl-erklaert
+done
+adb shell am broadcast -a com.android.systemui.demo -e command exit
+ls -la shots/*

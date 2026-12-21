@@ -77,7 +77,8 @@ class SshClient(val device: Device, private val onHostKeyLearned: ((String, Stri
             val pass = device.keyPassphrase.takeIf { it.isNotEmpty() }?.toByteArray()
             jsch.addIdentity("key-${device.id}", device.privateKey.trim().toByteArray(), null, pass)
         }
-        val s = jsch.getSession(device.user, effectiveHostBlocking(device), device.port)
+        val target = effectiveHostBlocking(device)
+        val s = jsch.getSession(device.user, de.firemay.picommand.demo.Demo.remapHost(target), de.firemay.picommand.demo.Demo.remapPort(target, device.port))
         // Umlaute in die übliche (zusammengesetzte) Form bringen – manche Tastaturen liefern sie zerlegt
         if (device.password.isNotEmpty()) s.setPassword(java.text.Normalizer.normalize(device.password, java.text.Normalizer.Form.NFC))
         // Liefert das Passwort auch für "keyboard-interactive" (manche Pis/PAM-Setups verlangen das)
@@ -237,7 +238,7 @@ object SshManager {
 val activeHosts = java.util.concurrent.ConcurrentHashMap<String, String>()
 
 private fun reachableBlocking(host: String, port: Int, timeoutMs: Int): Boolean =
-    try { Socket().use { it.connect(InetSocketAddress(host, port), timeoutMs) }; true } catch (e: Exception) { false }
+    try { Socket().use { it.connect(InetSocketAddress(de.firemay.picommand.demo.Demo.remapHost(host), de.firemay.picommand.demo.Demo.remapPort(host, port)), timeoutMs) }; true } catch (e: Exception) { false }
 
 /**
  * Wählt die Adresse: normale Adresse, wenn erreichbar, sonst die Adresse für unterwegs (z. B. Tailscale).
@@ -266,7 +267,7 @@ suspend fun isReachable(device: Device, timeoutMs: Int = 1500): Boolean = withCo
 suspend fun isReachable(host: String, port: Int, timeoutMs: Int = 1500): Boolean =
     withContext(Dispatchers.IO) {
         try {
-            Socket().use { it.connect(InetSocketAddress(host, port), timeoutMs) }
+            Socket().use { it.connect(InetSocketAddress(de.firemay.picommand.demo.Demo.remapHost(host), de.firemay.picommand.demo.Demo.remapPort(host, port)), timeoutMs) }
             true
         } catch (e: Exception) {
             false

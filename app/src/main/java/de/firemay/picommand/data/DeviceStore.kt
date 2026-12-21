@@ -16,6 +16,7 @@ object DeviceStore {
     val devices: StateFlow<List<Device>> = _devices
 
     fun init(context: Context) {
+        de.firemay.picommand.demo.Demo.init(context)
         if (::prefs.isInitialized) return
         prefs = try {
             val alias = MasterKeys.getOrCreate(MasterKeys.AES256_GCM_SPEC)

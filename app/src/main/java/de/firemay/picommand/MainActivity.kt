@@ -106,11 +106,13 @@ class MainActivity : FragmentActivity() {
         if (savedInstanceState == null) AppSettings.registerLaunch()
         Monitor.schedule(this)
         locked.value = AppSettings.appLock
+        // Nur Debug-Builds (automatische Screenshots): Beispielgeräte anlegen und direkt eine Seite öffnen
+        val demoRoute = de.firemay.picommand.demo.Demo.handle(this, intent)
         setContent {
             PiTheme {
                 // Die App bleibt unter der Sperre erhalten (Terminal, offene Bildschirme)
                 Box(Modifier.fillMaxSize()) {
-                    AppNav()
+                    AppNav(demoRoute)
                     if (locked.value) {
                         LockScreen(onUnlock = { promptUnlock() })
                         LaunchedEffect(Unit) { promptUnlock() }
@@ -175,8 +177,9 @@ private fun LockScreen(onUnlock: () -> Unit) {
 }
 
 @Composable
-fun AppNav() {
+fun AppNav(demoRoute: String? = null) {
     val nav = rememberNavController()
+    if (demoRoute != null) LaunchedEffect(Unit) { runCatching { nav.navigate(demoRoute) } }
     NavHost(navController = nav, startDestination = "devices") {
         composable("devices") {
             DeviceListScreen(
