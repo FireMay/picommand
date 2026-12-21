@@ -17,6 +17,47 @@ systemctl disable userconfig regenerate_ssh_host_keys 2>/dev/null
 rm -f /etc/xdg/autostart/piwiz.desktop
 apt-get update -qq
 apt-get install -y -qq --no-install-recommends samba ufw fail2ban htop tmux docker.io
+# Generischer Debian-Kernel für die QEMU-Maschine "virt" (schneller und zuverlässiger als die raspi-Nachbildung)
+apt-get install -y -qq linux-image-arm64 initramfs-tools
+ls -la /boot
+# Pi-typische Werte, die es in der virtuellen Maschine nicht gibt (nur für die Demo-Screenshots)
+mkdir -p /opt/picommand-demo
+cat > /usr/local/bin/vcgencmd <<'V'
+#!/bin/sh
+case "$1" in
+  measure_temp) t=$(cat /sys/class/thermal/thermal_zone0/temp 2>/dev/null || echo 47000); awk -v t="$t" 'BEGIN{printf "temp=%.1f'"'"'C\n", t/1000}' ;;
+  get_throttled) echo "throttled=0x0" ;;
+  measure_clock) echo "frequency(48)=1800000000" ;;
+  measure_volts) echo "volt=0.8500V" ;;
+  get_mem) echo "$2=76M" ;;
+  version) printf 'Nov 26 2026 10:12:31\nCopyright (c) 2012 Broadcom\nversion 8f2b1c0e (release) (embedded)\n' ;;
+  *) echo "$1 ok" ;;
+esac
+V
+chmod +x /usr/local/bin/vcgencmd
+cat > /opt/picommand-demo/fake.sh <<'F'
+#!/bin/sh
+mkdir -p /run/fake/thermal/thermal_zone0 /run/fake/dt
+printf 'Raspberry Pi 4 Model B Rev 1.5\0' > /run/fake/dt/model
+printf '10000000e3a1b2c4\0' > /run/fake/dt/serial-number
+echo cpu-thermal > /run/fake/thermal/thermal_zone0/type
+echo 47200 > /run/fake/thermal/thermal_zone0/temp
+mount --bind /run/fake/thermal /sys/class/thermal
+[ -d /sys/firmware/devicetree/base ] && mount --bind /run/fake/dt /sys/firmware/devicetree/base
+while true; do echo $((45500 + $(od -An -N2 -tu2 /dev/urandom) % 3500)) > /run/fake/thermal/thermal_zone0/temp; sleep 3; done
+F
+chmod +x /opt/picommand-demo/fake.sh
+cat > /etc/systemd/system/picommand-demo.service <<'U'
+[Unit]
+Description=Demo-Werte fuer Screenshots
+DefaultDependencies=no
+After=local-fs.target
+[Service]
+ExecStart=/opt/picommand-demo/fake.sh
+[Install]
+WantedBy=multi-user.target
+U
+systemctl enable picommand-demo.service
 usermod -aG docker pi
 # Beispiel-Freigaben im Format von PiCommand
 mkdir -p /srv/filme /home/pi/Dokumente /home/pi/Fotos /home/pi/Projekte/wetterstation /home/pi/Musik

@@ -18,13 +18,14 @@ mkdir -p root
 sudo mount "${LOOP}p2" root
 BOOT=root/boot/firmware; [ -d "$BOOT" ] || BOOT=root/boot
 sudo mount "${LOOP}p1" "$BOOT"
-sudo cp "$BOOT/kernel8.img" "$BOOT/bcm2710-rpi-3-b-plus.dtb" .
-sudo chown "$USER" kernel8.img bcm2710-rpi-3-b-plus.dtb
 for d in dev dev/pts proc sys; do sudo mount --bind /$d root/$d; done
 sudo rm -f root/etc/resolv.conf.bak; sudo cp -L root/etc/resolv.conf root/etc/resolv.conf.bak 2>/dev/null || true
 sudo rm -f root/etc/resolv.conf; sudo cp /etc/resolv.conf root/etc/resolv.conf
 sudo cp "$HERE/chroot-setup.sh" root/tmp/setup.sh
 sudo chroot root /bin/bash /tmp/setup.sh
+sudo cp "$(ls root/boot/vmlinuz-* | sort -V | tail -1)" vmlinuz
+sudo cp "$(ls root/boot/initrd.img-* | sort -V | tail -1)" initrd.img
+sudo chown "$USER" vmlinuz initrd.img
 sudo rm -f root/tmp/setup.sh root/etc/resolv.conf
 [ -f root/etc/resolv.conf.bak ] && sudo mv root/etc/resolv.conf.bak root/etc/resolv.conf || true
 for d in sys proc dev/pts dev; do sudo umount -l root/$d; done

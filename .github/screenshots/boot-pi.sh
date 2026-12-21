@@ -2,11 +2,11 @@
 # Startet den nachgebildeten Pi im Hintergrund und wartet auf SSH (Port 2222 auf dem Runner).
 set -x
 cd ~/pi
-nohup qemu-system-aarch64 -M raspi3b -m 1G -smp 4 \
-  -kernel kernel8.img -dtb bcm2710-rpi-3-b-plus.dtb \
-  -drive file=os.img,format=raw,if=sd \
-  -append "rw console=ttyAMA1,115200 root=/dev/mmcblk0p2 rootfstype=ext4 rootwait fsck.repair=yes dwc_otg.fiq_fsm_enable=0" \
-  -device usb-net,netdev=net0 -netdev user,id=net0,hostfwd=tcp::2222-:22 \
+nohup qemu-system-aarch64 -M virt -cpu cortex-a72 -smp 4 -m 2G \
+  -kernel vmlinuz -initrd initrd.img \
+  -append "root=/dev/vda2 rw rootwait console=ttyAMA0" \
+  -drive file=os.img,format=raw,if=virtio \
+  -device virtio-net-pci,netdev=net0 -netdev user,id=net0,hostfwd=tcp::2222-:22 \
   -display none -serial file:serial.log > qemu.log 2>&1 &
 S="sshpass -p raspberry ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o ConnectTimeout=10 -p 2222 pi@127.0.0.1"
 for i in $(seq 1 90); do
