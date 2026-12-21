@@ -3,7 +3,9 @@
 set -euxo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd)
 sudo apt-get update -qq
-sudo apt-get install -y -qq qemu-system-arm qemu-user-static binfmt-support qemu-utils xz-utils sshpass cloud-guest-utils
+sudo apt-get install -y -qq qemu-system-arm qemu-utils xz-utils sshpass cloud-guest-utils
+sudo apt-get install -y -qq qemu-user-static binfmt-support || sudo apt-get install -y -qq qemu-user qemu-user-binfmt
+ls /proc/sys/fs/binfmt_misc/ | grep -i aarch64
 mkdir -p ~/pi && cd ~/pi
 curl -fsSL -o os.img.xz https://downloads.raspberrypi.com/raspios_lite_arm64_latest
 xz -d -T0 os.img.xz
