@@ -142,13 +142,15 @@ fun DesktopScreen(device: Device, onBack: () -> Unit, onHelp: () -> Unit) {
     val running = state is DesktopSession.State.Running
 
     DisposableEffect(session) {
-        session.start()
+        // Festhalten: beim Aufräumen zeigt "session" schon auf die nächste Verbindung
+        val own = session
+        own.start()
         val obs = LifecycleEventObserver { _, e ->
-            if (e == Lifecycle.Event.ON_STOP) session.rfb?.setPaused(true)
-            if (e == Lifecycle.Event.ON_START) session.rfb?.setPaused(false)
+            if (e == Lifecycle.Event.ON_STOP) own.rfb?.setPaused(true)
+            if (e == Lifecycle.Event.ON_START) own.rfb?.setPaused(false)
         }
         lifecycle.addObserver(obs)
-        onDispose { lifecycle.removeObserver(obs); session.close() }
+        onDispose { lifecycle.removeObserver(obs); own.close() }
     }
     DisposableEffect(running) {
         view.keepScreenOn = running

@@ -80,7 +80,7 @@ if [ "$KURZTEST" = true ]; then
   start de "device/demo1/terminal"; sleep 20; tapfind "class:EditText"; sleep 2
   adb shell input text "echo%sTERMINAL-\\\$((40+2))"; sleep 1; tapfind "Senden"; sleep 5; cap test kurz-terminal
   $PISSH "who; ps axo args | grep -c '^-bash'" | sed 's/^/SHELL /'
-  adb logcat -d | grep -E "FATAL EXCEPTION|AndroidRuntime: " | head -20 | sed 's/^/CRASH /'
+  adb logcat -d | grep -E "FATAL EXCEPTION|E AndroidRuntime: " | head -40 | sed 's/^/CRASH /'
   echo "LEAK Zeilen: $($PISSH "wc -l < /tmp/leak.txt")"
   exit 0
 fi
