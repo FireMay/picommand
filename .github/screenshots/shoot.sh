@@ -49,10 +49,11 @@ if [ "$KURZTEST" = true ]; then
   start de "device/demo1"; sleep 30; cap test skripte-vorher; tapfind "Jetzt aktualisieren"; sleep 25; cap test skripte-nachher
   zeige nachher
   # Desktop-Modus: erst ohne laufenden Desktop (Hinweis), dann mit
+  $PISSH "pkill -x labwc"; sleep 3
   start de "device/demo1/desktop"; sleep 25; cap test desktop-aus
   $PISSH "nohup setsid ./desktop-test.sh > /tmp/labwc.log 2>&1 < /dev/null &"; sleep 25
   $PISSH "pgrep -a labwc; pgrep -a foot; tail -3 /tmp/labwc.log; wayvnc --version" | sed 's/^/DESK /'
-  tapfind "Nochmal versuchen"; sleep 25; cap test desktop-an
+  tapfind "Nochmal versuchen"; sleep 45; cap test desktop-an
   $PISSH "pgrep -a wayvnc; ss -tlnp | grep -c 5900" | sed 's/^/DESK /'
   read -r W H < <(adb shell wm size | tail -1 | grep -oE '[0-9]+x[0-9]+' | tr x ' ')
   MX=$((W/2)); MY=$((H/2))
