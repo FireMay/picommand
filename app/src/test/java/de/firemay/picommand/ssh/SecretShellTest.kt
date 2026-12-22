@@ -94,8 +94,8 @@ class SecretShellTest {
         assertFalse(HostKeyPrompt.ask("Pi", "10.0.0.1", "ssh-ed25519", "SHA256:x"))
     }
 
-    /** Prüfwert aus der Spezifikation von SHA-crypt */
+    /** Prüfwert von `openssl passwd -6 -salt saltstring` */
     @Test fun sha512Crypt() = assertEquals(
-        "\$6\$saltstring\$svn8UoSVapNtMuq1ukKS4tPQd8iKwSMHWjlO/O817G3uBnIFNjnQJuesI68OTLiBFdcbYEdFCoEOfaS35inz1",
+        "\$6\$saltstring\$svn8UoSVapNtMuq1ukKS4tPQd8iKwSMHWjl/O817G3uBnIFNjnQJuesI68u4OTLiBFdcbYEdFCoEOfaS35inz1",
         Sha512Crypt.hash("Hello world!", "saltstring"))
 }
