@@ -74,6 +74,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import de.firemay.picommand.data.Device
+import de.firemay.picommand.ssh.PiScripts
 import de.firemay.picommand.ssh.SshManager
 import de.firemay.picommand.terminal.TerminalSessions
 import de.firemay.picommand.ui.Amber
@@ -157,6 +158,25 @@ fun DeviceHomeScreen(device: Device, onBack: () -> Unit, onOpen: (String) -> Uni
         }
     }
 
+    // Liegen auf dem Pi noch Skripte einer älteren App-Version?
+    var outdated by remember(device.id) { mutableStateOf<List<PiScripts.Outdated>>(emptyList()) }
+    var scriptsBusy by remember { mutableStateOf(false) }
+    var scriptsError by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(device.id) { runCatching { outdated = PiScripts.check(client) } }
+    fun updateScripts() {
+        scriptsBusy = true
+        scriptsError = null
+        scope.launch {
+            try {
+                scriptsError = PiScripts.update(client, outdated)
+                outdated = PiScripts.check(client)
+                if (outdated.isEmpty()) Toast.makeText(context, tr("Der Pi ist auf dem neuesten Stand."), Toast.LENGTH_LONG).show()
+                else if (scriptsError == null) scriptsError = tr("Konnte nicht alles aktualisieren.")
+            } catch (e: Exception) { scriptsError = de.firemay.picommand.ssh.friendlyError(e) }
+            scriptsBusy = false
+        }
+    }
+
     fun power(reboot: Boolean) {
         scope.launch {
             val cmd = if (reboot) "sleep 1; reboot" else "sleep 1; poweroff"
@@ -198,6 +218,9 @@ fun DeviceHomeScreen(device: Device, onBack: () -> Unit, onOpen: (String) -> Uni
                         }
                     }
                 }
+            }
+            if (outdated.isNotEmpty()) item(span = { GridItemSpan(maxLineSpan) }) {
+                de.firemay.picommand.ui.PiScriptsCard(outdated, scriptsBusy, scriptsError) { updateScripts() }
             }
             if (!cur.isLibreElec) item(span = { GridItemSpan(maxLineSpan) }) { UpdatesBanner(device) }
             items(visible, key = { it.key }) { f ->

@@ -1,0 +1,6 @@
+Version 3.2.3 – security update for the Pi too
+
+• When you open a Pi, PiCommand checks for outdated PiCommand files on it (backup, Home Assistant, AI access, app store)
+• If there are any, a card appears in the device menu. Just tap "Update now"
+• Existing backups and files containing passwords are protected as well
+• Settings, schedules and data are kept

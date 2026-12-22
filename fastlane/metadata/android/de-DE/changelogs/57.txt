@@ -1,0 +1,6 @@
+Version 3.2.3 – Sicherheitsupdate auch für den Pi
+
+• PiCommand prüft beim Öffnen eines Pi, ob dort noch veraltete PiCommand-Dateien liegen (Backup, Home Assistant, KI-Zugang, App-Store)
+• Falls ja, erscheint im Gerätemenü eine Karte. Ein Tipp auf „Jetzt aktualisieren“ genügt
+• Vorhandene Sicherungen und Dateien mit Passwörtern werden dabei gleich mit geschützt
+• Einstellungen, Zeitpläne und Daten bleiben erhalten

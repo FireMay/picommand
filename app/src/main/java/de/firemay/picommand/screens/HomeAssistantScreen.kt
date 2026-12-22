@@ -72,9 +72,9 @@ private fun nodeId(s: String) = s.lowercase().map { if (it in 'a'..'z' || it in 
     .joinToString("").trim('_').ifBlank { "pi" }.take(40)
 
 /** Skript mit Entitätsnamen in der App-Sprache */
-private fun haScript(): String {
+internal fun haScript(english: Boolean = de.firemay.picommand.i18n.I18n.current != "de"): String {
     var s = Scripts.get("ha_mqtt.sh")
-    if (de.firemay.picommand.i18n.I18n.current != "de") {
+    if (english) {
         listOf(
             "\"CPU-Temperatur\"" to "\"CPU temperature\"", "\"CPU-Auslastung\"" to "\"CPU load\"",
             "\"RAM-Belegung\"" to "\"RAM usage\"", "\"Speicherplatz belegt\"" to "\"Disk usage\"",
