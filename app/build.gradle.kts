@@ -42,6 +42,8 @@ android {
             // Code verkleinern (R8) und ungenutzte Ressourcen entfernen
             isMinifyEnabled = true
             isShrinkResources = true
+            // Nur für den automatischen Test im Emulator (Workflow "screenshots"), nie für veröffentlichte APKs
+            isDebuggable = project.hasProperty("pcTestRelease")
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             // Ohne Secrets (z. B. in Forks) wird mit dem lokalen Debug-Schlüssel signiert
             signingConfig = if (releaseStore != null) signingConfigs.getByName("release")
