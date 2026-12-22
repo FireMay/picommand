@@ -1368,5 +1368,10 @@
  "Ja, verbinden": "Yes, connect",
  "Verschlüsselter Speicher nicht verfügbar": "Encrypted storage unavailable",
  "Dieses Handy kann den verschlüsselten Speicher gerade nicht öffnen. PiCommand speichert Passwörter und Schlüssel deshalb nicht: Du musst sie nach jedem Start neu eingeben.\n\nStarte zuerst das Handy neu. Hilft das nicht, kannst du den Speicher neu anlegen. Die dort gespeicherten Geräte sind danach weg.": "This phone cannot open the encrypted storage right now. PiCommand therefore does not save passwords and keys: you have to enter them again after every start.\n\nRestart the phone first. If that does not help, you can recreate the storage. The devices saved there will then be gone.",
- "Speicher neu anlegen": "Recreate storage"
+ "Speicher neu anlegen": "Recreate storage",
+ "Falscher Code – bitte den Code vom anderen Gerät eingeben": "Wrong code – please enter the code from the other device",
+ "Gib den Code ein, der auf dem anderen Gerät neben dem QR-Code steht.": "Enter the code shown next to the QR code on the other device.",
+ "Passwort (mind. 10 Zeichen)": "Password (at least 10 characters)",
+ "Bitte mit / beginnen und ohne Anführungszeichen, $, ` oder \\.": "Please start with / and avoid quotation marks, $, ` or \\.",
+ "Wird nicht gesichert (Leer- oder Sonderzeichen): ": "Will not be backed up (spaces or special characters): "
 }

@@ -40,7 +40,7 @@ adb shell am start -W -n $PKG/.MainActivity --ez demo_setup true --es demo_lang 
 sleep 25; cap test hostkey; tapfind "Ja, verbinden"; sleep 25; cap test hostkey-danach
 
 if [ "$KURZTEST" = true ]; then
-  for r in dashboard doctor files docker firewall samba logs ai; do start de "device/demo1/$r"; sleep 45; cap test "kurz-$r"; done
+  for r in dashboard doctor files docker firewall samba logs drives backup tailscale ai; do start de "device/demo1/$r"; sleep 45; cap test "kurz-$r"; done
   start de "device/demo1/terminal"; sleep 20; tapfind "class:EditText"; sleep 2
   adb shell input text "echo%sTERMINAL-\\\$((40+2))"; sleep 1; tapfind "Senden"; sleep 5; cap test kurz-terminal
   $PISSH "who; ps axo args | grep -c '^-bash'" | sed 's/^/SHELL /'

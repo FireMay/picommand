@@ -160,6 +160,8 @@ fun AppStoreScreen(device: Device, onBack: () -> Unit) {
                     append("if [ -n \"\$busy\" ]; then echo \"@@PORTS@@\$busy\"; exit 0; fi; ")
                     append("mkdir -p ${shQuote(dir)} && cd ${shQuote(dir)} && ")
                     append(b64Pipe(fill(app.compose, values)) + " > docker-compose.yml && ")
+                    // enthält teils Passwörter: nur root und die Gruppe docker
+                    append("{ chgrp docker docker-compose.yml 2>/dev/null; chmod 640 docker-compose.yml; } && ")
                     if (app.prepare.isNotBlank()) append("(" + fill(app.prepare, values) + ") && ")
                     append("(docker compose up -d 2>&1 || docker-compose up -d 2>&1) && ")
                     if (app.post.isNotBlank()) append("sleep 3 && (" + fill(app.post, values) + ") ; ")
