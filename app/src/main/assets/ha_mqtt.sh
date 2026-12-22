@@ -9,7 +9,14 @@ CONF=/etc/picommand-mqtt.conf
 [ -r "$CONF" ] || { echo "Keine Konfiguration $CONF" >&2; exit 1; }
 . "$CONF"
 ARGS=(-h "$BROKER" -p "${PORT:-1883}")
-[ -n "$MUSER" ] && ARGS+=(-u "$MUSER" -P "$MPASS")
+# Zugangsdaten über eine nur für root lesbare Datei statt in der (für alle sichtbaren) Kommandozeile
+if [ -n "$MUSER" ]; then
+  CRED=$(umask 077; mktemp -d /run/picommand-mqtt.XXXXXX) || exit 1
+  trap 'rm -rf "$CRED"' EXIT
+  trap 'exit 143' TERM INT
+  for c in mosquitto_pub mosquitto_sub; do printf '%s\n' "-u $MUSER" "-P $MPASS" > "$CRED/$c"; chmod 600 "$CRED/$c"; done
+  export XDG_CONFIG_HOME="$CRED"
+fi
 BASE="picommand/$NODE"
 EXP=$(( ${INTERVAL:-60} * 3 ))
 STAMP=/run/picommand-mqtt.discovery

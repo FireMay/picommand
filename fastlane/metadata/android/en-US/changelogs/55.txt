@@ -1,0 +1,7 @@
+Security update 3.2.1 – please install:
+- The sudo password and admin commands were briefly visible in the process list on the Pi. Fixed, also for Kodi and MQTT credentials
+- Share and MQTT passwords could end up in the sudo log of the Pi during setup. Fixed. If you set them with PiCommand, please change them once
+- If a phone could not store data encrypted, credentials were stored unencrypted. Now they are not stored in that case and the app tells you
+- New Pi: the fingerprint is shown and must be confirmed before the password is sent
+- SSH and encryption libraries updated, automatic tests before every new version
+- Home Assistant and AI access: tap "Update" or "Change access" once so the Pi gets the new scripts

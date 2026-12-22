@@ -109,6 +109,10 @@ Requires Android 10 or newer.
 
 Found a bug or have an idea? Use **Feedback / report a bug** in the app or open an [issue](https://github.com/FireMay/picommand/issues).
 
+## Security
+
+PiCommand was built with AI assistance. The code is open, runs automated tests before every release and has not been independently audited. How it handles credentials, and how to report a vulnerability: [SECURITY.md](SECURITY.md).
+
 ## Translations
 
 UI texts are written in German in the code; translations are JSON files in
@@ -195,6 +199,10 @@ SSH muss aktiv sein – oder du richtest den Pi gleich mit PiCommand ein. Für N
 ### Fehler gefunden oder eine Idee?
 
 In der App unter **Feedback / Fehler melden** oder hier als [Issue](https://github.com/FireMay/picommand/issues).
+
+### Sicherheit
+
+PiCommand ist mit KI-Unterstützung entstanden. Der Code ist offen, wird vor jeder Version automatisch getestet und wurde nicht unabhängig geprüft. Wie die App mit Zugangsdaten umgeht und wie du eine Schwachstelle meldest: [SECURITY.md](SECURITY.md).
 
 ### Unterstützen
 

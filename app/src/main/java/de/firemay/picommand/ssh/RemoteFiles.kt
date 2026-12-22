@@ -19,5 +19,5 @@ fun writeFileCmd(path: String, content: String, mode: String? = null): String =
 /** Datei auf dem Pi schreiben, bei Bedarf mit sudo. */
 suspend fun SshClient.writeFile(path: String, content: String, sudo: Boolean = false, mode: String? = null): ExecResult {
     val cmd = writeFileCmd(path, content, mode)
-    return exec(if (sudo) sudo(cmd) else cmd, 30_000)
+    return exec(if (sudo) sudo(cmd) else cmd, 30_000, secret = true)
 }

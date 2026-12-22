@@ -4,6 +4,14 @@ name: Screenshots
 # und einen Android-Emulator und nimmt automatisch Screenshots auf (Artefakt "screenshots").
 on:
   workflow_dispatch:
+    inputs:
+      kurztest:
+        description: 'Nur Kurztest der verkleinerten Release-Fassung'
+        type: boolean
+        default: false
+      api:
+        description: 'Android-API (29 = Android 10, 34 = Android 14)'
+        default: '34'
 
 jobs:
   shots:
@@ -19,7 +27,11 @@ jobs:
         with:
           gradle-version: '8.9'
       - name: Debug-APK bauen
-        run: gradle assembleDebug
+        run: |
+          if [ "${{ inputs.kurztest }}" = true ]; then
+            gradle testDebugUnitTest assembleRelease -PpcTestRelease
+            mkdir -p app/build/outputs/apk/debug && cp app/build/outputs/apk/release/app-release.apk app/build/outputs/apk/debug/app-debug.apk
+          else gradle testDebugUnitTest assembleDebug; fi
       - name: Pi-Image vorbereiten
         run: bash .github/screenshots/prepare-pi.sh
       - name: Pi starten
@@ -32,12 +44,12 @@ jobs:
       - name: Screenshots im Emulator
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 34
+          api-level: ${{ inputs.api }}
           arch: x86_64
           target: google_apis
           profile: pixel_6
           disable-animations: true
-          script: bash .github/screenshots/shoot.sh
+          script: KURZTEST=${{ inputs.kurztest }} bash .github/screenshots/shoot.sh
       - name: Pi-Protokoll
         if: always()
         run: tail -60 ~/pi/serial.log || true

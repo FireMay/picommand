@@ -1,0 +1,7 @@
+Sicherheitsupdate 3.2.1 – bitte installieren:
+- Sudo-Passwort und Admin-Befehle waren auf dem Pi kurz in der Prozessliste sichtbar. Behoben, auch für Kodi- und MQTT-Zugangsdaten
+- Freigabe- und MQTT-Passwörter konnten beim Einrichten im sudo-Protokoll des Pi landen. Behoben. Wer sie mit PiCommand gesetzt hat, sollte sie einmal ändern
+- Konnte ein Handy nicht verschlüsselt speichern, wurden Zugangsdaten unverschlüsselt abgelegt. Jetzt werden sie dann nicht gespeichert, und die App sagt Bescheid
+- Neuer Pi: Der Fingerabdruck wird angezeigt und muss bestätigt werden, bevor das Passwort gesendet wird
+- SSH- und Verschlüsselungs-Bibliotheken aktualisiert, automatische Tests vor jeder neuen Version
+- Home Assistant und KI-Zugang: einmal "Aktualisieren" bzw. "Zugang ändern" tippen, damit der Pi die neuen Skripte bekommt
