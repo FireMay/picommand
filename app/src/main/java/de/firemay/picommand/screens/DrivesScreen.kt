@@ -165,7 +165,7 @@ fun DrivesScreen(device: Device, onBack: () -> Unit) {
                                     if (p.mount.isBlank()) {
                                         OutlinedButton(enabled = !running, onClick = {
                                             val d = shQuote(p.suggestedDir)
-                                            act(tr("Einbinden"), "mkdir -p $d && mount -t ${fsType(p)} -o ${opts(p).replace("nofail,x-systemd.device-timeout=10,", "")} ${shQuote(p.path)} $d && echo \"OK: ${p.suggestedDir}\"")
+                                            act(tr("Einbinden"), "mkdir -p $d && mount -t ${shQuote(fsType(p))} -o ${opts(p).replace("nofail,x-systemd.device-timeout=10,", "")} ${shQuote(p.path)} $d && echo \"OK: ${p.suggestedDir}\"")
                                         }) { Text(tr("Einbinden")) }
                                     } else {
                                         OutlinedButton(enabled = !running, onClick = {
@@ -174,7 +174,7 @@ fun DrivesScreen(device: Device, onBack: () -> Unit) {
                                         }) { Text(tr("Aushängen")) }
                                     }
                                 }
-                                if (p.uuid.isNotBlank()) {
+                                if (de.firemay.picommand.ssh.ShellSafe.isUuid(p.uuid)) {
                                     Row(verticalAlignment = Alignment.CenterVertically) {
                                         Column(Modifier.weight(1f)) {
                                             Text(tr("Beim Start einbinden"))
@@ -186,7 +186,7 @@ fun DrivesScreen(device: Device, onBack: () -> Unit) {
                                                 val dir = p.mount.ifBlank { p.suggestedDir }
                                                 act(tr("Dauerhaft einbinden"),
                                                     "cp /etc/fstab /etc/fstab.picommand-bak && mkdir -p ${shQuote(dir)} && " +
-                                                        "echo \"UUID=$uuid ${dir.replace(" ", "\\\\040")} ${fsType(p)} ${opts(p)} 0 0\" >> /etc/fstab && " +
+                                                        de.firemay.picommand.ssh.ShellSafe.fstabAppend(uuid, dir, fsType(p), opts(p)) + " && " +
                                                         "systemctl daemon-reload && (findmnt --verify --tab-file /etc/fstab >/dev/null 2>&1 || true) && " +
                                                         "(mountpoint -q ${shQuote(dir)} || mount ${shQuote(dir)}) && echo '" + tr("Eingetragen. Sicherung: /etc/fstab.picommand-bak") + "'")
                                             } else {

@@ -186,8 +186,8 @@ fun KodiScreen(device: Device, onBack: () -> Unit, onOpenFile: (String) -> Unit)
             val parent = kd.substringBeforeLast('/').ifBlank { "/" }
             val name = kd.substringAfterLast('/')
             val extra = if (d.isLibreElec) " .config" else ""
-            val cmd = "cd ${shQuote(parent)} && (tar -czf ${shQuote(out)} --exclude=$name/userdata/Thumbnails --exclude=$name/temp $name$extra 2>/dev/null " +
-                "|| tar -czf ${shQuote(out)} $name$extra) && echo '@@OK@@'"
+            val cmd = "cd ${shQuote(parent)} && (tar -czf ${shQuote(out)} --exclude=${shQuote("$name/userdata/Thumbnails")} --exclude=${shQuote("$name/temp")} ${shQuote(name)}$extra 2>/dev/null " +
+                "|| tar -czf ${shQuote(out)} ${shQuote(name)}$extra) && echo '@@OK@@'"
             val r = client.exec(if (d.isLibreElec) client.sudo(cmd) else cmd, 20 * 60_000)
             if (!r.out.contains("@@OK@@")) throw IllegalStateException(r.text.ifBlank { tr("Backup fehlgeschlagen") })
             withContext(Dispatchers.IO) {

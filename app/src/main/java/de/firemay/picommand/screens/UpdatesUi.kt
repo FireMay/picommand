@@ -52,8 +52,8 @@ import kotlinx.coroutines.launch
 
 /** Hilfsfunktionen rund um apt. Das Upgrade läuft auf dem Pi im Hintergrund (übersteht Verbindungsabbrüche). */
 object AptUpdates {
-    private const val LOG = "/tmp/picommand-apt.log"
-    private const val EXIT = "/tmp/picommand-apt.exit"
+    private const val LOG = "/run/picommand-apt.log" // /run: nur root darf dort Dateien anlegen
+    private const val EXIT = "/run/picommand-apt.exit"
 
     data class Check(val packages: List<String>, val time: Long = System.currentTimeMillis())
 

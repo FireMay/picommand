@@ -322,14 +322,14 @@ fun SettingsScreen(onBack: () -> Unit) {
 private fun PasswordDialog(title: String, confirmTwice: Boolean, onDismiss: () -> Unit, onOk: (String) -> Unit) {
     var pw by remember { mutableStateOf("") }
     var pw2 by remember { mutableStateOf("") }
-    val valid = pw.length >= 6 && (!confirmTwice || pw == pw2)
+    val valid = if (confirmTwice) pw.length >= Backup.MIN_PASSWORD && pw == pw2 else pw.isNotEmpty()
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(
-                    pw, { pw = it }, label = { Text(tr("Passwort (mind. 6 Zeichen)")) }, singleLine = true,
+                    pw, { pw = it }, label = { Text(if (confirmTwice) tr("Passwort (mind. 10 Zeichen)") else tr("Passwort")) }, singleLine = true,
                     visualTransformation = PasswordVisualTransformation(),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password)
                 )

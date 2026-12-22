@@ -123,7 +123,7 @@ private fun fixCommand(c: Check): String? = when (c.id) {
     "disk" -> "export LC_ALL=C; df -h / | tail -1; apt-get clean; apt-get -y autoremove --purge; journalctl --vacuum-size=100M; " +
         "rm -rf /var/tmp/* 2>/dev/null; find /home -maxdepth 3 -type d -name .picommand-trash -exec rm -rf {} + 2>/dev/null; " +
         "command -v docker >/dev/null && docker image prune -f; echo; df -h / | tail -1"
-    "failed" -> c.value.trim().split(' ').filter { it.isNotBlank() }.joinToString("; ") { "systemctl reset-failed $it; systemctl restart $it" } +
+    "failed" -> c.value.trim().split(' ').filter { it.isNotBlank() }.joinToString("; ") { de.firemay.picommand.ssh.shQuote(it).let { u -> "systemctl reset-failed -- $u; systemctl restart -- $u" } } +
         "; sleep 2; systemctl --failed --no-pager"
     "reboot" -> "nohup sh -c 'sleep 2; reboot' >/dev/null 2>&1 & echo 'Neustart in 2 Sekunden'"
     "ntp" -> "timedatectl set-ntp true && systemctl restart systemd-timesyncd 2>/dev/null; sleep 3; timedatectl status"

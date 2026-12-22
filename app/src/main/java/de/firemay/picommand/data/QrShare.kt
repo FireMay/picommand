@@ -26,10 +26,14 @@ import javax.crypto.spec.SecretKeySpec
  * damit ein abfotografierter QR-Code allein nicht reicht.
  */
 object QrShare {
-    private const val PREFIX = "PICMDQR1:"
+    private const val PREFIX = "PICMDQR2:"
+    /** Bis 3.2.1: 6-stelliger Code. Wird noch gelesen, aber nicht mehr erzeugt (zu leicht durchzuprobieren). */
+    private const val PREFIX_OLD = "PICMDQR1:"
+    const val CODE_LENGTH = 10
+    private const val ALPHABET = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ" // ohne 0/O und 1/I
     private const val ITERATIONS = 60_000
 
-    fun newCode(): String = (SecureRandom().nextInt(900_000) + 100_000).toString()
+    fun newCode(): String = SecureRandom().let { r -> String(CharArray(CODE_LENGTH) { ALPHABET[r.nextInt(ALPHABET.length)] }) }
 
     private fun key(code: String, salt: ByteArray): SecretKeySpec {
         val spec = PBEKeySpec(code.toCharArray(), salt, ITERATIONS, 256)
@@ -70,11 +74,11 @@ object QrShare {
         return PREFIX + Base64.encodeToString(salt + iv + enc, Base64.NO_WRAP)
     }
 
-    fun looksValid(text: String?): Boolean = text != null && text.startsWith(PREFIX)
+    fun looksValid(text: String?): Boolean = text != null && (text.startsWith(PREFIX) || text.startsWith(PREFIX_OLD))
 
     fun decode(text: String, code: String): Device {
         require(looksValid(text)) { tr("Kein PiCommand-QR-Code") }
-        val raw = Base64.decode(text.removePrefix(PREFIX), Base64.NO_WRAP)
+        val raw = Base64.decode(text.substringAfter(':'), Base64.NO_WRAP)
         val salt = raw.copyOfRange(0, 16)
         val iv = raw.copyOfRange(16, 28)
         val cipher = Cipher.getInstance("AES/GCM/NoPadding")
@@ -82,7 +86,7 @@ object QrShare {
         val plain = try {
             cipher.doFinal(raw, 28, raw.size - 28)
         } catch (e: Exception) {
-            throw IllegalArgumentException(tr("Falscher Code – bitte den 6-stelligen Code vom anderen Gerät eingeben"))
+            throw IllegalArgumentException(tr("Falscher Code – bitte den Code vom anderen Gerät eingeben"))
         }
         return Device.fromJson(JSONObject(String(inflate(plain), Charsets.UTF_8)))
     }

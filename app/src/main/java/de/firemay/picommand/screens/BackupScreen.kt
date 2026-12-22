@@ -46,6 +46,7 @@ import androidx.compose.ui.unit.dp
 import de.firemay.picommand.data.Device
 import de.firemay.picommand.i18n.tr
 import de.firemay.picommand.ssh.SshManager
+import de.firemay.picommand.ssh.ShellSafe
 import de.firemay.picommand.ssh.b64Pipe
 import de.firemay.picommand.ssh.friendlyError
 import de.firemay.picommand.ssh.shQuote
@@ -71,14 +72,19 @@ private val BACKUP_SCRIPT = """#!/bin/sh
 T="${'$'}{1:-${'$'}TARGET}"
 [ -n "${'$'}T" ] || { echo "Kein Ziel"; exit 1; }
 mkdir -p "${'$'}T" || exit 1
+# Sicherungen enthalten Passwörter und Schlüssel: nur root darf sie lesen (auch die älteren)
+umask 077
+chmod 600 "${'$'}T"/${'$'}(hostname)-*.tar.gz 2>/dev/null
+ERR=${'$'}(mktemp) || exit 1
+trap 'rm -f "${'$'}ERR"' EXIT
 f="${'$'}T/${'$'}(hostname)-${'$'}(date +%Y-%m-%d_%H%M).tar.gz"
 cd / || exit 1
-tar -czpf "${'$'}f.part" --exclude='*/.cache' --exclude='*/.picommand-trash' --exclude='*/.picommand-tmp' ${'$'}PATHS 2>/tmp/picommand-backup.err
+tar -czpf "${'$'}f.part" --exclude='*/.cache' --exclude='*/.picommand-trash' --exclude='*/.picommand-tmp' ${'$'}PATHS 2>"${'$'}ERR"
 rc=${'$'}?
 # tar meldet 1, wenn sich Dateien während der Sicherung geändert haben – das ist ok
-if [ ${'$'}rc -le 1 ] && [ -s "${'$'}f.part" ]; then mv "${'$'}f.part" "${'$'}f"; else rm -f "${'$'}f.part"; cat /tmp/picommand-backup.err; exit 1; fi
+if [ ${'$'}rc -le 1 ] && [ -s "${'$'}f.part" ]; then mv "${'$'}f.part" "${'$'}f"; else rm -f "${'$'}f.part"; cat "${'$'}ERR"; exit 1; fi
 if [ -z "${'$'}1" ] && [ "${'$'}{KEEP:-0}" -gt 0 ]; then
-  ls -1t "${'$'}T"/${'$'}(hostname)-*.tar.gz 2>/dev/null | tail -n +${'$'}((KEEP+1)) | xargs -r rm -f
+  ls -1t "${'$'}T"/${'$'}(hostname)-*.tar.gz 2>/dev/null | tail -n +${'$'}((KEEP+1)) | while IFS= read -r x; do rm -f -- "${'$'}x"; done
 fi
 echo "${'$'}f"
 """
@@ -112,12 +118,19 @@ fun BackupScreen(device: Device, onBack: () -> Unit) {
     var askImage by remember { mutableStateOf(false) }
 
     fun toast(m: String) = Toast.makeText(context, m, Toast.LENGTH_LONG).show()
+    val badExtra = extra.split('\n', ',').map { it.trim().trimStart('/') }.filter { it.isNotBlank() && !ShellSafe.isListedPath(it) }
     fun paths(): String = buildList {
         if (pHome) add(home)
         if (pEtc) add("etc")
         if (pDocker) { add("opt"); add("var/lib/docker/volumes") }
-        extra.split('\n', ',').map { it.trim().trimStart('/') }.filter { it.isNotBlank() && !it.contains(' ') }.forEach { add(it) }
+        extra.split('\n', ',').map { it.trim().trimStart('/') }.filter { ShellSafe.isListedPath(it) }.forEach { add(it) }
     }.distinct().joinToString(" ")
+
+    // Ältere Versionen haben die Kopie fürs Handy auf dem Pi liegen lassen: Reste (älter als ein Tag) entfernen
+    LaunchedEffect(Unit) {
+        val dir = shQuote("/$home/.picommand-tmp")
+        runCatching { client.exec(client.sudo("[ -d $dir ] && find $dir -xdev -type f -mmin +1440 -delete"), 30_000) }
+    }
 
     LaunchedEffect(refresh) {
         loading = true
@@ -125,7 +138,7 @@ fun BackupScreen(device: Device, onBack: () -> Unit) {
             val r = client.exec(
                 "cat /etc/picommand-backup.conf 2>/dev/null; echo '@@CRON@@'; cat /etc/cron.d/picommand-backup 2>/dev/null; echo '@@MNT@@'; " +
                     "findmnt -rn -o TARGET -t ext4,vfat,exfat,ntfs,ntfs3,btrfs,xfs,nfs,nfs4,cifs | grep -E '^/(mnt|media|srv)/' ; echo '@@IMG@@'; " +
-                    "systemctl is-active picommand-image 2>/dev/null; cat /tmp/picommand-image.state 2>/dev/null", 20_000
+                    "systemctl is-active picommand-image 2>/dev/null; cat /run/picommand-image.state 2>/dev/null", 20_000
             )
             val conf = r.out.substringBefore("@@CRON@@")
             fun v(k: String) = Regex("^$k=\"?([^\"\\n]*)\"?", RegexOption.MULTILINE).find(conf)?.groupValues?.get(1)
@@ -160,7 +173,8 @@ fun BackupScreen(device: Device, onBack: () -> Unit) {
         if (imageState.startsWith("active")) { delay(10_000); refresh++ }
     }
 
-    fun install(): String = "cat > /etc/picommand-backup.conf <<'EOF'\nPATHS=\"${paths()}\"\nTARGET=\"$target\"\nKEEP=\"${keep.toIntOrNull() ?: 7}\"\nEOF\n" +
+    val targetOk = ShellSafe.isPath(target)
+    fun install(): String = "cat > /etc/picommand-backup.conf <<'EOF'\nPATHS=\"${paths()}\"\nTARGET=\"${target.takeIf { targetOk }.orEmpty()}\"\nKEEP=\"${keep.toIntOrNull() ?: 7}\"\nEOF\n" +
         b64Pipe(BACKUP_SCRIPT) + " > /usr/local/bin/picommand-backup && chmod 755 /usr/local/bin/picommand-backup"
 
     fun run(title: String, cmd: String, reload: Boolean = true) {
@@ -188,11 +202,12 @@ fun BackupScreen(device: Device, onBack: () -> Unit) {
                 val f = Regex("@@FILE=(\\S+)").find(r.out)?.groupValues?.get(1) ?: throw IllegalStateException(r.text)
                 busy = tr("Lade aufs Handy …")
                 withContext(Dispatchers.IO) { context.contentResolver.openOutputStream(uri)!!.use { os -> client.sftp { it.get(f, os) } } }
-                client.exec("rm -rf ${shQuote(tmp)}", 15_000)
                 toast(tr("Backup gespeichert"))
             } catch (e: Exception) {
                 toast(tr("Fehler: ") + friendlyError(e))
             }
+            // Der Ordner gehört root – ohne sudo bliebe die Kopie auf dem Pi liegen
+            runCatching { client.exec(client.sudo("rm -rf ${shQuote("/$home/.picommand-tmp")}"), 30_000) }
             busy = null
         }
     }
@@ -204,7 +219,9 @@ fun BackupScreen(device: Device, onBack: () -> Unit) {
         scope.launch {
             try {
                 val tmp = "/" + home + "/.picommand-tmp/restore.tar.gz"
-                client.exec("mkdir -p " + shQuote(tmp.substringBeforeLast('/')), 10_000)
+                val dir = shQuote(tmp.substringBeforeLast('/'))
+                client.exec(client.sudo("rm -rf $dir"), 30_000)
+                client.exec("mkdir -p $dir && chmod 700 $dir", 10_000)
                 withContext(Dispatchers.IO) { context.contentResolver.openInputStream(uri)!!.use { ins -> client.sftp { it.put(ins, tmp) } } }
                 restore = tmp
             } catch (e: Exception) {
@@ -232,7 +249,8 @@ fun BackupScreen(device: Device, onBack: () -> Unit) {
                 Row(verticalAlignment = Alignment.CenterVertically) { Checkbox(pEtc, { pEtc = it }); Text(tr("Systemeinstellungen (/etc)")) }
                 Row(verticalAlignment = Alignment.CenterVertically) { Checkbox(pDocker, { pDocker = it }); Text(tr("Docker-Daten (/opt und Docker-Volumes)")) }
                 OutlinedTextField(extra, { extra = it }, Modifier.fillMaxWidth(), label = { Text(tr("Weitere Ordner (einer pro Zeile)")) },
-                    supportingText = { Text(tr("z. B. /var/www – Pfade ohne Leerzeichen")) }, minLines = 2)
+                    isError = badExtra.isNotEmpty(), minLines = 2,
+                    supportingText = { Text(if (badExtra.isEmpty()) tr("z. B. /var/www – Pfade ohne Leerzeichen") else tr("Wird nicht gesichert (Leer- oder Sonderzeichen): ") + badExtra.joinToString(", ")) })
             }
 
             BSection(tr("Aufs Handy")) {
@@ -248,7 +266,9 @@ fun BackupScreen(device: Device, onBack: () -> Unit) {
             BSection(tr("Automatisch auf ein Laufwerk oder NAS")) {
                 Text(tr("Der Pi sichert selbst nach Zeitplan – auch wenn das Handy aus ist. Ziel am besten ein USB-Laufwerk oder eine eingebundene NAS-Freigabe, nicht die SD-Karte selbst."),
                     style = MaterialTheme.typography.bodySmall, color = Muted)
-                OutlinedTextField(target, { target = it.trim() }, Modifier.fillMaxWidth(), singleLine = true, label = { Text(tr("Zielordner auf dem Pi")) })
+                OutlinedTextField(target, { target = it.trim() }, Modifier.fillMaxWidth(), singleLine = true, label = { Text(tr("Zielordner auf dem Pi")) },
+                    isError = target.isNotBlank() && !targetOk,
+                    supportingText = if (target.isNotBlank() && !targetOk) { { Text(tr("Bitte mit / beginnen und ohne Anführungszeichen, \$, ` oder \\.")) } } else null)
                 if (mounts.isNotEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     mounts.forEach { m -> FilterChip(selected = target.startsWith(m), onClick = { target = "$m/picommand-backup" }, label = { Text(m) }) }
                 }
@@ -259,7 +279,7 @@ fun BackupScreen(device: Device, onBack: () -> Unit) {
                 }
                 OutlinedTextField(keep, { keep = it.filter(Char::isDigit).take(3) }, singleLine = true, label = { Text(tr("Anzahl Sicherungen behalten")) })
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(enabled = !running && target.startsWith("/") && paths().isNotBlank(), onClick = {
+                    Button(enabled = !running && targetOk && paths().isNotBlank(), onClick = {
                         val cron = when (interval) {
                             "daily" -> "printf 'SHELL=/bin/sh\\n0 3 * * * root /usr/local/bin/picommand-backup >/var/log/picommand-backup.log 2>&1\\n' > /etc/cron.d/picommand-backup"
                             "weekly" -> "printf 'SHELL=/bin/sh\\n0 3 * * 0 root /usr/local/bin/picommand-backup >/var/log/picommand-backup.log 2>&1\\n' > /etc/cron.d/picommand-backup"
@@ -267,7 +287,7 @@ fun BackupScreen(device: Device, onBack: () -> Unit) {
                         }
                         run(tr("Einstellungen speichern"), install() + " && $cron && echo '" + tr("Gespeichert.") + "'")
                     }) { Text(tr("Speichern")) }
-                    OutlinedButton(enabled = !running && target.startsWith("/") && paths().isNotBlank(), onClick = {
+                    OutlinedButton(enabled = !running && targetOk && paths().isNotBlank(), onClick = {
                         run(tr("Backup jetzt"), install() + " && /usr/local/bin/picommand-backup && ls -lh ${shQuote(target)} | tail -5")
                     }) { Text(tr("Jetzt sichern")) }
                 }
@@ -298,7 +318,7 @@ fun BackupScreen(device: Device, onBack: () -> Unit) {
                     imageState.contains("DONE") -> Text(tr("Letztes Image fertig: ") + imageState.substringAfter("DONE").trim(), color = PiGreen)
                     imageState.contains("FAIL") -> Text(tr("Letztes Image fehlgeschlagen: ") + imageState.substringAfter("FAIL").trim(), color = Danger)
                 }
-                OutlinedButton(enabled = !running && target.startsWith("/") && !imageState.startsWith("active"), onClick = { askImage = true }) {
+                OutlinedButton(enabled = !running && targetOk && !imageState.startsWith("active"), onClick = { askImage = true }) {
                     Text(tr("Image erstellen"))
                 }
             }
@@ -331,8 +351,8 @@ fun BackupScreen(device: Device, onBack: () -> Unit) {
                         "TD=\$(lsblk -no pkname \"\$(df --output=source $t 2>/dev/null | tail -1)\" 2>/dev/null); " +
                         "if [ \"/dev/\$TD\" = \"\$D\" ]; then echo '" + tr("Der Zielordner liegt auf der SD-Karte selbst – bitte ein anderes Laufwerk wählen.") + "'; exit 1; fi; " +
                         "mkdir -p $t && F=$t/\$(hostname)-image-\$(date +%Y-%m-%d).img.gz && " +
-                        "systemd-run --unit=picommand-image --collect sh -c \"echo RUN > /tmp/picommand-image.state; sync; " +
-                        "if dd if=\$D bs=4M status=none | gzip -1 > \$F; then echo DONE \$F > /tmp/picommand-image.state; else echo FAIL \$F > /tmp/picommand-image.state; fi\" && " +
+                        "systemd-run --unit=picommand-image --collect sh -c \"echo RUN > /run/picommand-image.state; umask 077; sync; " +
+                        "if dd if=\$D bs=4M status=none | gzip -1 > '\$F'; then echo DONE '\$F' > /run/picommand-image.state; else echo FAIL '\$F' > /run/picommand-image.state; fi\" && " +
                         "echo '" + tr("Gestartet. Der Fortschritt erscheint hier im Backup-Bereich.") + "'")
             },
             onDismiss = { askImage = false }

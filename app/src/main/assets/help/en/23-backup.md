@@ -9,3 +9,6 @@ Enter a target folder on a USB drive or a mounted NAS share (see [Drives](action
 
 ## Whole SD card as image
 Backs up the complete card as .img.gz. You can later write such a file to a new card with **Set up a new Pi** (main menu) or Raspberry Pi Imager – the Pi is then exactly as before.
+
+## Who can read the backups?
+Backups of `/etc` also contain password hashes and keys. PiCommand therefore creates them so that only root can read them on the Pi. FAT/exFAT sticks and NAS shares do not offer this protection: keep the stick safe and restrict access to the share.

@@ -155,7 +155,11 @@ fun FlashScreen(onBack: () -> Unit, onDeviceCreated: (String) -> Unit) {
         }
         val f = IntentFilter().apply { addAction(ACTION_USB); addAction(UsbManager.ACTION_USB_DEVICE_ATTACHED); addAction(UsbManager.ACTION_USB_DEVICE_DETACHED) }
         ContextCompat.registerReceiver(context, receiver, f, ContextCompat.RECEIVER_NOT_EXPORTED)
-        onDispose { runCatching { context.unregisterReceiver(receiver) } }
+        onDispose {
+            runCatching { context.unregisterReceiver(receiver) }
+            // Kartenleser freigeben, falls kein Schreibvorgang ihn übernommen hat (dann ist msc null)
+            runCatching { msc?.close() }
+        }
     }
     LaunchedEffect(usbTick) {
         usbDevices = usb.deviceList.values.filter { UsbMsc.isMassStorage(it) }

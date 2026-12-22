@@ -55,6 +55,7 @@ class SecretShellTest {
 
     @Test fun worksForRootAndPasswordlessSudo() {
         assertEquals(R("ok", 0), run("sh", "", SecretShell.sudo("echo ok", "root", false), fakeSudo(null)))
+        assertEquals(R("ok", 0), run("sh", pw, SecretShell.sudo("echo ok", "root", true), fakeSudo(null)))
         assertEquals(R("ok", 0), run("sh", "", SecretShell.sudo("echo ok", "pi", false), fakeSudo(null)))
     }
 
@@ -92,6 +93,24 @@ class SecretShellTest {
     @Test fun unconfirmedHostKeyIsRefusedInBackground() {
         HostKeyPrompt.uiVisible = false
         assertFalse(HostKeyPrompt.ask("Pi", "10.0.0.1", "ssh-ed25519", "SHA256:x"))
+    }
+
+    /** Der Name eines fremden USB-Sticks darf nie als Befehl ausgeführt werden */
+    @Test fun usbLabelIsNotExecuted() {
+        val dir = tmp.newFolder(); val tab = File(dir, "fstab"); val evil = File(dir, "evil")
+        val mount = "/media/pi/\$(touch ${evil.path})`touch ${evil.path}`'\"; touch ${evil.path} #"
+        val r = run("sh", "", SecretShell.sudo(ShellSafe.fstabAppend("1A2B-3C4D", mount, "vfat", "defaults,uid=\$(echo 1000)", tab.path), "root", false), fakeSudo(null))
+        assertEquals(R("", 0), r)
+        assertFalse(evil.exists())
+        assertEquals("UUID=1A2B-3C4D " + mount.replace(" ", "\\040") + " vfat defaults,uid=1000 0 0\n", tab.readText())
+    }
+
+    @Test fun backupPathsAreChecked() {
+        assertTrue(ShellSafe.isPath("/mnt/Meine Platte/backup"))
+        listOf("mnt/x", "/mnt/\$(reboot)", "/mnt/`reboot`", "/mnt/\"x", "/mnt/a\nb", "/mnt/a\\b").forEach { assertFalse(it, ShellSafe.isPath(it)) }
+        assertTrue(ShellSafe.isListedPath("var/www"))
+        listOf("var/w w", "x;reboot", "--checkpoint-action=exec=sh", "*").forEach { assertFalse(it, ShellSafe.isListedPath(it)) }
+        assertFalse(ShellSafe.isUuid("a/d;s/x"))
     }
 
     /** Prüfwert von `openssl passwd -6 -salt saltstring` */

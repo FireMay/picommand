@@ -1,0 +1,8 @@
+Sicherheitsupdate 3.2.2 – Ergebnis eines weiteren Code-Audits:
+- Backup: Sicherungen auf dem Pi waren für alle Benutzer dort lesbar, auch wenn /etc mit Passwort-Hashes enthalten war. Jetzt liest sie nur noch root. Bitte unter Backup einmal auf "Speichern" tippen, damit der Pi das neue Skript bekommt
+- Backup aufs Handy: Eine Kopie konnte auf dem Pi liegen bleiben. Behoben, Reste werden beim Öffnen von "Backup" entfernt
+- Laufwerke: Ein USB-Stick mit manipuliertem Namen konnte bei "Beim Start einbinden" Befehle ausführen. Behoben
+- Gerät per QR-Code teilen: längerer Code, der alte war zu leicht zu knacken. Beide Handys brauchen 3.2.2
+- App-Sicherung: stärkere Verschlüsselung, Passwort ab 10 Zeichen. Alte Sicherungen lassen sich weiter einlesen
+- Backup: Bei Zielordnern mit Leerzeichen werden alte Sicherungen jetzt aufgeräumt
+- Pi-Doktor repariert auch Dienste mit Sonderzeichen im Namen, Kartenleser wird beim Verlassen freigegeben

@@ -13,14 +13,18 @@ import javax.crypto.spec.SecretKeySpec
 
 /**
  * Verschlüsselte Sicherung der Geräteliste (inkl. Passwörter und Schlüssel).
- * Format: "PICMD1" | Salt (16) | IV (12) | AES-256-GCM-Daten. Schlüssel per PBKDF2 (150.000 Runden).
+ * Format: "PICMD2" | Salt (16) | IV (12) | AES-256-GCM-Daten. Schlüssel per PBKDF2 (600.000 Runden).
+ * Ältere Sicherungen "PICMD1" (150.000 Runden) lassen sich weiter einlesen.
  */
 object Backup {
-    private val MAGIC = "PICMD1".toByteArray(Charsets.US_ASCII)
-    private const val ITERATIONS = 150_000
+    private val MAGIC = "PICMD2".toByteArray(Charsets.US_ASCII)
+    private val MAGIC_OLD = "PICMD1".toByteArray(Charsets.US_ASCII)
+    private const val ITERATIONS = 600_000
+    private const val ITERATIONS_OLD = 150_000
+    const val MIN_PASSWORD = 10
 
-    private fun key(password: String, salt: ByteArray): SecretKeySpec {
-        val spec = PBEKeySpec(password.toCharArray(), salt, ITERATIONS, 256)
+    private fun key(password: String, salt: ByteArray, iterations: Int = ITERATIONS): SecretKeySpec {
+        val spec = PBEKeySpec(password.toCharArray(), salt, iterations, 256)
         val bytes = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(spec).encoded
         return SecretKeySpec(bytes, "AES")
     }
@@ -43,14 +47,16 @@ object Backup {
 
     /** Entschlüsselt eine Sicherung. Wirft eine Exception bei falschem Passwort oder kaputter Datei. */
     fun import(data: ByteArray, password: String): List<Device> {
-        require(data.size > MAGIC.size + 28 && data.copyOfRange(0, MAGIC.size).contentEquals(MAGIC)) {
+        val head = data.copyOfRange(0, minOf(MAGIC.size, data.size))
+        val old = head.contentEquals(MAGIC_OLD)
+        require(data.size > MAGIC.size + 28 && (old || head.contentEquals(MAGIC))) {
             tr("Keine PiCommand-Sicherung")
         }
         var pos = MAGIC.size
         val salt = data.copyOfRange(pos, pos + 16); pos += 16
         val iv = data.copyOfRange(pos, pos + 12); pos += 12
         val cipher = Cipher.getInstance("AES/GCM/NoPadding")
-        cipher.init(Cipher.DECRYPT_MODE, key(password, salt), GCMParameterSpec(128, iv))
+        cipher.init(Cipher.DECRYPT_MODE, key(password, salt, if (old) ITERATIONS_OLD else ITERATIONS), GCMParameterSpec(128, iv))
         val plain = try {
             cipher.doFinal(data, pos, data.size - pos)
         } catch (e: Exception) {

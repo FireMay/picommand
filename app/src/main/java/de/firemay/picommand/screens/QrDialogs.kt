@@ -47,7 +47,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
-/** Zeigt ein Gerät als QR-Code samt 6-stelligem Code an (läuft nach 2 Minuten ab). */
+/** Zeigt ein Gerät als QR-Code samt Code an (läuft nach 2 Minuten ab). */
 @Composable
 fun QrShareDialog(device: Device, onDismiss: () -> Unit) {
     val context = LocalContext.current
@@ -90,8 +90,8 @@ fun QrShareDialog(device: Device, onDismiss: () -> Unit) {
                     style = MaterialTheme.typography.bodySmall, color = Muted, textAlign = TextAlign.Center
                 )
                 Text(
-                    code.chunked(3).joinToString(" "),
-                    fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, fontSize = 32.sp,
+                    code.chunked(5).joinToString(" "),
+                    fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, fontSize = 26.sp,
                     modifier = Modifier.padding(vertical = 8.dp)
                 )
                 Box(
@@ -117,7 +117,7 @@ fun QrShareDialog(device: Device, onDismiss: () -> Unit) {
     )
 }
 
-/** Fragt nach dem gescannten QR-Code den 6-stelligen Code ab. */
+/** Fragt nach dem gescannten QR-Code den Code ab. */
 @Composable
 fun QrCodeEntryDialog(onDismiss: () -> Unit, onSubmit: (String) -> String?) {
     var code by remember { mutableStateOf("") }
@@ -127,12 +127,12 @@ fun QrCodeEntryDialog(onDismiss: () -> Unit, onSubmit: (String) -> String?) {
         title = { Text(tr("Code eingeben")) },
         text = {
             Column {
-                Text(tr("Gib den 6-stelligen Code ein, der auf dem anderen Gerät neben dem QR-Code steht."),
+                Text(tr("Gib den Code ein, der auf dem anderen Gerät neben dem QR-Code steht."),
                     style = MaterialTheme.typography.bodySmall, color = Muted)
                 OutlinedTextField(
-                    code, { code = it.filter(Char::isDigit).take(6); error = null },
+                    code, { code = it.uppercase().filter { c -> c in 'A'..'Z' || c in '0'..'9' }.take(QrShare.CODE_LENGTH); error = null },
                     singleLine = true, label = { Text("Code") },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+                    keyboardOptions = KeyboardOptions(capitalization = androidx.compose.ui.text.input.KeyboardCapitalization.Characters, keyboardType = KeyboardType.Password),
                     textStyle = MaterialTheme.typography.headlineSmall.copy(fontFamily = FontFamily.Monospace),
                     modifier = Modifier.padding(top = 8.dp)
                 )
@@ -140,7 +140,7 @@ fun QrCodeEntryDialog(onDismiss: () -> Unit, onSubmit: (String) -> String?) {
             }
         },
         confirmButton = {
-            TextButton(enabled = code.length == 6, onClick = { error = onSubmit(code) }) { Text(tr("Übernehmen")) }
+            TextButton(enabled = code.length == QrShare.CODE_LENGTH || (code.length == 6 && code.all(Char::isDigit)), onClick = { error = onSubmit(code) }) { Text(tr("Übernehmen")) }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(tr("Abbrechen")) } }
     )

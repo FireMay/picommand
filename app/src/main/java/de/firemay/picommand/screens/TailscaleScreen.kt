@@ -154,8 +154,8 @@ fun TailscaleScreen(device: Device, onBack: () -> Unit) {
         scope.launch {
             try {
                 val r = client.exec(client.sudo(
-                    "rm -f /tmp/picommand-ts.log; (nohup tailscale up --timeout=600s > /tmp/picommand-ts.log 2>&1 &); " +
-                        "for i in 1 2 3 4 5 6 7 8 9 10; do sleep 1; grep -o 'https://login.tailscale.com/[A-Za-z0-9/]*' /tmp/picommand-ts.log && break; done; cat /tmp/picommand-ts.log"), 30_000)
+                    "rm -f /run/picommand-ts.log; (nohup tailscale up --timeout=600s > /run/picommand-ts.log 2>&1 &); " +
+                        "for i in 1 2 3 4 5 6 7 8 9 10; do sleep 1; grep -o 'https://login.tailscale.com/[A-Za-z0-9/]*' /run/picommand-ts.log && break; done; cat /run/picommand-ts.log"), 30_000)
                 val url = Regex("https://login\\.tailscale\\.com/[A-Za-z0-9/]+").find(r.out)?.value
                 if (url != null) { loginUrl = url; waitingLogin = true; open(url) }
                 else { waitingLogin = true; output = tr("Tailscale verbinden") to r.text.ifBlank { tr("Kein Anmeldelink – evtl. ist der Pi schon angemeldet.") } }

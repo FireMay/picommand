@@ -1,0 +1,8 @@
+Security update 3.2.2 – result of another code audit:
+- Backup: backups on the Pi were readable by all users there, even when they contained /etc with password hashes. Now only root can read them. Please tap "Save" once under Backup so the Pi gets the new script
+- Backup to phone: a copy could remain on the Pi. Fixed, leftovers are removed when you open "Backup"
+- Drives: a USB stick with a manipulated name could run commands when using "Mount at boot". Fixed
+- Share device via QR code: longer code, the old one was too easy to crack. Both phones need 3.2.2
+- App backup: stronger encryption, password of at least 10 characters. Old backups can still be imported
+- Backup: old backups are now cleaned up for target folders with spaces
+- Pi Doctor also repairs services with special characters in their name, card reader is released when leaving
