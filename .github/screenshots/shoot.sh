@@ -26,7 +26,18 @@ start() { # Sprache, Route
   if [ -n "$2" ]; then adb shell am start -W -n $PKG/.MainActivity --ez demo_setup true --es demo_lang "$1" --es demo_route "$2"
   else adb shell am start -W -n $PKG/.MainActivity --ez demo_setup true --es demo_lang "$1"; fi
 }
-cap() { adb exec-out screencap -p > "shots/$1/$2.png"; }
+cap() {
+  adb exec-out screencap -p > "shots/$1/$2.png"
+  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+  echo "TEXT $1/$2: $(python3 -c "import xml.etree.ElementTree as E;print(' | '.join(n.get('text') for n in E.parse('/tmp/ui.xml').iter('node') if n.get('text'))[:900])" 2>&1)"
+}
+PISSH="sshpass -p raspberry ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR -p 2222 pi@127.0.0.1"
+# Beobachtet während des Laufs, ob das Passwort in der Prozessliste auftaucht
+$PISSH "nohup sh -c 'while :; do ps axww -o args | grep -F \"echo \" | grep -F raspberry | grep -v grep >> /tmp/leak.txt; sleep 0.2; done' >/dev/null 2>&1 &"
+# Rückfrage zum Host-Schlüssel: muss erscheinen, erst nach Bestätigung wird verbunden
+mkdir -p shots/test
+adb shell am start -W -n $PKG/.MainActivity --ez demo_setup true --es demo_lang de --es demo_route "device/demo1/info" --ez demo_ask true
+sleep 25; cap test hostkey; tapfind "Ja, verbinden"; sleep 25; cap test hostkey-danach
 
 for L in de en; do
   mkdir -p shots/$L
@@ -60,3 +71,5 @@ for L in de en; do
 done
 adb shell am broadcast -a com.android.systemui.demo -e command exit
 ls -la shots/*
+echo "LEAK Zeilen: $($PISSH "wc -l < /tmp/leak.txt")"
+$PISSH "sudo journalctl _COMM=sudo --no-pager -o cat | grep COMMAND | cut -c1-160 | sort | uniq -c | sort -rn | head -8" | sed "s/^/SUDOLOG /"

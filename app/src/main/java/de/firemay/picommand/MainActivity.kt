@@ -113,6 +113,7 @@ class MainActivity : FragmentActivity() {
                 // Die App bleibt unter der Sperre erhalten (Terminal, offene Bildschirme)
                 Box(Modifier.fillMaxSize()) {
                     AppNav(demoRoute)
+                    if (!locked.value) de.firemay.picommand.ui.SecurityDialogs()
                     if (locked.value) {
                         LockScreen(onUnlock = { promptUnlock() })
                         LaunchedEffect(Unit) { promptUnlock() }
@@ -125,10 +126,12 @@ class MainActivity : FragmentActivity() {
     override fun onStop() {
         super.onStop()
         stoppedAt = System.currentTimeMillis()
+        de.firemay.picommand.ssh.HostKeyPrompt.uiVisible = false
     }
 
     override fun onStart() {
         super.onStart()
+        de.firemay.picommand.ssh.HostKeyPrompt.uiVisible = true
         // Nach mehr als 30 Sekunden im Hintergrund erneut sperren
         if (AppSettings.appLock && stoppedAt > 0 && System.currentTimeMillis() - stoppedAt > 30_000) {
             locked.value = true

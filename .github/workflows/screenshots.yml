@@ -19,7 +19,7 @@ jobs:
         with:
           gradle-version: '8.9'
       - name: Debug-APK bauen
-        run: gradle assembleDebug
+        run: gradle testDebugUnitTest assembleDebug
       - name: Pi-Image vorbereiten
         run: bash .github/screenshots/prepare-pi.sh
       - name: Pi starten

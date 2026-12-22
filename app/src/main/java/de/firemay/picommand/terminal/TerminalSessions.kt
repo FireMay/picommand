@@ -125,7 +125,7 @@ class TerminalSession(val device: Device) {
             info("\r\n[Fehler] " + friendlyError(e).replace("\n", "\r\n") + "\r\n")
             // Bei Anmelde- oder Schlüsselproblemen nicht endlos neu versuchen
             val msg = e.message ?: ""
-            return e is HostKeyChangedException || msg.contains("Auth", true)
+            return e is HostKeyChangedException || e is de.firemay.picommand.ssh.HostKeyNotConfirmedException || msg.contains("Auth", true)
         } finally {
             channel = null
             out = null

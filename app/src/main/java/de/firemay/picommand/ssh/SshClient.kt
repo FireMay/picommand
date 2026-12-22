@@ -35,14 +35,15 @@ data class ExecResult(val out: String, val err: String, val code: Int) {
  * Wiederholte Versuche mit einem falschen Passwort würden sonst zu
  * "Too many authentication failures" führen.
  */
-private class PasswordUserInfo(private val pw: String) : UserInfo, UIKeyboardInteractive {
+private class PasswordUserInfo(private val pw: String, private val confirmHostKey: () -> Boolean) : UserInfo, UIKeyboardInteractive {
     private var kbdAnswered = false
     override fun getPassphrase(): String? = null
     override fun getPassword(): String? = pw.ifEmpty { null }
     // Passwort wird bereits per setPassword() einmal gesendet – keine Wiederholung
     override fun promptPassword(message: String?): Boolean = false
     override fun promptPassphrase(message: String?): Boolean = false
-    override fun promptYesNo(message: String?): Boolean = false
+    /** JSch fragt hier nur bei einem unbekannten Host-Schlüssel – vor der Anmeldung */
+    override fun promptYesNo(message: String?): Boolean = confirmHostKey()
     override fun showMessage(message: String?) {}
     override fun promptKeyboardInteractive(
         destination: String?, name: String?, instruction: String?,
@@ -58,8 +59,6 @@ private class PasswordUserInfo(private val pw: String) : UserInfo, UIKeyboardInt
 fun defaultHostKeySaver(device: Device): (String, String) -> Unit = { key, type ->
     DeviceStore.update(device.id) { d -> if (d.hostKey.isEmpty()) d.copy(hostKey = key, hostKeyType = type) else d }
 }
-
-fun shQuote(s: String): String = "'" + s.replace("'", "'\"'\"'") + "'"
 
 class SshClient(val device: Device, private val onHostKeyLearned: ((String, String) -> Unit)? = defaultHostKeySaver(device)) {
     private var session: Session? = null
@@ -82,9 +81,15 @@ class SshClient(val device: Device, private val onHostKeyLearned: ((String, Stri
         // Umlaute in die übliche (zusammengesetzte) Form bringen – manche Tastaturen liefern sie zerlegt
         if (device.password.isNotEmpty()) s.setPassword(java.text.Normalizer.normalize(device.password, java.text.Normalizer.Form.NFC))
         // Liefert das Passwort auch für "keyboard-interactive" (manche Pis/PAM-Setups verlangen das)
-        s.userInfo = PasswordUserInfo(device.password)
+        var declined = false
+        s.userInfo = PasswordUserInfo(device.password) {
+            val ok = de.firemay.picommand.demo.Demo.isDemoHost(target) ||
+                HostKeyPrompt.ask(device.displayName, target, repo.seenType, HostKeyUtil.fingerprint(repo.seenKey ?: ""))
+            declined = !ok
+            ok
+        }
         val cfg = Properties()
-        cfg.setProperty("StrictHostKeyChecking", if (pinnedKey.isEmpty()) "no" else "yes")
+        cfg.setProperty("StrictHostKeyChecking", if (pinnedKey.isEmpty()) "ask" else "yes")
         cfg.setProperty("PreferredAuthentications", "publickey,password,keyboard-interactive")
         s.setConfig(cfg)
         s.setServerAliveInterval(15000)
@@ -99,6 +104,7 @@ class SshClient(val device: Device, private val onHostKeyLearned: ((String, Stri
                     HostKeyUtil.fingerprint(repo.seenKey ?: "")
                 )
             }
+            if (declined) throw HostKeyNotConfirmedException()
             throw e
         }
         val seen = repo.seenKey
@@ -134,12 +140,18 @@ class SshClient(val device: Device, private val onHostKeyLearned: ((String, Stri
         }
     }
 
-    suspend fun execBytes(command: String, timeoutMs: Long = 30_000): Pair<ByteArray, ExecResult> =
+    /** [secret]: Befehl enthält Vertrauliches und soll auf dem Pi nicht in der Prozessliste stehen (bei sudo immer so) */
+    suspend fun execBytes(command: String, timeoutMs: Long = 30_000, secret: Boolean = false): Pair<ByteArray, ExecResult> =
         withContext(Dispatchers.IO) {
             withRetry { s ->
                 val ch = s.openChannel("exec") as ChannelExec
-                ch.setCommand(command)
-                ch.setInputStream(null)
+                if (secret || SecretShell.needsStdin(command)) {
+                    ch.setCommand(SecretShell.REMOTE)
+                    ch.setInputStream(java.io.ByteArrayInputStream(SecretShell.stdin(device.password, command)))
+                } else {
+                    ch.setCommand(command)
+                    ch.setInputStream(null)
+                }
                 val out = ByteArrayOutputStream()
                 val err = ByteArrayOutputStream()
                 ch.setOutputStream(out)
@@ -164,8 +176,8 @@ class SshClient(val device: Device, private val onHostKeyLearned: ((String, Stri
             }
         }
 
-    suspend fun exec(command: String, timeoutMs: Long = 30_000): ExecResult =
-        execBytes(command, timeoutMs).second
+    suspend fun exec(command: String, timeoutMs: Long = 30_000, secret: Boolean = false): ExecResult =
+        execBytes(command, timeoutMs, secret).second
 
     /** Führt ein Skript aus den App-Assets mit Argumenten aus. */
     suspend fun script(name: String, vararg args: String, timeoutMs: Long = 30_000): ExecResult =
@@ -177,14 +189,8 @@ class SshClient(val device: Device, private val onHostKeyLearned: ((String, Stri
     fun pythonCommand(name: String, vararg args: String): String =
         device.python + " -c " + shQuote(Scripts.get(name)) + " " + args.joinToString(" ") { shQuote(it) }
 
-    /** Baut einen sudo-Aufruf. Mit Passwort wird es per stdin übergeben, sonst passwortloses sudo. */
-    fun sudo(command: String): String =
-        if (device.user == "root")
-            "sh -c " + shQuote(command) // root (z. B. LibreELEC) braucht kein sudo
-        else if (device.password.isNotEmpty())
-            "echo " + shQuote(device.password) + " | sudo -S -p '' sh -c " + shQuote(command)
-        else
-            "sudo -n sh -c " + shQuote(command)
+    /** Baut einen sudo-Aufruf für [exec]. Passwort und Befehl stehen dabei nie in der Prozessliste (siehe [SecretShell]). */
+    fun sudo(command: String): String = SecretShell.sudo(command, device.user, device.password.isNotEmpty())
 
     suspend fun <T> sftp(block: (ChannelSftp) -> T): T = withContext(Dispatchers.IO) {
         withRetry { s ->

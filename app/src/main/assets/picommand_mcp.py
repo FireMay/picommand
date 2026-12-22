@@ -7,7 +7,7 @@ Zugang nur mit dem geheimen Schluessel: entweder in der Adresse (/<schluessel>/m
 oder als Kopfzeile "Authorization: Bearer <schluessel>" an /mcp.
 Stufe 1: ausschliesslich lesende Werkzeuge - am Pi wird nichts veraendert.
 """
-import json, os, re, subprocess, sys, threading, time
+import hmac, json, os, re, subprocess, sys, threading, time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 VERSION = "1.0"
@@ -309,10 +309,12 @@ class Handler(BaseHTTPRequestHandler):
     def authorized(self):
         secret = self.server.conf["secret"]
         path = self.path.split("?")[0].rstrip("/")
-        if path == f"/{secret}/mcp" or path == f"/{secret}":
+        def same(a, b):  # gleich lange Laufzeit, verrät nichts über den Schlüssel
+            return hmac.compare_digest(a.encode("utf-8", "replace"), b.encode())
+        if same(path, f"/{secret}/mcp") or same(path, f"/{secret}"):
             return True
         auth = self.headers.get("Authorization", "")
-        return path in ("/mcp", "") and auth == f"Bearer {secret}"
+        return path in ("/mcp", "") and same(auth, f"Bearer {secret}")
 
     def send(self, code, body=None, extra=None):
         data = json.dumps(body, ensure_ascii=False).encode() if body is not None else b""

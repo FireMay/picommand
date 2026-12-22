@@ -70,6 +70,7 @@ import de.firemay.picommand.ssh.SshClient
 import de.firemay.picommand.ssh.SshManager
 import de.firemay.picommand.ssh.b64
 import de.firemay.picommand.ssh.friendlyError
+import de.firemay.picommand.ssh.SecretShell
 import de.firemay.picommand.ssh.shQuote
 import de.firemay.picommand.ui.Amber
 import de.firemay.picommand.ui.ConfirmDialog
@@ -93,11 +94,15 @@ private class KodiRpc(private val client: SshClient, private val d: Device) {
     suspend fun call(method: String, params: JSONObject? = null): Result {
         val req = JSONObject().put("jsonrpc", "2.0").put("id", 1).put("method", method)
         if (params != null) req.put("params", params)
-        val auth = if (d.kodiUser.isNotBlank() || d.kodiPassword.isNotBlank()) "-u " + shQuote(d.kodiUser + ":" + d.kodiPassword) + " " else ""
+        // Zugangsdaten und Text (kann ein Passwort sein) per Eingabe an curl, nicht in der Kommandozeile
+        val conf = listOfNotNull(
+            if (d.kodiUser.isNotBlank() || d.kodiPassword.isNotBlank()) SecretShell.curlOption("user", d.kodiUser + ":" + d.kodiPassword) else null,
+            SecretShell.curlOption("data-binary", req.toString())
+        ).joinToString("\n")
         val cmd = "command -v curl >/dev/null || { echo '@@NOCURL@@'; exit 0; }; " +
-            "curl -s -m 20 $auth-H 'Content-Type: application/json' --data-binary ${shQuote(req.toString())} " +
+            "printf '%s\\n' ${shQuote(conf)} | curl -s -m 20 -K - -H 'Content-Type: application/json' " +
             "-w '\\n@@HTTP=%{http_code}' http://127.0.0.1:${d.kodiPort}/jsonrpc"
-        val r = client.exec(cmd, 30_000)
+        val r = client.exec(cmd, 30_000, secret = true)
         if (r.out.contains("@@NOCURL@@")) return Result(false, null, tr("Auf dem Pi fehlt „curl“."))
         val code = Regex("@@HTTP=(\\d+)").find(r.out)?.groupValues?.get(1) ?: "000"
         val body = r.out.substringBefore("\n@@HTTP=").trim()

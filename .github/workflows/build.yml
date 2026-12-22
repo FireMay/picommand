@@ -10,6 +10,8 @@ on:
       - 'logo.svg'
       - 'fastlane/**'
       - '.github/FUNDING.yml'
+      - '.github/dependabot.yml'
+      - 'SECURITY.md'
     tags: [ 'v*' ]
   workflow_dispatch:
 
@@ -33,6 +35,9 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
+
+      - name: Tests
+        run: gradle testDebugUnitTest --stacktrace
 
       - name: Signaturschlüssel bereitstellen
         env:

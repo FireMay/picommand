@@ -1359,5 +1359,14 @@
  "VS Code (Copilot): in .vscode/mcp.json im Projekt eintragen.": "VS Code (Copilot): add to .vscode/mcp.json in the project.",
  "Die Bezeichnungen in den Programmen können sich je nach Version leicht unterscheiden.": "Labels in the programs may differ slightly depending on the version.",
  "Lokale KI": "Local AI",
- "Programmier-Tools": "Coding tools"
+ "Programmier-Tools": "Coding tools",
+ "Der Host-Schlüssel dieses Pi ist noch nicht bestätigt. Öffne PiCommand, verbinde dich mit dem Pi und bestätige den angezeigten Fingerabdruck.": "The host key of this Pi is not confirmed yet. Open PiCommand, connect to the Pi and confirm the fingerprint shown.",
+ "Ist das dein Pi?": "Is this your Pi?",
+ "PiCommand verbindet sich zum ersten Mal mit „{}“ ({}). Der Pi weist sich mit diesem Fingerabdruck aus:": "PiCommand is connecting to \"{}\" ({}) for the first time. The Pi identifies itself with this fingerprint:",
+ "In deinem Heimnetz kannst du das normalerweise bestätigen. Wer sichergehen will, vergleicht den Fingerabdruck direkt am Pi:": "In your home network you can normally confirm this. To be sure, compare the fingerprint directly on the Pi:",
+ "Das Passwort wird erst nach deiner Bestätigung gesendet. Ändert sich der Schlüssel später, warnt PiCommand und verbindet sich nicht.": "The password is only sent after you confirm. If the key changes later, PiCommand warns you and does not connect.",
+ "Ja, verbinden": "Yes, connect",
+ "Verschlüsselter Speicher nicht verfügbar": "Encrypted storage unavailable",
+ "Dieses Handy kann den verschlüsselten Speicher gerade nicht öffnen. PiCommand speichert Passwörter und Schlüssel deshalb nicht: Du musst sie nach jedem Start neu eingeben.\n\nStarte zuerst das Handy neu. Hilft das nicht, kannst du den Speicher neu anlegen. Die dort gespeicherten Geräte sind danach weg.": "This phone cannot open the encrypted storage right now. PiCommand therefore does not save passwords and keys: you have to enter them again after every start.\n\nRestart the phone first. If that does not help, you can recreate the storage. The devices saved there will then be gone.",
+ "Speicher neu anlegen": "Recreate storage"
 }

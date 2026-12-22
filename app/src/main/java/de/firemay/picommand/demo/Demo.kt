@@ -27,12 +27,16 @@ object Demo {
         enabled = (context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
     }
 
+    fun isDemoHost(host: String): Boolean = enabled && !askKey && host.startsWith(PREFIX)
+    /** Test: Rückfrage zum Host-Schlüssel auch für Beispielgeräte zeigen */
+    @Volatile private var askKey = false
     fun remapHost(host: String): String = if (enabled && host.startsWith(PREFIX)) "10.0.2.2" else host
     fun remapPort(host: String, port: Int): Int = if (enabled && host.startsWith(PREFIX)) 2222 else port
 
     /** Wertet die Start-Parameter aus und liefert die Zielseite (oder null). */
     fun handle(context: Context, intent: Intent?): String? {
         if (!enabled || intent == null) return null
+        askKey = intent.getBooleanExtra("demo_ask", false)
         if (intent.getBooleanExtra("demo_setup", false)) setup(context, intent.getStringExtra("demo_lang") ?: "de")
         return intent.getStringExtra("demo_route")
     }

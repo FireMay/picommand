@@ -18,7 +18,7 @@ android {
         targetSdk = 34
         // Build-Nummer = GitHub-Laufnummer -> die App erkennt damit neuere Releases (Tag build-N)
         versionCode = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1
-        versionName = "3.2.0"
+        versionName = "3.2.1"
     }
 
     // Release-Schlüssel kommt aus GitHub-Secrets (siehe Workflow), nie aus dem Repo.
@@ -81,7 +81,7 @@ dependencies {
     implementation(composeBom)
     implementation("androidx.core:core-ktx:1.13.1")
     // XZ-Entpacker für Raspberry-Pi-OS-Abbilder (.img.xz)
-    implementation("org.tukaani:xz:1.10")
+    implementation("org.tukaani:xz:1.13")
     implementation("androidx.activity:activity-compose:1.9.0")
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.7.0")
     implementation("androidx.compose.ui:ui")
@@ -98,6 +98,8 @@ dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1")
 
     // SSH / SFTP (gepflegter JSch-Fork) + Bouncy Castle für ed25519/curve25519
-    implementation("com.github.mwiede:jsch:0.2.18")
-    implementation("org.bouncycastle:bcprov-jdk18on:1.78.1")
+    implementation("com.github.mwiede:jsch:2.28.9")
+    implementation("org.bouncycastle:bcprov-jdk18on:1.87")
+
+    testImplementation("junit:junit:4.13.2")
 }

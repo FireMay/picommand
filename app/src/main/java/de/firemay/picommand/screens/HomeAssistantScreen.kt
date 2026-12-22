@@ -125,8 +125,13 @@ fun HomeAssistantScreen(device: Device, onBack: () -> Unit) {
         }
     }
 
-    fun mqttArgs(): String = "-h ${shQuote(broker.trim())} -p ${port.toIntOrNull() ?: 1883}" +
-            (if (user.isNotBlank()) " -u ${shQuote(user.trim())} -P ${shQuote(pass)}" else "")
+    /** Verbindungstest; Benutzer und Passwort über eine kurzlebige, nur für den Benutzer lesbare Datei */
+    fun mqttTest(topic: String): String {
+        val args = "-h ${shQuote(broker.trim())} -p ${port.toIntOrNull() ?: 1883} -i picommand-test-$$ -t $topic -m ok 2>&1"
+        if (user.isBlank()) return "mosquitto_pub $args"
+        return "umask 077; pc_d=\$(mktemp -d) && printf '%s\\n' ${shQuote("-u " + user.trim())} ${shQuote("-P $pass")} > \"\$pc_d/mosquitto_pub\"; " +
+            "XDG_CONFIG_HOME=\"\$pc_d\" mosquitto_pub $args; pc_rc=\$?; rm -rf \"\$pc_d\"; exit \$pc_rc"
+    }
 
     fun runStep(label: String, block: suspend () -> String) {
         busy = label
@@ -221,7 +226,7 @@ fun HomeAssistantScreen(device: Device, onBack: () -> Unit) {
                     runStep(tr("Teste Verbindung …")) {
                         val pre = ensureClients()
                         busy = tr("Teste Verbindung …")
-                        val r = client.exec("mosquitto_pub ${mqttArgs()} -i picommand-test-$$ -t picommand/${node}/test -m ok 2>&1", 20_000)
+                        val r = client.exec(mqttTest("picommand/${node}/test"), 20_000, secret = true)
                         pre + if (r.ok) tr("✓ Verbindung zum Broker klappt.") else
                             tr("✗ Verbindung fehlgeschlagen:\n") + r.text.ifBlank { tr("Fehlercode ${r.code}") } +
                                     tr("\n\nTipp: Stimmen IP, Port, Benutzer und Passwort? Ist das Mosquitto-Add-on gestartet?")

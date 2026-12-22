@@ -16,3 +16,9 @@ Once key login works, open [Edit connection](action:edit) and tap **Disable** un
 - Note: other programs or computers that logged in with a password will then need a key too
 
 Technically PiCommand creates the file `/etc/ssh/sshd_config.d/10-picommand.conf`.
+
+## "Is this your Pi?"
+On the first connection PiCommand shows the fingerprint of the Pi and only sends the password after you confirm. This way you notice if another device pretends to be your Pi. To compare directly on the Pi:
+```
+ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub
+```
