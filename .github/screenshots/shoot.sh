@@ -4,6 +4,8 @@ set -x
 PKG=de.firemay.picommand
 DIR=$(cd "$(dirname "$0")" && pwd)
 adb install -r app/build/outputs/apk/debug/app-debug.apk
+adb shell settings put global hide_error_dialogs 1 || true
+adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS >/dev/null 2>&1 || true
 adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS || true
 # Keine Bildschirmtastatur in den Bildern (Eingaben laufen trotzdem per "input text")
 for ime in $(adb shell ime list -s); do adb shell ime disable "$ime"; done

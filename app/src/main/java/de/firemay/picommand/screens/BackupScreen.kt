@@ -84,7 +84,7 @@ rc=${'$'}?
 # tar meldet 1, wenn sich Dateien während der Sicherung geändert haben – das ist ok
 if [ ${'$'}rc -le 1 ] && [ -s "${'$'}f.part" ]; then mv "${'$'}f.part" "${'$'}f"; else rm -f "${'$'}f.part"; cat "${'$'}ERR"; exit 1; fi
 if [ -z "${'$'}1" ] && [ "${'$'}{KEEP:-0}" -gt 0 ]; then
-  ls -1t "${'$'}T"/${'$'}(hostname)-*.tar.gz 2>/dev/null | tail -n +${'$'}((KEEP+1)) | xargs -r rm -f
+  ls -1t "${'$'}T"/${'$'}(hostname)-*.tar.gz 2>/dev/null | tail -n +${'$'}((KEEP+1)) | while IFS= read -r x; do rm -f -- "${'$'}x"; done
 fi
 echo "${'$'}f"
 """
