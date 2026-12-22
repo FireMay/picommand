@@ -67,8 +67,8 @@ if [ "$KURZTEST" = true ]; then
   $PISSH "echo Getippt: \$(cat /tmp/getippt); echo Maus: \$(cat /tmp/maus)" | sed 's/^/DESK /'
   tapfind "Mehr"; sleep 2; cap test desktop-menue; tapfind "Auflösung ans Handy anpassen"; sleep 8
   $PISSH "XDG_RUNTIME_DIR=/run/user/\$(id -u) WAYLAND_DISPLAY=wayland-0 wlr-randr" | sed 's/^/DESK /'
-  tapfind "Vollbild"; sleep 6; cap test desktop-vollbild; adb shell input keyevent 4; sleep 4; cap test desktop-zurueck
-  adb shell input keyevent 4; sleep 6
+  tapfind "Vollbild"; sleep 6; tapfind "Got it"; sleep 3; tapfind "Bedienleiste"; sleep 2; cap test desktop-vollbild; adb shell input keyevent 4; sleep 5; cap test desktop-zurueck
+  adb shell input keyevent 4; sleep 10; cap test desktop-zu
   $PISSH "echo nach dem Schliessen: \$(pgrep -c wayvnc) wayvnc; ls /run/user/\$(id -u); XDG_RUNTIME_DIR=/run/user/\$(id -u) WAYLAND_DISPLAY=wayland-0 wlr-randr | grep current" | sed 's/^/DESK /'
   # Terminal: langes Drücken zeigt das Menü mit Einfügen
   start de "device/demo1/terminal"; sleep 20; adb shell input swipe $MX $MY $MX $MY 1200; sleep 2; cap test terminal-lang

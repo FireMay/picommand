@@ -1419,5 +1419,6 @@
  "Verbindung beendet": "Connection closed",
  "Die Verbindung zum Desktop ist abgerissen.": "The connection to the desktop was lost.",
  "WayVNC installieren": "Install WayVNC",
- "Nochmal versuchen": "Try again"
+ "Nochmal versuchen": "Try again",
+ "Bedienleiste": "Control bar"
 }

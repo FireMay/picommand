@@ -1,0 +1,5 @@
+Version 3.3.0 – Testversion
+
+• Neu: Desktop. Die normale Oberfläche des Pi auf dem Handy, mit Maus und Tastatur. Braucht Raspberry Pi OS mit Desktop (ab Bookworm), kein Monitor nötig
+• Bild und Eingaben laufen durch die verschlüsselte SSH-Verbindung, es wird kein Port geöffnet
+• Terminal: Lange drücken zeigt jetzt ein Menü mit "Einfügen"

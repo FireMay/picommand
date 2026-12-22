@@ -14,6 +14,8 @@ With [Desktop](action:desktop) you see the normal graphical interface of your Pi
 - **Pinch** – zoom in and out
 - **Tap with three fingers** – show or hide the keyboard
 
+In full screen, the buttons are behind the small arrow on the left edge.
+
 In the menu at the top right you can switch to **Tap directly**. Then you click exactly where your finger is.
 
 ## Copying text

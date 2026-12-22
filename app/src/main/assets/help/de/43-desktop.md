@@ -14,6 +14,8 @@ Mit [Desktop](action:desktop) siehst du die normale Oberfläche deines Pi auf de
 - **Zwei Finger auseinander oder zusammen** – vergrößern und verkleinern
 - **Mit drei Fingern tippen** – Tastatur ein- und ausblenden
 
+Im Vollbild findest du die Knöpfe hinter dem kleinen Pfeil am linken Rand.
+
 Im Menü oben rechts kannst du auf **Direkt antippen** umstellen. Dann klickst du genau da, wo dein Finger ist.
 
 ## Text kopieren

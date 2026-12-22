@@ -24,7 +24,15 @@ done
 export WAYLAND_DISPLAY
 D=$(mktemp -d "$XDG_RUNTIME_DIR/picommand.XXXXXX") || fail START "mktemp"
 V=
-trap '[ -n "$V" ] && kill "$V" 2>/dev/null; rm -rf "$D"' EXIT
+# Auflösung eines Pi ohne Monitor merken: Die App kann sie ändern, am Ende kommt immer die alte zurück
+mode() { wlr-randr 2>/dev/null | awk '/^[^ ]/{n=$1} /current/&&n~/^(HEADLESS|NOOP)-/{print n, $1; exit}'; }
+R=$(mode)
+cleanup() {
+  if [ -n "$R" ] && [ "$(mode)" != "$R" ]; then wlr-randr --output "${R%% *}" --custom-mode "${R#* }" 2>/dev/null; fi
+  [ -n "$V" ] && kill "$V" 2>/dev/null
+  rm -rf "$D"
+}
+trap cleanup EXIT
 trap 'exit 0' HUP INT TERM PIPE
 : > "$D/config"
 # Tastaturbelegung des Pi, damit Umlaute und Sonderzeichen stimmen
@@ -42,5 +50,5 @@ while [ ! -S "$D/vnc" ]; do
   sleep 0.1
 done
 echo "OK|$D/vnc|$(awk '/^MemTotal/{print int($2/1024)}' /proc/meminfo)"
-# Wartet, bis die App die Verbindung schließt
-cat >/dev/null
+# Die App schickt regelmäßig ein Lebenszeichen. Schließt sie die Verbindung oder bleibt es 5 Minuten aus (WLAN weg), ist Schluss.
+while [ -n "$(timeout 300 dd bs=1 count=1 2>/dev/null)" ]; do :; done

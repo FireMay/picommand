@@ -39,7 +39,6 @@ class DesktopSession(val device: Device) : RfbClient.Listener {
     @Volatile var bitmap: Bitmap? = null; private set
     @Volatile private var closed = false
     @Volatile var rfb: RfbClient? = null; private set
-    private var originalSize: Pair<Int, Int>? = null
 
     private val client = SshClient(device)
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -52,7 +51,7 @@ class DesktopSession(val device: Device) : RfbClient.Listener {
             val ex = s.openChannel("exec") as ChannelExec
             ex.setCommand("sh -c " + shQuote(Scripts.get("desktop_start.sh")) + " sh")
             // Bleibt offen, bis die Sitzung endet – daran erkennt das Skript, dass es aufräumen soll
-            ex.outputStream
+            val alive = ex.outputStream
             val out = ex.inputStream.bufferedReader()
             ex.connect(10_000)
             val reader = scope.launch { firstLine = out.readLine() }
@@ -73,6 +72,12 @@ class DesktopSession(val device: Device) : RfbClient.Listener {
             c.handshake()
             if (closed) { shutdown(); return }
             state.value = State.Running
+            scope.launch {
+                while (!closed && state.value == State.Running) {
+                    if (runCatching { alive.write('.'.code); alive.flush() }.isFailure) break
+                    kotlinx.coroutines.delay(30_000)
+                }
+            }
             c.run()
         } catch (e: Throwable) {
             if (!closed) fail("", if (e is java.io.EOFException) "" else friendlyError(e))
@@ -96,18 +101,11 @@ class DesktopSession(val device: Device) : RfbClient.Listener {
         if (closed) return
         closed = true
         // Netzwerk nie im Oberflächen-Thread
-        scope.launch {
-            originalSize?.let { (w, h) -> runCatching { rfb?.requestSize(w, h) } }
-            shutdown()
-        }
+        scope.launch { shutdown() }
     }
 
-    /** Passt die Auflösung des Pi an (geht nur, wenn kein Monitor angeschlossen ist) */
-    fun fitTo(w: Int, h: Int) {
-        val c = rfb ?: return
-        if (originalSize == null) originalSize = c.width to c.height
-        c.requestSize(w, h)
-    }
+    /** Passt die Auflösung des Pi an (geht nur ohne Monitor). Die alte stellt desktop_start.sh am Ende wieder ein. */
+    fun fitTo(w: Int, h: Int) { rfb?.requestSize(w, h) }
 
     // ---------- Bild ----------
 

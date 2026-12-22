@@ -31,6 +31,8 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ChevronLeft
+import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Fullscreen
 import androidx.compose.material.icons.filled.FullscreenExit
 import androidx.compose.material.icons.filled.Keyboard
@@ -262,9 +264,16 @@ fun DesktopScreen(device: Device, onBack: () -> Unit, onHelp: () -> Unit) {
                     is DesktopSession.State.Failed -> DesktopProblem(device, s, Modifier.align(Alignment.Center)) { session = DesktopSession(device) }
                     is DesktopSession.State.Running -> DesktopView(session, touchpad, onKeyboard = { toggleKeyboard() })
                 }
-                if (fullscreen) Row(
-                    Modifier.align(Alignment.TopEnd).padding(6.dp).background(Color(0x99000000), RoundedCornerShape(24.dp))
-                ) { controls() }
+                // Kleiner Griff am linken Rand: oben rechts säße er auf dem Schließen-Knopf der Pi-Fenster
+                if (fullscreen) {
+                    var open by remember { mutableStateOf(false) }
+                    Column(Modifier.align(Alignment.CenterStart).background(Color(0x99000000), RoundedCornerShape(topEnd = 16.dp, bottomEnd = 16.dp))) {
+                        IconButton(onClick = { open = !open }, modifier = Modifier.size(if (open) 48.dp else 32.dp)) {
+                            Icon(if (open) Icons.Filled.ChevronLeft else Icons.Filled.ChevronRight, tr("Bedienleiste"), tint = Color.White)
+                        }
+                        if (open) controls()
+                    }
+                }
             }
             if (running && showKeys) {
                 DesktopKeys(mods, onKey = { tap(it) })
