@@ -16,4 +16,6 @@ Zum Ausprobieren im [Terminal](action:terminal):
 - `sudo shutdown now` – herunterfahren
 - `vcgencmd measure_temp` – CPU-Temperatur
 
+Zum Einfügen im Terminal lange drücken und **Einfügen** wählen. Ein einzelner Befehl landet im Eingabefeld, dort kannst du ihn vor dem Senden noch prüfen.
+
 Tipp: Mit der **Tab**-Taste werden Datei- und Befehlsnamen automatisch vervollständigt.

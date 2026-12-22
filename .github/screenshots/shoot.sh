@@ -48,6 +48,33 @@ if [ "$KURZTEST" = true ]; then
   zeige vorher
   start de "device/demo1"; sleep 30; cap test skripte-vorher; tapfind "Jetzt aktualisieren"; sleep 25; cap test skripte-nachher
   zeige nachher
+  # Desktop-Modus: erst ohne laufenden Desktop (Hinweis), dann mit
+  start de "device/demo1/desktop"; sleep 25; cap test desktop-aus
+  $PISSH "nohup setsid ./desktop-test.sh > /tmp/labwc.log 2>&1 < /dev/null &"; sleep 25
+  $PISSH "pgrep -a labwc; pgrep -a foot; tail -3 /tmp/labwc.log; wayvnc --version" | sed 's/^/DESK /'
+  tapfind "Nochmal versuchen"; sleep 25; cap test desktop-an
+  $PISSH "pgrep -a wayvnc; ss -tlnp | grep -c 5900" | sed 's/^/DESK /'
+  read -r W H < <(adb shell wm size | tail -1 | grep -oE '[0-9]+x[0-9]+' | tr x ' ')
+  MX=$((W/2)); MY=$((H/2))
+  tapfind "Tastatur"; sleep 3; adb shell input text "Hallo@Pi"; sleep 2; adb shell input keyevent 66; sleep 5
+  cap test desktop-tastatur
+  tapfind "Tastatur"; sleep 3
+  adb shell input tap $MX $MY; sleep 2                                  # Linksklick
+  adb shell input swipe $MX $MY $((MX+150)) $((MY+100)) 300; sleep 2     # nur bewegen
+  adb shell input tap $MX $MY; sleep 2                                  # Linksklick an neuer Stelle
+  adb shell input swipe $MX $MY $MX $MY 1200; sleep 2                   # lange = Rechtsklick
+  $PISSH "echo Getippt: \$(cat /tmp/getippt); echo Maus: \$(cat /tmp/maus)" | sed 's/^/DESK /'
+  tapfind "Mehr"; sleep 2; cap test desktop-menue; tapfind "Auflösung ans Handy anpassen"; sleep 8
+  $PISSH "XDG_RUNTIME_DIR=/run/user/\$(id -u) WAYLAND_DISPLAY=wayland-0 wlr-randr" | sed 's/^/DESK /'
+  tapfind "Vollbild"; sleep 6; cap test desktop-vollbild; adb shell input keyevent 4; sleep 4; cap test desktop-zurueck
+  adb shell input keyevent 4; sleep 6
+  $PISSH "echo nach dem Schliessen: \$(pgrep -c wayvnc) wayvnc; ls /run/user/\$(id -u); XDG_RUNTIME_DIR=/run/user/\$(id -u) WAYLAND_DISPLAY=wayland-0 wlr-randr | grep current" | sed 's/^/DESK /'
+  # Terminal: langes Drücken zeigt das Menü mit Einfügen
+  start de "device/demo1/terminal"; sleep 20; adb shell input swipe $MX $MY $MX $MY 1200; sleep 2; cap test terminal-lang
+  tapfind "Alles kopieren"; sleep 2; adb shell input swipe $MX $MY $MX $MY 1200; sleep 2; tapfind "Einfügen"; sleep 3; cap test terminal-eingefuegt
+  for f in desktop-an desktop-tastatur desktop-vollbild desktop-menue terminal-lang; do
+    python3 -c "from PIL import Image;i=Image.open('shots/test/$f.png').convert('RGB');i.thumbnail((620,620));i.save('/tmp/k.jpg',quality=45)" && echo "BILD $f $(base64 -w0 /tmp/k.jpg)"
+  done
   for r in dashboard doctor files docker firewall samba logs drives backup tailscale ai; do start de "device/demo1/$r"; sleep 45; cap test "kurz-$r"; done
   start de "device/demo1/terminal"; sleep 20; tapfind "class:EditText"; sleep 2
   adb shell input text "echo%sTERMINAL-\\\$((40+2))"; sleep 1; tapfind "Senden"; sleep 5; cap test kurz-terminal

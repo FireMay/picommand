@@ -68,7 +68,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.foundation.layout.offset
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.nativeCanvas
@@ -149,11 +154,13 @@ fun TerminalScreen(device: Device, onBack: () -> Unit) {
     var lineInput by remember { mutableStateOf("") }
     var explain by remember { mutableStateOf<String?>(null) }
     var directValue by remember { mutableStateOf(TextFieldValue(SENTINEL, TextRange(SENTINEL.length))) }
+    val haptic = LocalHapticFeedback.current
     val focus = remember { FocusRequester() }
     val keyboard = LocalSoftwareKeyboardController.current
     val history = session.history
     var historyIndex by remember { mutableIntStateOf(-1) }
     var showSelect by remember { mutableStateOf(false) }
+    var pressMenu by remember { mutableStateOf<Offset?>(null) }
 
     // Vollbild-Programme (nano, htop, mc …) schalten automatisch auf Direkteingabe
     val altScreen = remember(version) { emulator.useAlt }
@@ -215,9 +222,19 @@ fun TerminalScreen(device: Device, onBack: () -> Unit) {
         lineInput = if (historyIndex == -1) "" else history[historyIndex]
     }
 
+    /** Fügt die Zwischenablage ein. Im Zeilenmodus landet ein einzelner Befehl im Eingabefeld, damit man ihn vor dem Senden sieht. */
     fun paste() {
         val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-        val text = cm.primaryClip?.getItemAt(0)?.coerceToText(context)?.toString() ?: return
+        val text = cm.primaryClip?.getItemAt(0)?.coerceToText(context)?.toString().orEmpty()
+        if (text.isEmpty()) {
+            Toast.makeText(context, tr("Die Zwischenablage ist leer."), Toast.LENGTH_SHORT).show()
+            return
+        }
+        val single = text.trimEnd('\n', '\r')
+        if (!direct && '\n' !in single && '\r' !in single) {
+            lineInput += single
+            return
+        }
         val body = text.replace("\r\n", "\r").replace('\n', '\r')
         send(if (emulator.bracketedPaste) "\u001b[200~$body\u001b[201~" else body)
     }
@@ -275,6 +292,7 @@ fun TerminalScreen(device: Device, onBack: () -> Unit) {
                         .padding(horizontal = 12.dp, vertical = 4.dp)
                 )
             }
+            Box(Modifier.weight(1f).fillMaxWidth()) {
             TerminalCanvas(
                 emulator = emulator,
                 version = version,
@@ -284,9 +302,20 @@ fun TerminalScreen(device: Device, onBack: () -> Unit) {
                 onResize = { c, r -> session.resize(c, r) },
                 onScroll = { delta -> scrollOffset = (scrollOffset + delta).coerceIn(0, emulator.scrollbackSize()) },
                 onTap = { if (direct) showKeyboard() },
-                onLongPress = { showSelect = true },
-                modifier = Modifier.weight(1f).fillMaxWidth()
+                onLongPress = { haptic.performHapticFeedback(HapticFeedbackType.LongPress); pressMenu = it },
+                modifier = Modifier.fillMaxSize()
             )
+                // Langes Drücken: Menü direkt am Finger, wie man es von Android kennt
+                pressMenu?.let { p ->
+                    Box(Modifier.offset { IntOffset(p.x.toInt(), p.y.toInt()) }) {
+                        DropdownMenu(expanded = true, onDismissRequest = { pressMenu = null }) {
+                            DropdownMenuItem(text = { Text(tr("Einfügen")) }, onClick = { pressMenu = null; paste() })
+                            DropdownMenuItem(text = { Text(tr("Text markieren & kopieren")) }, onClick = { pressMenu = null; showSelect = true })
+                            DropdownMenuItem(text = { Text(tr("Alles kopieren")) }, onClick = { pressMenu = null; copyAll() })
+                        }
+                    }
+                }
+            }
             KeyBar(
                 appCursor = appCursor,
                 ctrlArmed = ctrlArmed,
@@ -418,7 +447,7 @@ private fun TerminalCanvas(
     onResize: (Int, Int) -> Unit,
     onScroll: (Int) -> Unit,
     onTap: () -> Unit,
-    onLongPress: () -> Unit,
+    onLongPress: (Offset) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val density = LocalDensity.current
@@ -451,7 +480,7 @@ private fun TerminalCanvas(
                     }
                 }
             }
-            .pointerInput(Unit) { detectTapGestures(onTap = { onTap() }, onLongPress = { onLongPress() }) }
+            .pointerInput(Unit) { detectTapGestures(onTap = { onTap() }, onLongPress = { onLongPress(it) }) }
     ) {
         val wPx = with(density) { maxWidth.toPx() }
         val hPx = with(density) { maxHeight.toPx() }

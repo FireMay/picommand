@@ -16,4 +16,6 @@ Try them in the [Terminal](action:terminal):
 - `sudo shutdown now` – shut down
 - `vcgencmd measure_temp` – CPU temperature
 
+To paste in the terminal, long press and choose **Paste**. A single command goes into the input field, so you can check it before sending.
+
 Tip: the **Tab** key auto-completes file and command names.
