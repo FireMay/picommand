@@ -1,4 +1,5 @@
 #!/bin/bash
+# PiCommand-Skript 2 (Nummer bei jeder Änderung erhöhen)
 # PiCommand -> Home Assistant (MQTT-Discovery)
 export LC_ALL=C  # einheitliche Ausgabe unabhängig von der Systemsprache
 # Wird von picommand-mqtt.timer regelmäßig aufgerufen. Einstellungen: /etc/picommand-mqtt.conf

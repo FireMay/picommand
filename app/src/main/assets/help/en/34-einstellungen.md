@@ -8,6 +8,9 @@ Long-press the home screen → Widgets → PiCommand. The widget shows the state
 ## App updates
 **Check for updates automatically** – PiCommand reports new versions and shows what is new.
 
+## Security update for the Pi
+Some features place scripts on the Pi (backup, Home Assistant, AI access). If they are outdated after an app update, the card **Security update for this Pi** appears in the device menu. Just tap **Update now**; settings and schedules are kept.
+
 ## Language
 German, English or like the phone.
 

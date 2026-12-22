@@ -1373,5 +1373,14 @@
  "Gib den Code ein, der auf dem anderen Gerät neben dem QR-Code steht.": "Enter the code shown next to the QR code on the other device.",
  "Passwort (mind. 10 Zeichen)": "Password (at least 10 characters)",
  "Bitte mit / beginnen und ohne Anführungszeichen, $, ` oder \\.": "Please start with / and avoid quotation marks, $, ` or \\.",
- "Wird nicht gesichert (Leer- oder Sonderzeichen): ": "Will not be backed up (spaces or special characters): "
+ "Wird nicht gesichert (Leer- oder Sonderzeichen): ": "Will not be backed up (spaces or special characters): ",
+ "Backup: Sicherungen können auf dem Pi von allen Benutzern gelesen werden": "Backup: backups on the Pi can be read by all users",
+ "Home Assistant: MQTT-Passwort ist auf dem Pi kurz sichtbar": "Home Assistant: MQTT password is briefly visible on the Pi",
+ "KI-Zugang: Prüfung des Schlüssels verbessert": "AI access: improved key check",
+ "App-Store: Dateien mit Passwörtern können von allen Benutzern gelesen werden": "App store: files with passwords can be read by all users",
+ "Sicherheitsupdate für diesen Pi": "Security update for this Pi",
+ "Auf dem Pi liegen noch Dateien einer älteren PiCommand-Version:": "The Pi still has files from an older PiCommand version:",
+ "Deine Einstellungen, Zeitpläne und Daten bleiben erhalten.": "Your settings, schedules and data are kept.",
+ "Der Pi ist auf dem neuesten Stand.": "The Pi is up to date.",
+ "Konnte nicht alles aktualisieren.": "Could not update everything."
 }

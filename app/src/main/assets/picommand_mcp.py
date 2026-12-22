@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# PiCommand-Skript 2 (Nummer bei jeder Änderung erhöhen)
 """PiCommand KI-Zugang: MCP-Server (Model Context Protocol) fuer den Raspberry Pi.
 
 Wird von der App PiCommand eingerichtet. Nur Python-Standardbibliothek.

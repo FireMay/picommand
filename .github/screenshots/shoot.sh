@@ -42,6 +42,12 @@ adb shell am start -W -n $PKG/.MainActivity --ez demo_setup true --es demo_lang 
 sleep 25; cap test hostkey; tapfind "Ja, verbinden"; sleep 25; cap test hostkey-danach
 
 if [ "$KURZTEST" = true ]; then
+  # Alter Stand auf dem Pi: Skripte ohne Nummer, lesbare Sicherung und Compose-Datei -> Karte muss erscheinen und alles beheben
+  $PISSH "sudo sh -c 'mkdir -p /mnt/ziel /opt/picommand-apps/x /usr/local/lib/picommand; echo \\#alt > /usr/local/bin/picommand-backup; echo \\#alt > /usr/local/bin/picommand-mqtt.sh; echo \\#alt > /usr/local/lib/picommand/picommand_mcp.py; echo geheim > /opt/picommand-apps/x/docker-compose.yml; echo TARGET=/mnt/ziel > /etc/picommand-backup.conf; touch /mnt/ziel/\$(hostname)-a.tar.gz /mnt/ziel/\$(hostname)-image-b.img.gz; chmod 644 /mnt/ziel/* /opt/picommand-apps/x/*'"
+  zeige() { $PISSH "stat -c '%a %U:%G %n' /mnt/ziel/* /opt/picommand-apps/x/* /usr/local/bin/picommand-* /usr/local/lib/picommand/*; sudo head -n 2 /usr/local/bin/picommand-backup /usr/local/bin/picommand-mqtt.sh /usr/local/lib/picommand/picommand_mcp.py" | sed "s/^/SKRIPT $1 /"; }
+  zeige vorher
+  start de "device/demo1"; sleep 30; cap test skripte-vorher; tapfind "Jetzt aktualisieren"; sleep 25; cap test skripte-nachher
+  zeige nachher
   for r in dashboard doctor files docker firewall samba logs drives backup tailscale ai; do start de "device/demo1/$r"; sleep 45; cap test "kurz-$r"; done
   start de "device/demo1/terminal"; sleep 20; tapfind "class:EditText"; sleep 2
   adb shell input text "echo%sTERMINAL-\\\$((40+2))"; sleep 1; tapfind "Senden"; sleep 5; cap test kurz-terminal
