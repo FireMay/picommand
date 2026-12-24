@@ -276,6 +276,7 @@ fun AppNav(demoRoute: String? = null) {
                 when (feature) {
                     "dashboard" -> DashboardScreen(d, back)
                     "terminal" -> TerminalScreen(d, back)
+                    "desktop" -> de.firemay.picommand.screens.DesktopScreen(d, back) { nav.navigate("help/43-desktop?device=${d.id}") }
                     "files" -> FilesScreen(d, back, entry.arguments?.getString("open"))
                     "commands" -> CommandsScreen(d, back)
                     "processes" -> ProcessesScreen(d, back)

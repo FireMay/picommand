@@ -3,7 +3,7 @@
 set -euxo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd)
 sudo apt-get update -qq
-sudo apt-get install -y -qq qemu-system-arm qemu-utils xz-utils sshpass cloud-guest-utils
+sudo apt-get install -y -qq python3-pil qemu-system-arm qemu-utils xz-utils sshpass cloud-guest-utils
 sudo apt-get install -y -qq qemu-user-static binfmt-support || sudo apt-get install -y -qq qemu-user qemu-user-binfmt
 ls /proc/sys/fs/binfmt_misc/ | grep -i aarch64
 mkdir -p ~/pi && cd ~/pi

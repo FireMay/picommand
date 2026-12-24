@@ -86,7 +86,7 @@ import de.firemay.picommand.ui.Raspberry
 import kotlinx.coroutines.launch
 
 /** Funktionen, die unter LibreELEC nicht laufen (kein apt, kein Python, schreibgeschütztes System) */
-private val LIBREELEC_UNSUPPORTED = setOf("docker", "homeassistant", "notify", "sensors", "camera", "gpio", "drives", "appstore", "tailscale", "samba", "firewall", "ai")
+private val LIBREELEC_UNSUPPORTED = setOf("docker", "homeassistant", "notify", "sensors", "camera", "gpio", "drives", "appstore", "tailscale", "samba", "firewall", "ai", "desktop")
 
 private data class Feature(val key: String, val title: String, val icon: Int)
 
@@ -95,6 +95,7 @@ private val features = listOf(
     Feature("doctor", tr("Pi-Doktor"), R.drawable.menu_doctor),
     Feature("appstore", tr("App-Store"), R.drawable.menu_appstore),
     Feature("terminal", "Terminal", R.drawable.menu_terminal),
+    Feature("desktop", "Desktop", R.drawable.menu_desktop),
     Feature("files", tr("Dateien"), R.drawable.menu_files),
     Feature("commands", tr("Befehle"), R.drawable.menu_commands),
     Feature("processes", tr("Prozesse"), R.drawable.menu_processes),

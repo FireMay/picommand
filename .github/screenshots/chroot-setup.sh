@@ -121,5 +121,25 @@ head -c 3000000 /dev/urandom > /srv/filme/urlaub-2026.mp4
 chown -R pi:pi /home/pi /srv/filme
 # Zeitgesteuerte Aufgabe als Beispiel
 echo '0 3 * * * /home/pi/backup.sh' | crontab -u pi -
+# Desktop ohne Monitor für den Test des Desktop-Modus (gleiche Pakete wie auf dem Pi)
+apt-get install -y -qq --no-install-recommends labwc wayvnc foot wlr-randr procps fonts-dejavu-core
+apt-get install -y -qq --no-install-recommends pcmanfm rpd-wallpaper || true
+dpkg-query -W labwc wayvnc || true
+mkdir -p /var/lib/systemd/linger && touch /var/lib/systemd/linger/pi
+mkdir -p /home/pi/.config/labwc
+cat > /home/pi/maustest.sh <<'M'
+#!/bin/sh
+# Test: erste Zeile = Tastatur, danach alle Mausereignisse im Klartext mitschreiben
+read -r z; printf '%s' "$z" > /tmp/getippt
+stty raw -echo; printf '\033[?1000h\033[?1006h'
+cat -v > /tmp/maus
+M
+chmod +x /home/pi/maustest.sh
+cat > /home/pi/desktop-test.sh <<'M'
+#!/bin/sh
+export XDG_RUNTIME_DIR=/run/user/$(id -u) WLR_BACKENDS=headless WLR_RENDERER=pixman WLR_LIBINPUT_NO_DEVICES=1
+exec labwc -s "foot -m /home/pi/maustest.sh"
+M
+chmod +x /home/pi/desktop-test.sh; chown -R pi:pi /home/pi
 rm -f /usr/sbin/policy-rc.d
 apt-get clean

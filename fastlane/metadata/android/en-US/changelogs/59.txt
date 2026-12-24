@@ -1,0 +1,5 @@
+Version 3.3.0 – the desktop on your phone
+
+• New: Desktop. The Pi's normal graphical interface on your phone, with mouse and keyboard. Needs Raspberry Pi OS with desktop (Bookworm or later), no monitor required
+• Picture and input go through the encrypted SSH connection, no port is opened
+• Terminal: long press now shows a menu with "Paste"

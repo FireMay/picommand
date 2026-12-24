@@ -45,6 +45,11 @@ object AppSettings {
         get() = prefs.getBoolean("autoUpdateCheck", false)
         set(v) = prefs.edit().putBoolean("autoUpdateCheck", v).apply()
 
+    /** Desktop-Modus: Finger bewegt den Mauszeiger (true) oder tippt direkt auf die Stelle */
+    var desktopTouchpad: Boolean
+        get() = prefs.getBoolean("desktopTouchpad", true)
+        set(v) = prefs.edit().putBoolean("desktopTouchpad", v).apply()
+
     var lastUpdateCheck: Long
         get() = prefs.getLong("lastUpdateCheck", 0L)
         set(v) = prefs.edit().putLong("lastUpdateCheck", v).apply()

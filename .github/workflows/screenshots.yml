@@ -36,6 +36,8 @@ jobs:
         run: bash .github/screenshots/prepare-pi.sh
       - name: Pi starten
         run: bash .github/screenshots/boot-pi.sh
+      - name: Desktop-Skript auf dem Pi prüfen
+        run: bash .github/screenshots/desktop-check.sh
       - name: KVM freigeben
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
