@@ -635,8 +635,7 @@ private fun CommandBox(
         decorationBox = { inner ->
             Box {
                 if (value.text.isEmpty()) Text(
-                    if (compact) label else tr("zum Beispiel: uptime"), color = Muted,
-                    fontFamily = FontFamily.Monospace, fontSize = 15.sp, lineHeight = 21.sp
+                    label, color = Muted, fontSize = 15.sp, lineHeight = 21.sp
                 )
                 inner()
             }
@@ -654,7 +653,6 @@ private fun CommandBox(
             Key(tr("Einfügen"), bg = grey, onClick = onPaste)
             Key(tr("Senden"), bg = PiGreen, fg = Color.Black, onClick = onSend)
         } else {
-            Text(">_ $label", color = Color(0xFF9BE57D), style = MaterialTheme.typography.labelLarge)
             field(Modifier.fillMaxWidth())
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
