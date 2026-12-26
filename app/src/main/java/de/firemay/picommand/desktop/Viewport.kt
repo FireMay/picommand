@@ -25,8 +25,16 @@ data class Viewport(
 
     fun panBy(dx: Float, dy: Float) = copy(x = x + dx, y = y + dy).clamped()
 
-    /** Schiebt den Ausschnitt so nach, dass der Mauszeiger (Pi-Koordinaten) nicht am Rand verschwindet */
+    /**
+     * Der Ausschnitt wandert mit dem Mauszeiger (Pi-Koordinaten) mit: weich in Richtung Mitte, damit es nicht springt,
+     * und nie so weit hinterher, dass der Zeiger an den Rand gerät. An den Rändern des Desktops bleibt das Bild stehen.
+     */
     fun follow(cx: Float, cy: Float): Viewport {
+        val eased = panBy((viewW / 2 - (x + cx * scale)) * EASE, (viewH / 2 - (y + cy * scale)) * EASE)
+        return eased.keepInside(cx, cy)
+    }
+
+    private fun keepInside(cx: Float, cy: Float): Viewport {
         val mx = viewW * 0.2f
         val my = viewH * 0.2f
         val px = x + cx * scale
@@ -45,5 +53,8 @@ data class Viewport(
         )
     }
 
-    companion object { const val MAX_ZOOM = 6f }
+    companion object {
+        const val MAX_ZOOM = 6f
+        private const val EASE = 0.3f
+    }
 }

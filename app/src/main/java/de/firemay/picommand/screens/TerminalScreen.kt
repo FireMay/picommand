@@ -1,7 +1,6 @@
 package de.firemay.picommand.screens
 
 import de.firemay.picommand.ui.CommandExplainDialog
-import androidx.compose.material.icons.automirrored.filled.HelpOutline
 import de.firemay.picommand.i18n.tr
 
 import android.Manifest
@@ -18,7 +17,6 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -34,21 +32,17 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Keyboard
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.ZoomIn
 import androidx.compose.material.icons.filled.ZoomOut
-import androidx.compose.material3.AssistChip
-import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.foundation.text.selection.SelectionContainer
@@ -101,6 +95,24 @@ import de.firemay.picommand.ui.ConfirmDialog
 import de.firemay.picommand.ui.Muted
 import de.firemay.picommand.ui.PiGreen
 import de.firemay.picommand.ui.PiScaffold
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.isImeVisible
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
+import de.firemay.picommand.ui.Raspberry
+import kotlinx.coroutines.delay
 
 private val TERM_BG = Color(0xFF0B0C0E)
 private val TERM_FG = Color(0xFFDDE3DA)
@@ -134,6 +146,7 @@ private fun colorOf(c: Int, default: Int): Int = when {
 
 private const val SENTINEL = "  "
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun TerminalScreen(device: Device, onBack: () -> Unit) {
     val context = LocalContext.current
@@ -151,11 +164,20 @@ fun TerminalScreen(device: Device, onBack: () -> Unit) {
     var menu by remember { mutableStateOf(false) }
     var ctrlArmed by remember { mutableStateOf(false) }
     var directManual by remember { mutableStateOf(false) }
-    var lineInput by remember { mutableStateOf("") }
+    var line by remember { mutableStateOf(TextFieldValue("")) }
+    var keysOpen by remember { mutableStateOf(false) }
+    // Kurzes Aufleuchten des Eingabefelds, wenn man ins Terminal tippt
+    var lit by remember { mutableStateOf(false) }
+    LaunchedEffect(lit) { if (lit) { delay(450); lit = false } }
     var explain by remember { mutableStateOf<String?>(null) }
     var directValue by remember { mutableStateOf(TextFieldValue(SENTINEL, TextRange(SENTINEL.length))) }
     val haptic = LocalHapticFeedback.current
     val focus = remember { FocusRequester() }
+    val lineFocus = remember { FocusRequester() }
+    val focusManager = LocalFocusManager.current
+    // Handy-Tastatur und Tastenfeld gleichzeitig wären zu viel für den Bildschirm
+    val imeVisible = WindowInsets.isImeVisible
+    LaunchedEffect(imeVisible) { if (imeVisible) keysOpen = false }
     val keyboard = LocalSoftwareKeyboardController.current
     val history = session.history
     var historyIndex by remember { mutableIntStateOf(-1) }
@@ -198,15 +220,31 @@ fun TerminalScreen(device: Device, onBack: () -> Unit) {
         return ctrl + text.substring(1)
     }
 
+    fun setLine(text: String) { line = TextFieldValue(text, TextRange(text.length)) }
+
+    /** Setzt Text an der Schreibmarke im Eingabefeld ein */
+    fun insert(text: String) {
+        val sel = line.selection
+        line = TextFieldValue(line.text.replaceRange(sel.min, sel.max, text), TextRange(sel.min + text.length))
+    }
+
     fun sendLine() {
-        if (lineInput.isNotBlank()) {
-            history.remove(lineInput)
-            history.add(lineInput)
+        if (!connected) return
+        val text = line.text
+        if (text.isNotBlank()) {
+            history.remove(text)
+            history.add(text)
             while (history.size > 100) history.removeAt(0)
         }
         historyIndex = -1
-        send(lineInput + "\r")
-        lineInput = ""
+        send(text.replace('\n', '\r') + "\r")
+        setLine("")
+    }
+
+    fun editLine(v: TextFieldValue) {
+        // Enter auf einer echten Tastatur schickt den Befehl ab, statt eine neue Zeile zu beginnen
+        val enter = v.text.length == line.text.length + 1 && v.text.count { it == '\n' } > line.text.count { it == '\n' }
+        if (enter) sendLine() else line = v
     }
 
     /** Zeilenmodus: ↑/↓ blättern durch die letzten Befehle im Eingabefeld */
@@ -219,7 +257,7 @@ fun TerminalScreen(device: Device, onBack: () -> Unit) {
             else -> historyIndex + 1
         }
         if (historyIndex >= history.size) historyIndex = -1
-        lineInput = if (historyIndex == -1) "" else history[historyIndex]
+        setLine(if (historyIndex == -1) "" else history[historyIndex])
     }
 
     /** Fügt die Zwischenablage ein. Im Zeilenmodus landet ein einzelner Befehl im Eingabefeld, damit man ihn vor dem Senden sieht. */
@@ -232,7 +270,7 @@ fun TerminalScreen(device: Device, onBack: () -> Unit) {
         }
         val single = text.trimEnd('\n', '\r')
         if (!direct && '\n' !in single && '\r' !in single) {
-            lineInput += single
+            insert(single)
             return
         }
         val body = text.replace("\r\n", "\r").replace('\n', '\r')
@@ -246,7 +284,8 @@ fun TerminalScreen(device: Device, onBack: () -> Unit) {
     }
 
     fun showKeyboard() {
-        runCatching { focus.requestFocus() }
+        runCatching { (if (direct) focus else lineFocus).requestFocus() }
+        if (!direct) lit = true
         keyboard?.show()
     }
 
@@ -301,7 +340,7 @@ fun TerminalScreen(device: Device, onBack: () -> Unit) {
                 showCursor = connected && scrollOffset == 0,
                 onResize = { c, r -> session.resize(c, r) },
                 onScroll = { delta -> scrollOffset = (scrollOffset + delta).coerceIn(0, emulator.scrollbackSize()) },
-                onTap = { if (direct) showKeyboard() },
+                onTap = { showKeyboard() },
                 onLongPress = { haptic.performHapticFeedback(HapticFeedbackType.LongPress); pressMenu = it },
                 modifier = Modifier.fillMaxSize()
             )
@@ -320,8 +359,14 @@ fun TerminalScreen(device: Device, onBack: () -> Unit) {
                 appCursor = appCursor,
                 ctrlArmed = ctrlArmed,
                 direct = direct,
+                open = keysOpen,
+                onToggle = {
+                    keysOpen = !keysOpen
+                    if (keysOpen) { if (!direct) focusManager.clearFocus(); keyboard?.hide() }
+                },
                 onCtrl = { ctrlArmed = !ctrlArmed },
                 onSend = { send(it) },
+                onChar = { if (direct) send(it) else insert(it) },
                 onHistory = { up -> historyStep(up) }
             )
             if (direct) {
@@ -374,30 +419,21 @@ fun TerminalScreen(device: Device, onBack: () -> Unit) {
                 }
                 LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
             } else {
-                Row(Modifier.fillMaxWidth().padding(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    OutlinedTextField(
-                        value = lineInput,
-                        onValueChange = { lineInput = it },
-                        modifier = Modifier.weight(1f),
-                        singleLine = true,
-                        placeholder = {
-                            Text(if (!connected) (if (closed) tr("Sitzung beendet") else tr("Verbinde …")) else tr("Befehl eingeben"))
-                        },
-                        textStyle = TextStyle(fontFamily = FontFamily.Monospace, color = Color.White),
-                        keyboardOptions = KeyboardOptions(
-                            autoCorrect = false,
-                            capitalization = KeyboardCapitalization.None,
-                            imeAction = ImeAction.Send
-                        ),
-                        keyboardActions = KeyboardActions(onSend = { sendLine() })
-                    )
-                    if (lineInput.isNotBlank()) IconButton(onClick = { explain = lineInput }) {
-                        Icon(Icons.AutoMirrored.Filled.HelpOutline, tr("Was macht dieser Befehl?"), tint = Muted)
-                    }
-                    IconButton(onClick = { sendLine() }) {
-                        Icon(Icons.AutoMirrored.Filled.Send, tr("Senden"), tint = PiGreen)
-                    }
-                }
+                CommandBox(
+                    value = line,
+                    label = when {
+                        connected -> tr("Hier Befehl eintippen")
+                        closed -> tr("Sitzung beendet")
+                        else -> tr("Verbinde …")
+                    },
+                    lit = lit,
+                    focus = lineFocus,
+                    onChange = { editLine(it) },
+                    onPaste = { paste() },
+                    onClear = { setLine("") },
+                    onExplain = { explain = line.text },
+                    onSend = { sendLine() }
+                )
             }
         }
     }
@@ -550,53 +586,146 @@ private fun TerminalCanvas(
     }
 }
 
+private val KEY_BG = Color(0xFF23262D)
+
+/** Taste: Beschriftung und darunter bei Bedarf eine kurze Erklärung */
+@Composable
+private fun Key(
+    label: String, modifier: Modifier = Modifier, hint: String? = null,
+    bg: Color = KEY_BG, fg: Color = Color.White, onClick: () -> Unit
+) {
+    Column(
+        modifier.heightIn(min = 38.dp).clip(RoundedCornerShape(9.dp)).background(bg).clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = 8.dp, vertical = 7.dp),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = if (hint == null) Alignment.CenterHorizontally else Alignment.Start
+    ) {
+        Text(label, color = fg, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        if (hint != null) Text(hint, color = Muted, style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+/** Eingabefeld: wächst bei langen Befehlen bis fünf Zeilen mit, danach wird darin geblättert */
+@Composable
+private fun CommandBox(
+    value: TextFieldValue, label: String, lit: Boolean, focus: FocusRequester,
+    onChange: (TextFieldValue) -> Unit, onPaste: () -> Unit, onClear: () -> Unit, onExplain: () -> Unit, onSend: () -> Unit
+) {
+    // Quer gehalten ist neben der Tastatur kaum Platz: dann alles in eine Zeile
+    val compact = LocalConfiguration.current.screenHeightDp < 480
+    val bg by animateColorAsState(if (lit) Color(0xFF35502B) else Color(0xFF1A2119), label = "feld")
+    val shape = RoundedCornerShape(14.dp)
+
+    @Composable
+    fun field(modifier: Modifier) = BasicTextField(
+        value = value,
+        onValueChange = onChange,
+        modifier = modifier.focusRequester(focus).semantics { contentDescription = label },
+        maxLines = if (compact) 2 else 5,
+        textStyle = TextStyle(fontFamily = FontFamily.Monospace, color = Color.White, fontSize = 15.sp, lineHeight = 21.sp),
+        cursorBrush = SolidColor(PiGreen),
+        keyboardOptions = KeyboardOptions(
+            // Nur so lassen alle Tastaturen Befehle in Ruhe – sonst wird aus „expr“ schnell „Express“. Der Text bleibt lesbar.
+            keyboardType = KeyboardType.Password,
+            autoCorrect = false,
+            capitalization = KeyboardCapitalization.None,
+            imeAction = ImeAction.Send
+        ),
+        keyboardActions = KeyboardActions(onSend = { onSend() }),
+        decorationBox = { inner ->
+            Box {
+                if (value.text.isEmpty()) Text(
+                    label, color = Muted, fontSize = 15.sp, lineHeight = 21.sp
+                )
+                inner()
+            }
+        }
+    )
+
+    val grey = Color(0xFF2E352C)
+    Column(
+        Modifier.fillMaxWidth().padding(8.dp).clip(shape).background(bg).border(2.dp, PiGreen, shape)
+            .padding(horizontal = 12.dp, vertical = if (compact) 6.dp else 10.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        if (compact) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            field(Modifier.weight(1f))
+            Key(tr("Einfügen"), bg = grey, onClick = onPaste)
+            Key(tr("Senden"), bg = PiGreen, fg = Color.Black, onClick = onSend)
+        } else {
+            field(Modifier.fillMaxWidth())
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Key(tr("Einfügen"), Modifier.weight(1f, fill = false), bg = grey, onClick = onPaste)
+                    if (value.text.isNotEmpty()) {
+                        Key(tr("Leeren"), Modifier.weight(1f, fill = false), bg = grey, onClick = onClear)
+                        Key(tr("Erklären"), Modifier.weight(1f, fill = false), bg = grey, onClick = onExplain)
+                    }
+                }
+                Key(tr("Senden"), Modifier.widthIn(min = 80.dp), bg = PiGreen, fg = Color.Black, onClick = onSend)
+            }
+        }
+    }
+}
+
+/** Die wichtigsten Tasten sind immer zu sehen, alle übrigen liegen sortiert hinter „Tasten“ */
 @Composable
 private fun KeyBar(
     appCursor: Boolean,
     ctrlArmed: Boolean,
     direct: Boolean,
+    open: Boolean,
+    onToggle: () -> Unit,
     onCtrl: () -> Unit,
     onSend: (String) -> Unit,
+    onChar: (String) -> Unit,
     onHistory: (Boolean) -> Unit
 ) {
     fun arrow(c: Char) = if (appCursor) "\u001bO$c" else "\u001b[$c"
-    val keys = listOf(
-        "Esc" to "\u001b", "Tab" to "\t",
-        "↑" to arrow('A'), "↓" to arrow('B'), "←" to arrow('D'), "→" to arrow('C'),
-        "Strg+C" to "\u0003", "Strg+D" to "\u0004", "Strg+Z" to "\u001a", "Strg+X" to "\u0018",
-        "Strg+O" to "\u000f", "Strg+L" to "\u000c",
-        "Pos1" to (if (appCursor) "\u001bOH" else "\u001b[H"),
-        tr("Ende") to (if (appCursor) "\u001bOF" else "\u001b[F"),
-        "Bild↑" to "\u001b[5~", "Bild↓" to "\u001b[6~",
-        "F1" to "\u001bOP", "F2" to "\u001bOQ", "F3" to "\u001bOR", "F4" to "\u001bOS",
-        "F5" to "\u001b[15~", "F6" to "\u001b[17~", "F7" to "\u001b[18~", "F8" to "\u001b[19~",
-        "F9" to "\u001b[20~", "F10" to "\u001b[21~",
-        "|" to "|", "/" to "/", "-" to "-", "~" to "~"
-    )
-    Row(
-        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 6.dp),
-        horizontalArrangement = Arrangement.spacedBy(6.dp)
+    Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        if (direct) Key(tr("Strg"), Modifier.weight(1f), bg = if (ctrlArmed) PiGreen else KEY_BG, fg = if (ctrlArmed) Color.Black else Color.White, onClick = onCtrl)
+        Key("Tab", Modifier.weight(1f)) { onSend("\t") }
+        Key("↑", Modifier.weight(0.9f)) { if (direct) onSend(arrow('A')) else onHistory(true) }
+        Key("↓", Modifier.weight(0.9f)) { if (direct) onSend(arrow('B')) else onHistory(false) }
+        Key(tr("Strg+C"), Modifier.weight(1.4f)) { onSend("\u0003") }
+        Key(
+            tr("Tasten") + if (open) " ▾" else " ▴", Modifier.weight(1.5f),
+            bg = if (open) Raspberry else Color(0xFF3A2430), fg = if (open) Color.White else Color(0xFFFF8FB0), onClick = onToggle
+        )
+    }
+    if (!open) return
+
+    @Composable
+    fun group(title: String?, columns: Int, keys: List<Triple<String, String, String?>>, press: (String) -> Unit = onSend) {
+        if (title != null) Text(title, color = Muted, style = MaterialTheme.typography.labelMedium)
+        keys.chunked(columns).forEach { row ->
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                row.forEach { (label, seq, hint) -> Key(label, Modifier.weight(1f), hint) { press(seq) } }
+                repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
+            }
+        }
+    }
+    Column(
+        Modifier.fillMaxWidth().heightIn(max = (LocalConfiguration.current.screenHeightDp * 0.45f).dp).background(Color(0xFF181B22))
+            .verticalScroll(rememberScrollState()).padding(horizontal = 10.dp, vertical = 6.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
-        if (direct) {
-            AssistChip(
-                onClick = onCtrl,
-                label = { Text(tr("Strg")) },
-                colors = if (ctrlArmed)
-                    AssistChipDefaults.assistChipColors(containerColor = PiGreen, labelColor = Color.Black)
-                else AssistChipDefaults.assistChipColors()
-            )
-        }
-        keys.forEach { (label, seq) ->
-            AssistChip(
-                onClick = {
-                    when {
-                        !direct && label == "↑" -> onHistory(true)
-                        !direct && label == "↓" -> onHistory(false)
-                        else -> onSend(seq)
-                    }
-                },
-                label = { Text(label) }
-            )
-        }
+        group(tr("Befehle"), 3, listOf(
+            Triple(tr("Strg+C"), "\u0003", tr("Abbrechen")), Triple(tr("Strg+D"), "\u0004", tr("Abmelden")),
+            Triple(tr("Strg+Z"), "\u001a", tr("Anhalten")), Triple(tr("Strg+L"), "\u000c", tr("Aufräumen")),
+            Triple(tr("Strg+O"), "\u000f", tr("Speichern (nano)")), Triple(tr("Strg+X"), "\u0018", tr("Beenden (nano)"))
+        ))
+        group(tr("Bewegen"), 5, listOf(
+            Triple("←", arrow('D'), null), Triple("→", arrow('C'), null),
+            Triple(tr("Pos1"), if (appCursor) "\u001bOH" else "\u001b[H", null), Triple(tr("Ende"), if (appCursor) "\u001bOF" else "\u001b[F", null),
+            Triple("Esc", "\u001b", null)
+        ))
+        // Seitenweise blättern und Zeichen, die auf Handy-Tastaturen versteckt sind
+        group(null, 6, listOf(
+            Triple(tr("Bild↑"), "\u001b[5~", null), Triple(tr("Bild↓"), "\u001b[6~", null),
+            Triple("|", "|", null), Triple("/", "/", null), Triple("-", "-", null), Triple("~", "~", null)
+        )) { if (it.length == 1) onChar(it) else onSend(it) }
+        group(tr("F-Tasten"), 5, listOf("OP", "OQ", "OR", "OS", "[15~", "[17~", "[18~", "[19~", "[20~", "[21~")
+            .mapIndexed { i, q -> Triple("F${i + 1}", "\u001b$q", null) })
     }
 }

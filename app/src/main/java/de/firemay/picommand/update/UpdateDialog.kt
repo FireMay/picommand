@@ -2,7 +2,12 @@ package de.firemay.picommand.update
 
 import de.firemay.picommand.i18n.tr
 
+import android.content.Intent
+import android.net.Uri
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
+import de.firemay.picommand.data.AppSettings
+import de.firemay.picommand.screens.DONATE_URL
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -45,6 +50,14 @@ fun UpdateDialog(info: UpdateInfo, onDismiss: () -> Unit, onSkip: (() -> Unit)? 
                         modifier = Modifier.heightIn(max = 280.dp).verticalScroll(rememberScrollState())
                     )
                 }
+                if (DONATE_URL.isNotBlank() && AppSettings.donateLine) Text(
+                    tr("Gefällt dir das Update? Spendier mir einen Kaffee ☕"),
+                    color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.padding(top = 12.dp).clickable {
+                        AppSettings.donateOpened()
+                        runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(DONATE_URL))) }
+                    }
+                )
                 Text(
                     tr("Der Download startet im Browser. Danach die heruntergeladene Datei antippen und ") +
                             tr("„Aktualisieren“ wählen – deine Geräte und Einstellungen bleiben erhalten."),

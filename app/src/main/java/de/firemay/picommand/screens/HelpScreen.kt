@@ -169,7 +169,9 @@ fun HelpArticleScreen(
     device: Device?,
     onBack: () -> Unit,
     onOpenArticle: (String) -> Unit,
-    onAction: (Device, String) -> Unit
+    onAction: (Device, String) -> Unit,
+    /** Hinweis über dem Artikel (Demomodus) */
+    note: String? = null
 ) {
     val ctx = LocalContext.current
     val (title, blocks) = remember(slug) { parse(Help.load(ctx, slug)) }
@@ -202,6 +204,7 @@ fun HelpArticleScreen(
             Modifier.fillMaxSize().padding(pad).verticalScroll(rememberScrollState()).padding(horizontal = 18.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
+            note?.let { de.firemay.picommand.ui.DemoNote(it) }
             blocks.forEach { b ->
                 when (b) {
                     is MdBlock.H2 -> Text(b.text, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold,

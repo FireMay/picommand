@@ -1,5 +1,5 @@
 # What does this command do?
-In the [Terminal](action:terminal) a **?** appears next to the input field as soon as you type or paste something. Tapping it explains the command in plain words:
+In the [Terminal](action:terminal) the button **Explain** appears in the input field as soon as you type or paste something. Tapping it explains the command in plain words:
 - what the command does and what the options mean (e.g. `-r`, `-f`, `install`)
 - what `|`, `&&`, `>` and `>>` do
 - **warnings** for dangerous commands, e.g. `rm -rf /`, `dd` onto a drive, `chmod 777` or scripts run straight from the internet

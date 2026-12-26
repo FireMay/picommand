@@ -1,0 +1,7 @@
+Version 3.4.0
+
+• Terminal: neues Eingabefeld, das bei langen Befehlen mitwächst
+• Terminal: Tasten übersichtlich sortiert und mit Erklärung
+• Desktop: beim Zoomen wandert das Bild mit der Maus mit
+• Neu: Demomodus, die App ohne eigenen Pi ausprobieren
+• Neuen Pi einrichten: jetzt direkt über das Plus zu finden

@@ -1,5 +1,5 @@
 # Neuen Pi einrichten (SD-Karte)
-Im Hauptmenü unter **Neuen Pi einrichten** beschreibst du eine SD-Karte direkt vom Handy – kein PC nötig. Diese Funktion ist noch neu (Beta).
+Tippe in der Geräteliste auf **Raspberry Pi hinzufügen** und dann auf **Mein Pi ist ganz neu**. Damit beschreibst du eine SD-Karte direkt vom Handy – kein PC nötig. Diese Funktion ist noch neu (Beta).
 
 ## Was du brauchst
 - Einen USB-Kartenleser (USB-C oder mit OTG-Adapter)

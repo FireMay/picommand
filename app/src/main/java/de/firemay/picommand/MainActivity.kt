@@ -49,6 +49,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import de.firemay.picommand.data.Device
 import de.firemay.picommand.data.DeviceStore
+import de.firemay.picommand.demo.DemoPi
 import de.firemay.picommand.monitor.PiMessages
 import de.firemay.picommand.screens.AboutScreen
 import de.firemay.picommand.screens.CameraScreen
@@ -188,6 +189,7 @@ fun AppNav(demoRoute: String? = null) {
             DeviceListScreen(
                 onOpen = { nav.navigate("device/$it") },
                 onAdd = { nav.navigate("edit/new") },
+                onDemo = { DeviceStore.save(DemoPi.device()); nav.navigate("device/${DemoPi.ID}") },
                 onEdit = { nav.navigate("edit/$it") },
                 onScan = { nav.navigate("scan") },
                 onAbout = { nav.navigate("about") },
@@ -273,7 +275,12 @@ fun AppNav(demoRoute: String? = null) {
             val feature = entry.arguments?.getString("feature") ?: ""
             WithDevice(nav, entry.arguments?.getString("id")) { d ->
                 val back: () -> Unit = { nav.popBackStack() }
-                when (feature) {
+                if (DemoPi.isDemo(d) && feature !in DemoPi.SUPPORTED) HelpArticleScreen(
+                    slug = DemoPi.helpSlug(feature), device = d, onBack = back,
+                    onOpenArticle = { nav.navigate("help/$it?device=${d.id}") }, onAction = { dev, f -> if (f in DemoPi.SUPPORTED) nav.navigate("device/${dev.id}/$f") },
+                    note = tr("Das braucht einen echten Pi. Hier siehst du, was die Funktion kann.")
+                )
+                else when (feature) {
                     "dashboard" -> DashboardScreen(d, back)
                     "terminal" -> TerminalScreen(d, back)
                     "desktop" -> de.firemay.picommand.screens.DesktopScreen(d, back) { nav.navigate("help/43-desktop?device=${d.id}") }

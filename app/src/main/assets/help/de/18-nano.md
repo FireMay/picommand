@@ -12,6 +12,6 @@ Für Systemdateien: `sudo nano /pfad/datei`
 - **Strg+K** – Zeile ausschneiden, **Strg+U** – einfügen
 - **Alt+U** – rückgängig
 
-Die Strg-Taste findest du in PiCommand in der Tastenleiste über der Eingabe.
+Speichern und Beenden findest du in PiCommand hinter **Tasten**. Für alle anderen gibt es in nano die Taste **Strg** links in der Tastenleiste: erst Strg, dann den Buchstaben tippen.
 
 Einfacher geht's oft im [Dateimanager](action:files): Datei antippen, im eingebauten Editor ändern, speichern.

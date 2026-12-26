@@ -90,7 +90,37 @@ object AppSettings {
         launchCount = launchCount + 1
     }
 
+    /** „Nicht mehr zeigen“ – Karte und Zeile im Update-Fenster bleiben dann aus */
+    private var donateOff: Boolean
+        get() = prefs.getBoolean("donateOff", false)
+        set(v) = prefs.edit().putBoolean("donateOff", v).apply()
+
+    /** Wann zuletzt auf „Kaffee spendieren“ getippt wurde (0 = nie) */
+    private var donatedAt: Long
+        get() = prefs.getLong("donatedAt", 0L)
+        set(v) = prefs.edit().putLong("donatedAt", v).apply()
+
+    /** Nach einem Tipp auf „Kaffee spendieren“ ist ein halbes Jahr Ruhe, danach wird noch genau einmal gefragt */
+    fun donateOpened() {
+        if (donatedAt > 0) donateOff = true else donatedAt = System.currentTimeMillis()
+        donateHintAt = -1
+    }
+
+    fun donateLater() {
+        if (donatedAt > 0) donateOff = true else donateHintAt = launchCount + 40
+    }
+
+    fun donateNever() {
+        donateOff = true
+        donateHintAt = -1
+    }
+
+    /** Dezente Zeile unter „Was ist neu“ */
+    val donateLine: Boolean get() = !donateOff && donateHintAt >= 0
+
     fun shouldShowDonateHint(): Boolean {
+        if (donateOff) return false
+        if (donatedAt > 0) return System.currentTimeMillis() - donatedAt > 182 * 86_400_000L
         val at = donateHintAt
         if (at < 0) return false
         val days = (System.currentTimeMillis() - firstLaunch) / 86_400_000L

@@ -128,6 +128,7 @@ fun DeviceHomeScreen(device: Device, onBack: () -> Unit, onOpen: (String) -> Uni
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     val client = SshManager.get(device)
+    val demo = de.firemay.picommand.demo.DemoPi.isDemo(device)
     val activeTerminals by TerminalSessions.active.collectAsState()
     var customize by remember { mutableStateOf(false) }
     // Aktueller Stand aus dem Speicher (Kacheln können hier geändert werden)
@@ -163,7 +164,7 @@ fun DeviceHomeScreen(device: Device, onBack: () -> Unit, onOpen: (String) -> Uni
     var outdated by remember(device.id) { mutableStateOf<List<PiScripts.Outdated>>(emptyList()) }
     var scriptsBusy by remember { mutableStateOf(false) }
     var scriptsError by remember { mutableStateOf<String?>(null) }
-    LaunchedEffect(device.id) { runCatching { outdated = PiScripts.check(client) } }
+    LaunchedEffect(device.id) { if (!demo) runCatching { outdated = PiScripts.check(client) } }
     fun updateScripts() {
         scriptsBusy = true
         scriptsError = null
@@ -179,6 +180,7 @@ fun DeviceHomeScreen(device: Device, onBack: () -> Unit, onOpen: (String) -> Uni
     }
 
     fun power(reboot: Boolean) {
+        if (demo) { Toast.makeText(context, tr("Das geht in der Demo nicht, sondern nur mit einem echten Pi."), Toast.LENGTH_LONG).show(); return }
         scope.launch {
             val cmd = if (reboot) "sleep 1; reboot" else "sleep 1; poweroff"
             val msg = try {
@@ -199,7 +201,7 @@ fun DeviceHomeScreen(device: Device, onBack: () -> Unit, onOpen: (String) -> Uni
         actions = {
             IconButton(onClick = { customize = true }) { Icon(Icons.Filled.Tune, tr("Kacheln anpassen")) }
             IconButton(onClick = onHelp) { Icon(Icons.AutoMirrored.Filled.HelpOutline, tr("Hilfe & Anleitungen")) }
-            IconButton(onClick = onEdit) { Icon(Icons.Filled.Settings, tr("Einstellungen")) }
+            if (!demo) IconButton(onClick = onEdit) { Icon(Icons.Filled.Settings, tr("Einstellungen")) }
         }
     ) { pad ->
         LazyVerticalGrid(
@@ -223,7 +225,15 @@ fun DeviceHomeScreen(device: Device, onBack: () -> Unit, onOpen: (String) -> Uni
             if (outdated.isNotEmpty()) item(span = { GridItemSpan(maxLineSpan) }) {
                 de.firemay.picommand.ui.PiScriptsCard(outdated, scriptsBusy, scriptsError) { updateScripts() }
             }
-            if (!cur.isLibreElec) item(span = { GridItemSpan(maxLineSpan) }) { UpdatesBanner(device) }
+            if (demo) item(span = { GridItemSpan(maxLineSpan) }) {
+                de.firemay.picommand.ui.DemoNote(tr("Dieser Pi ist erfunden, du kannst hier nichts kaputt machen. Tippe dich einfach durch.")) {
+                    de.firemay.picommand.terminal.TerminalSessions.close(device.id)
+                    SshManager.disconnect(device.id)
+                    onBack()
+                    DeviceStore.delete(device.id)
+                }
+            }
+            if (!cur.isLibreElec && !demo) item(span = { GridItemSpan(maxLineSpan) }) { UpdatesBanner(device) }
             items(visible, key = { it.key }) { f ->
                 Card(
                     modifier = Modifier.aspectRatio(1f).clip(RoundedCornerShape(20.dp)).clickable { onOpen(f.key) },
@@ -264,7 +274,7 @@ fun DeviceHomeScreen(device: Device, onBack: () -> Unit, onOpen: (String) -> Uni
                     }
                 }
             }
-            item(span = { GridItemSpan(maxLineSpan) }) {
+            if (!demo) item(span = { GridItemSpan(maxLineSpan) }) {
                 OutlinedButton(onClick = onEdit, modifier = Modifier.fillMaxWidth()) {
                     Icon(Icons.Filled.Edit, null)
                     Text(tr("Verbindung bearbeiten"), modifier = Modifier.padding(start = 6.dp))

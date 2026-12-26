@@ -78,8 +78,25 @@ if [ "$KURZTEST" = true ]; then
   done
   for r in dashboard doctor files docker firewall samba logs drives backup tailscale ai; do start de "device/demo1/$r"; sleep 45; cap test "kurz-$r"; done
   start de "device/demo1/terminal"; sleep 20; tapfind "class:EditText"; sleep 2
-  adb shell input text "echo%sTERMINAL-\\\$((40+2))"; sleep 1; tapfind "Senden"; sleep 5; cap test kurz-terminal
+  adb shell input text "expr%s40%s+%s2"; sleep 1; tapfind "Senden"; sleep 5; cap test kurz-terminal
   $PISSH "who; ps axo args | grep -c '^-bash'" | sed 's/^/SHELL /'
+  # Neues Eingabefeld: langer Befehl, Tastenfeld, Erklärung
+  tapfind "class:EditText"; sleep 2; adb shell input text "sudo%sapt%sinstall%s--no-install-recommends%s-y%shtop%sncdu%stmux%sgit%scurl%srsync"; sleep 2; cap test term-lang
+  tapfind "Tasten ▴"; sleep 3; cap test term-tasten
+  tapfind "Tasten ▾"; sleep 2; tapfind "Leeren"; sleep 2; adb shell input tap $MX $((H/3)); sleep 1; adb shell input text "uptime"; sleep 1; cap test term-antippen
+  # Demomodus und Auswahl beim Plus (Demo über den Dialog anlegen, wie ein Nutzer)
+  start de ""; sleep 15; cap test liste; tapfind "Raspberry Pi hinzufügen"; sleep 3; cap test plus
+  tapfind "Ich habe noch keinen Pi"; sleep 6; cap test demo-menue
+  tapfind "Monitor"; sleep 25; cap test demo-monitor; adb shell input keyevent 4; sleep 2
+  tapfind "Terminal"; sleep 5; tapfind "class:EditText"; sleep 1; adb shell input text "help"; tapfind "Senden"; sleep 1
+  adb shell input text "uptime"; tapfind "Senden"; sleep 2; cap test demo-terminal; adb shell input keyevent 4; sleep 2; adb shell input keyevent 4; sleep 2
+  tapfind "Docker"; sleep 5; cap test demo-docker; adb shell input keyevent 4; sleep 2
+  tapfind "Desktop"; sleep 4; cap test demo-desktop; adb shell input keyevent 4; sleep 2
+  tapfind "Demo beenden"; sleep 4; cap test demo-ende
+  start de "help/44-demo"; sleep 8; cap test hilfe-demo
+  for f in kurz-terminal term-lang term-tasten term-antippen liste plus demo-menue demo-monitor demo-terminal demo-docker demo-desktop; do
+    python3 -c "from PIL import Image;i=Image.open('shots/test/$f.png').convert('RGB');i.thumbnail((620,620));i.save('/tmp/k.jpg',quality=50)" && echo "BILD $f $(base64 -w0 /tmp/k.jpg)"
+  done
   adb logcat -d | grep -E "FATAL EXCEPTION|E AndroidRuntime: " | head -40 | sed 's/^/CRASH /'
   echo "LEAK Zeilen: $($PISSH "wc -l < /tmp/leak.txt")"
   exit 0
@@ -94,7 +111,7 @@ for L in de en; do
   start $L "device/demo1/doctor";            sleep 75; cap $L 04-doktor
   start $L "device/demo1/appstore";          sleep 30; cap $L 05-appstore
   start $L "device/demo1/terminal";          sleep 20
-  adb shell input text "htop"; adb shell input keyevent 66; sleep 12; cap $L 06-terminal
+  tapfind "class:EditText"; sleep 2; adb shell input text "htop"; adb shell input keyevent 66; sleep 12; cap $L 06-terminal
   adb shell input text "q"; sleep 3
   start $L "device/demo1/files";             sleep 20; cap $L 07-dateien
   start $L "device/demo1/docker";            sleep 30; cap $L 08-docker
@@ -107,11 +124,11 @@ for L in de en; do
   start $L "flash";                          sleep 10; cap $L 15-neuer-pi
   start $L "device/demo1/backup";            sleep 25; cap $L 16-backup
   start $L "help";                           sleep 8;  cap $L 17-hilfe
-  # Befehls-Erklärer: Zeile im Eingabefeld des Terminals, dann "?"
+  # Befehls-Erklärer: Zeile im Eingabefeld des Terminals, dann "Erklären"
   start $L "device/demo1/terminal";          sleep 20
   tapfind "class:EditText"; sleep 2
   adb shell input text "sudo%schmod%s-R%s777%s/var/www%s&&%srm%s-rf%s~/tmp"; sleep 2
-  if [ $L = de ]; then tapfind "Was macht dieser Befehl?"; else tapfind "What does this command do?"; fi
+  if [ $L = de ]; then tapfind "Erklären"; else tapfind "Explain"; fi
   sleep 4; cap $L 18-befehl-erklaert
 done
 adb shell am broadcast -a com.android.systemui.demo -e command exit

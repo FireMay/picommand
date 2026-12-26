@@ -85,6 +85,12 @@ class RfbClientTest {
         assertEquals(0f, far.x, 0.1f)
         val f = far.follow(999f, 499f)
         assertTrue(f.x + 999f * f.scale <= 1000f)
+        // Vergrößert: jede Mausbewegung schiebt das Bild mit, nicht erst am Rand, und am Ende steht der Zeiger in der Mitte
+        val mid = z.panBy(-(z.x + 500f * z.scale - 500f), 0f)
+        var g = mid.follow(560f, 250f)
+        assertTrue(g.x < mid.x)
+        repeat(40) { g = g.follow(560f, 250f) }
+        assertEquals(500f, g.x + 560f * g.scale, 1f)
         assertEquals(1f, z.zoomBy(0.001f, 0f, 0f).zoom, 0.001f)
     }
 }

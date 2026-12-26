@@ -12,6 +12,6 @@ For system files: `sudo nano /path/file`
 - **Ctrl+K** – cut line, **Ctrl+U** – paste
 - **Alt+U** – undo
 
-You find the Ctrl key in PiCommand in the key bar above the input field.
+Save and exit are behind **Keys** in PiCommand. For all others there is a **Ctrl** key on the left of the key bar while nano is open: tap Ctrl first, then the letter.
 
 Often easier: the [File manager](action:files) – tap a file, edit it in the built-in editor, save.
