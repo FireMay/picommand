@@ -16,6 +16,9 @@ Zum Ausprobieren im [Terminal](action:terminal):
 - `sudo shutdown now` – herunterfahren
 - `vcgencmd measure_temp` – CPU-Temperatur
 
-Zum Einfügen im Terminal lange drücken und **Einfügen** wählen. Ein einzelner Befehl landet im Eingabefeld, dort kannst du ihn vor dem Senden noch prüfen.
+## Eingeben und Einfügen
+Tippe in das grüne Feld oder einfach ins Terminal. Das Feld wächst bei langen Befehlen mit. Die Pfeile **↑** und **↓** holen deine letzten Befehle zurück, alle weiteren Tasten liegen hinter **Tasten**.
+
+Zum Einfügen auf **Einfügen** tippen oder im Terminal lange drücken. Ein einzelner Befehl landet im Eingabefeld, dort kannst du ihn vor dem Senden noch prüfen.
 
 Tipp: Mit der **Tab**-Taste werden Datei- und Befehlsnamen automatisch vervollständigt.

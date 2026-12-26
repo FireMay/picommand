@@ -1,0 +1,7 @@
+Version 3.4.0
+
+• Terminal: new input field that grows with long commands
+• Terminal: keys clearly sorted and explained
+• Desktop: when zoomed in, the picture moves along with the mouse
+• New: demo mode, try the app without your own Pi
+• Set up a new Pi: now easy to find behind the plus button

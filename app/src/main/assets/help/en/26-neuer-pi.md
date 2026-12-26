@@ -1,5 +1,5 @@
 # Set up a new Pi (SD card)
-In the main menu under **Set up a new Pi** you write an SD card right from your phone – no PC needed. This feature is still new (beta).
+In the device list, tap **Add Raspberry Pi** and then **My Pi is brand new**. There you write an SD card right from your phone – no PC needed. This feature is still new (beta).
 
 ## What you need
 - A USB card reader (USB-C or with OTG adapter)

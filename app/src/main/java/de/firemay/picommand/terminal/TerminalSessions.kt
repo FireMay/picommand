@@ -18,6 +18,8 @@ import de.firemay.picommand.MainActivity
 import de.firemay.picommand.R
 import de.firemay.picommand.ssh.Tunnels
 import de.firemay.picommand.data.Device
+import de.firemay.picommand.demo.DemoPi
+import de.firemay.picommand.demo.DemoShell
 import de.firemay.picommand.ssh.HostKeyChangedException
 import de.firemay.picommand.ssh.SshClient
 import de.firemay.picommand.ssh.friendlyError
@@ -49,7 +51,10 @@ class TerminalSession(val device: Device) {
     @Volatile private var cols = 80
     @Volatile private var rows = 24
 
-    val emulator = TerminalEmulator(cols, rows) { reply -> send(reply) }
+    /** Nur im Demomodus: antwortet an Stelle eines echten Pi */
+    private val demo = if (DemoPi.isDemo(device)) DemoShell { info(it) } else null
+
+    val emulator = TerminalEmulator(cols, rows) { reply -> if (demo == null) send(reply) }
 
     /** Zählt bei jeder Änderung hoch – der Bildschirm zeichnet dann neu */
     private val _version = MutableStateFlow(0L)
@@ -89,6 +94,12 @@ class TerminalSession(val device: Device) {
 
     /** Eine Verbindung aufbauen und lesen, bis sie endet. true = nicht erneut verbinden. */
     private suspend fun connectOnce(): Boolean {
+        demo?.let {
+            _connected.value = true
+            _status.value = null
+            it.start()
+            kotlinx.coroutines.awaitCancellation()
+        }
         val c = SshClient(device)
         client = c
         try {
@@ -134,6 +145,7 @@ class TerminalSession(val device: Device) {
     }
 
     fun send(text: String) {
+        demo?.let { it.input(text); return }
         val o = out ?: return
         scope.launch {
             runCatching {
@@ -191,7 +203,7 @@ object TerminalSessions {
         val s = TerminalSession(device)
         sessions[device.id] = s
         s.start()
-        changed(startService = true)
+        changed(startService = !DemoPi.isDemo(device))
         return s
     }
 
@@ -210,7 +222,8 @@ object TerminalSessions {
         val list = sessions.values.filter { !it.closed.value }
         active.value = list
         if (!::appContext.isInitialized) return
-        if (list.isEmpty() && Tunnels.active.value.isEmpty()) {
+        // Die Demo hat keine Verbindung, die im Hintergrund gehalten werden muss
+        if (list.all { DemoPi.isDemo(it.device) } && Tunnels.active.value.isEmpty()) {
             appContext.stopService(Intent(appContext, TerminalService::class.java))
         } else if (startService) {
             runCatching {

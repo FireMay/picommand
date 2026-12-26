@@ -13,6 +13,7 @@ import com.jcraft.jsch.UIKeyboardInteractive
 import com.jcraft.jsch.UserInfo
 import de.firemay.picommand.data.Device
 import de.firemay.picommand.data.DeviceStore
+import de.firemay.picommand.demo.DemoPi
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -116,6 +117,7 @@ class SshClient(val device: Device, private val onHostKeyLearned: ((String, Stri
     }
 
     suspend fun session(): Session = lock.withLock {
+        if (DemoPi.isDemo(device)) throw java.io.IOException(tr("Das geht in der Demo nicht, sondern nur mit einem echten Pi."))
         val current = session
         if (current != null && current.isConnected) {
             current
@@ -142,7 +144,10 @@ class SshClient(val device: Device, private val onHostKeyLearned: ((String, Stri
 
     /** [secret]: Befehl enthält Vertrauliches und soll auf dem Pi nicht in der Prozessliste stehen (bei sudo immer so) */
     suspend fun execBytes(command: String, timeoutMs: Long = 30_000, secret: Boolean = false): Pair<ByteArray, ExecResult> =
-        withContext(Dispatchers.IO) {
+        if (DemoPi.isDemo(device)) {
+            kotlinx.coroutines.delay(150)
+            DemoPi.answer(command).let { it.out.toByteArray() to it }
+        } else withContext(Dispatchers.IO) {
             withRetry { s ->
                 val ch = s.openChannel("exec") as ChannelExec
                 if (secret || SecretShell.needsStdin(command)) {
@@ -264,7 +269,8 @@ fun effectiveHostBlocking(device: Device): String {
 
 /** Erreichbarkeit eines Geräts – prüft auch die Adresse für unterwegs */
 suspend fun isReachable(device: Device, timeoutMs: Int = 1500): Boolean = withContext(Dispatchers.IO) {
-    if (reachableBlocking(device.host, device.port, timeoutMs)) { activeHosts[device.id] = device.host; true }
+    if (DemoPi.isDemo(device)) true
+    else if (reachableBlocking(device.host, device.port, timeoutMs)) { activeHosts[device.id] = device.host; true }
     else if (device.altHost.isNotBlank() && reachableBlocking(device.altHost.trim(), device.port, timeoutMs + 2500)) {
         activeHosts[device.id] = device.altHost.trim(); true
     } else false

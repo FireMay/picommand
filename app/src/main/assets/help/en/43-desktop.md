@@ -11,7 +11,7 @@ With [Desktop](action:desktop) you see the normal graphical interface of your Pi
 - **Long press and release** or **tap with two fingers** – right click
 - **Long press and drag** – move windows or select text
 - **Two fingers up or down** – scroll
-- **Pinch** – zoom in and out
+- **Pinch** – zoom in and out. When zoomed in, the picture moves along with the mouse
 - **Tap with three fingers** – show or hide the keyboard
 
 In full screen, the buttons are behind the small arrow on the left edge.

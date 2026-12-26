@@ -11,7 +11,7 @@ Mit [Desktop](action:desktop) siehst du die normale Oberfläche deines Pi auf de
 - **Lange drücken und loslassen** oder **mit zwei Fingern tippen** – Rechtsklick
 - **Lange drücken und ziehen** – Fenster verschieben oder Text markieren
 - **Zwei Finger hoch oder runter** – scrollen
-- **Zwei Finger auseinander oder zusammen** – vergrößern und verkleinern
+- **Zwei Finger auseinander oder zusammen** – vergrößern und verkleinern. Vergrößert wandert das Bild mit der Maus mit
 - **Mit drei Fingern tippen** – Tastatur ein- und ausblenden
 
 Im Vollbild findest du die Knöpfe hinter dem kleinen Pfeil am linken Rand.

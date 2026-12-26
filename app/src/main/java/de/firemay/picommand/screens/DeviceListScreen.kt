@@ -61,6 +61,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -82,6 +84,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import de.firemay.picommand.data.Device
 import de.firemay.picommand.data.DeviceStore
+import de.firemay.picommand.demo.DemoPi
 import de.firemay.picommand.data.StatusStore
 import de.firemay.picommand.data.AppSettings
 import de.firemay.picommand.update.UpdateDialog
@@ -100,12 +103,13 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 @Composable
-fun DeviceListScreen(onOpen: (String) -> Unit, onAdd: () -> Unit, onEdit: (String) -> Unit, onScan: () -> Unit, onAbout: () -> Unit, onSettings: () -> Unit, onOverview: () -> Unit, onHelp: () -> Unit, onFlash: () -> Unit = {}, onAlerts: () -> Unit = {}) {
+fun DeviceListScreen(onOpen: (String) -> Unit, onAdd: () -> Unit, onEdit: (String) -> Unit, onScan: () -> Unit, onAbout: () -> Unit, onSettings: () -> Unit, onOverview: () -> Unit, onHelp: () -> Unit, onFlash: () -> Unit = {}, onAlerts: () -> Unit = {}, onDemo: () -> Unit = {}) {
     val devices by DeviceStore.devices.collectAsState()
     val status = remember { mutableStateMapOf<String, Boolean?>() }
     var refreshTick by remember { mutableIntStateOf(0) }
     var toDelete by remember { mutableStateOf<Device?>(null) }
     var feedback by remember { mutableStateOf(false) }
+    var askAdd by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
 
@@ -182,6 +186,8 @@ fun DeviceListScreen(onOpen: (String) -> Unit, onAdd: () -> Unit, onEdit: (Strin
                         onClick = { topMenu = false; onHelp() })
                     DropdownMenuItem(text = { Text(tr("Feedback / Fehler melden")) }, leadingIcon = { Icon(Icons.Filled.Feedback, null) },
                         onClick = { topMenu = false; feedback = true })
+                    if (DONATE_URL.isNotBlank()) DropdownMenuItem(text = { Text(tr("PiCommand unterstützen")) }, leadingIcon = { Icon(Icons.Filled.Favorite, null, tint = Raspberry) },
+                        onClick = { topMenu = false; runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(DONATE_URL))) } })
                     DropdownMenuItem(text = { Text(tr("Über PiCommand")) }, leadingIcon = { Icon(Icons.Filled.Info, null) },
                         onClick = { topMenu = false; onAbout() })
                 }
@@ -197,7 +203,7 @@ fun DeviceListScreen(onOpen: (String) -> Unit, onAdd: () -> Unit, onEdit: (Strin
                     contentColor = MaterialTheme.colorScheme.onSecondaryContainer
                 )
                 ExtendedFloatingActionButton(
-                    onClick = onAdd,
+                    onClick = { askAdd = true },
                     icon = { Icon(Icons.Filled.Add, null) },
                     text = { Text(tr("Raspberry Pi hinzufügen")) }
                 )
@@ -217,7 +223,8 @@ fun DeviceListScreen(onOpen: (String) -> Unit, onAdd: () -> Unit, onEdit: (Strin
                         tr("Füge deinen Raspberry Pi mit IP-Adresse, Benutzer und Passwort oder SSH-Schlüssel hinzu."),
                         color = Muted, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 8.dp)
                     )
-                    TextButton(onClick = { startScan() }, modifier = Modifier.padding(top = 12.dp)) {
+                    OutlinedButton(onClick = onDemo, modifier = Modifier.padding(top = 16.dp)) { Text(tr("Erst mal die Demo ansehen")) }
+                    TextButton(onClick = { startScan() }, modifier = Modifier.padding(top = 4.dp)) {
                         Icon(Icons.Filled.QrCodeScanner, null)
                         Text(tr("Von anderem Gerät per QR-Code übernehmen"), Modifier.padding(start = 8.dp))
                     }
@@ -243,18 +250,18 @@ fun DeviceListScreen(onOpen: (String) -> Unit, onAdd: () -> Unit, onEdit: (Strin
                     item(key = "donate") {
                         DonateHintCard(
                             onDonate = {
-                                AppSettings.donateHintAt = -1
+                                AppSettings.donateOpened()
                                 showDonate = false
                                 runCatching {
                                     context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(DONATE_URL)))
                                 }
                             },
                             onLater = {
-                                AppSettings.donateHintAt = AppSettings.launchCount + 40
+                                AppSettings.donateLater()
                                 showDonate = false
                             },
                             onNever = {
-                                AppSettings.donateHintAt = -1
+                                AppSettings.donateNever()
                                 showDonate = false
                             }
                         )
@@ -265,7 +272,7 @@ fun DeviceListScreen(onOpen: (String) -> Unit, onAdd: () -> Unit, onEdit: (Strin
                         device = d,
                         online = status[d.id],
                         onClick = { onOpen(d.id) },
-                        onEdit = { onEdit(d.id) },
+                        onEdit = { if (DemoPi.isDemo(d)) onOpen(d.id) else onEdit(d.id) },
                         onDelete = { toDelete = d },
                         onMove = { up -> DeviceStore.move(d.id, up) },
                         onShare = { shareDevice = d },
@@ -286,6 +293,12 @@ fun DeviceListScreen(onOpen: (String) -> Unit, onAdd: () -> Unit, onEdit: (Strin
         }
     }
 
+    if (askAdd) AddPiDialog(
+        onExisting = { askAdd = false; onAdd() },
+        onNew = { askAdd = false; onFlash() },
+        onDemo = { askAdd = false; onDemo() },
+        onDismiss = { askAdd = false }
+    )
     shareDevice?.let { d -> QrShareDialog(device = d, onDismiss = { shareDevice = null }) }
     scannedQr?.let { text ->
         QrCodeEntryDialog(
@@ -437,8 +450,7 @@ private fun DonateHintCard(onDonate: () -> Unit, onLater: () -> Unit, onNever: (
                 )
             }
             Text(
-                tr("Die App ist kostenlos, ohne Werbung und ohne Abo – und bleibt es auch. ") +
-                        tr("Wenn sie dir hilft, freue ich mich über einen Kaffee. ☕"),
+                tr("Moin, ich bin Nils und baue PiCommand in meiner Freizeit, ohne Werbung und ohne Abo. Wenn dir die App hilft, freue ich mich über einen Kaffee. ☕"),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSecondaryContainer,
                 modifier = Modifier.padding(top = 6.dp)
@@ -450,4 +462,32 @@ private fun DonateHintCard(onDonate: () -> Unit, onLater: () -> Unit, onNever: (
             }
         }
     }
+}
+
+/** Was soll hinzugefügt werden? So findet man auch das Einrichten einer leeren SD-Karte. */
+@Composable
+private fun AddPiDialog(onExisting: () -> Unit, onNew: () -> Unit, onDemo: () -> Unit, onDismiss: () -> Unit) {
+    @Composable
+    fun choice(title: String, text: String, onClick: () -> Unit) = Card(
+        onClick = onClick, modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)
+    ) {
+        Column(Modifier.padding(14.dp)) {
+            Text(title, fontWeight = FontWeight.SemiBold)
+            Text(text, style = MaterialTheme.typography.bodySmall)
+        }
+    }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(tr("Raspberry Pi hinzufügen")) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                choice(tr("Mein Pi läuft schon"), tr("Adresse, Benutzer und Passwort eintragen"), onExisting)
+                choice(tr("Mein Pi ist ganz neu"), tr("SD-Karte direkt am Handy beschreiben, ohne PC. Du brauchst einen USB-Kartenleser."), onNew)
+                choice(tr("Ich habe noch keinen Pi"), tr("Die App mit einem erfundenen Pi ausprobieren"), onDemo)
+            }
+        },
+        confirmButton = {},
+        dismissButton = { TextButton(onClick = onDismiss) { Text(tr("Abbrechen")) } }
+    )
 }
