@@ -78,7 +78,7 @@ if [ "$KURZTEST" = true ]; then
   done
   for r in dashboard doctor files docker firewall samba logs drives backup tailscale ai; do start de "device/demo1/$r"; sleep 45; cap test "kurz-$r"; done
   start de "device/demo1/terminal"; sleep 20; tapfind "class:EditText"; sleep 2
-  adb shell input text "echo%sTERMINAL-\\\$((40+2))"; sleep 1; tapfind "Senden"; sleep 5; cap test kurz-terminal
+  adb shell input text "expr%s40%s+%s2"; sleep 1; tapfind "Senden"; sleep 5; cap test kurz-terminal
   $PISSH "who; ps axo args | grep -c '^-bash'" | sed 's/^/SHELL /'
   # Neues Eingabefeld: langer Befehl, Tastenfeld, Erklärung
   tapfind "class:EditText"; sleep 2; adb shell input text "sudo%sapt%sinstall%s--no-install-recommends%s-y%shtop%sncdu%stmux%sgit%scurl%srsync"; sleep 2; cap test term-lang

@@ -595,7 +595,7 @@ private fun Key(
     bg: Color = KEY_BG, fg: Color = Color.White, onClick: () -> Unit
 ) {
     Column(
-        modifier.heightIn(min = 40.dp).clip(RoundedCornerShape(9.dp)).background(bg).clickable(role = Role.Button, onClick = onClick)
+        modifier.heightIn(min = 38.dp).clip(RoundedCornerShape(9.dp)).background(bg).clickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = 8.dp, vertical = 7.dp),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = if (hint == null) Alignment.CenterHorizontally else Alignment.Start
@@ -696,8 +696,8 @@ private fun KeyBar(
     if (!open) return
 
     @Composable
-    fun group(title: String, columns: Int, keys: List<Triple<String, String, String?>>, press: (String) -> Unit = onSend) {
-        Text(title, color = Muted, style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(top = 4.dp))
+    fun group(title: String?, columns: Int, keys: List<Triple<String, String, String?>>, press: (String) -> Unit = onSend) {
+        if (title != null) Text(title, color = Muted, style = MaterialTheme.typography.labelMedium)
         keys.chunked(columns).forEach { row ->
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 row.forEach { (label, seq, hint) -> Key(label, Modifier.weight(1f), hint) { press(seq) } }
@@ -715,12 +715,16 @@ private fun KeyBar(
             Triple(tr("Strg+Z"), "\u001a", tr("Anhalten")), Triple(tr("Strg+L"), "\u000c", tr("Aufräumen")),
             Triple(tr("Strg+O"), "\u000f", tr("Speichern (nano)")), Triple(tr("Strg+X"), "\u0018", tr("Beenden (nano)"))
         ))
-        group(tr("Bewegen"), 4, listOf(
+        group(tr("Bewegen"), 5, listOf(
             Triple("←", arrow('D'), null), Triple("→", arrow('C'), null),
             Triple(tr("Pos1"), if (appCursor) "\u001bOH" else "\u001b[H", null), Triple(tr("Ende"), if (appCursor) "\u001bOF" else "\u001b[F", null),
-            Triple(tr("Bild↑"), "\u001b[5~", null), Triple(tr("Bild↓"), "\u001b[6~", null), Triple("Esc", "\u001b", null)
+            Triple("Esc", "\u001b", null)
         ))
-        group(tr("Zeichen"), 4, listOf("|", "/", "-", "~").map { Triple(it, it, null) }, onChar)
+        // Seitenweise blättern und Zeichen, die auf Handy-Tastaturen versteckt sind
+        group(null, 6, listOf(
+            Triple(tr("Bild↑"), "\u001b[5~", null), Triple(tr("Bild↓"), "\u001b[6~", null),
+            Triple("|", "|", null), Triple("/", "/", null), Triple("-", "-", null), Triple("~", "~", null)
+        )) { if (it.length == 1) onChar(it) else onSend(it) }
         group(tr("F-Tasten"), 5, listOf("OP", "OQ", "OR", "OS", "[15~", "[17~", "[18~", "[19~", "[20~", "[21~")
             .mapIndexed { i, q -> Triple("F${i + 1}", "\u001b$q", null) })
     }

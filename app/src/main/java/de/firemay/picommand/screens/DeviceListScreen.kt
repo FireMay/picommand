@@ -197,14 +197,14 @@ fun DeviceListScreen(onOpen: (String) -> Unit, onAdd: () -> Unit, onEdit: (Strin
             Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 ExtendedFloatingActionButton(
                     onClick = onScan,
-                    icon = { Icon(Icons.Filled.Search, null) },
+                    icon = { Icon(Icons.Filled.Search, tr("Netzwerk scannen")) },
                     text = { Text(tr("Netzwerk scannen")) },
                     containerColor = MaterialTheme.colorScheme.secondaryContainer,
                     contentColor = MaterialTheme.colorScheme.onSecondaryContainer
                 )
                 ExtendedFloatingActionButton(
                     onClick = { askAdd = true },
-                    icon = { Icon(Icons.Filled.Add, null) },
+                    icon = { Icon(Icons.Filled.Add, tr("Raspberry Pi hinzufügen")) },
                     text = { Text(tr("Raspberry Pi hinzufügen")) }
                 )
             }
