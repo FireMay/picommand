@@ -625,6 +625,8 @@ private fun CommandBox(
         textStyle = TextStyle(fontFamily = FontFamily.Monospace, color = Color.White, fontSize = 15.sp, lineHeight = 21.sp),
         cursorBrush = SolidColor(PiGreen),
         keyboardOptions = KeyboardOptions(
+            // Nur so lassen alle Tastaturen Befehle in Ruhe – sonst wird aus „expr“ schnell „Express“. Der Text bleibt lesbar.
+            keyboardType = KeyboardType.Password,
             autoCorrect = false,
             capitalization = KeyboardCapitalization.None,
             imeAction = ImeAction.Send

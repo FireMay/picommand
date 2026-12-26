@@ -89,7 +89,7 @@ if [ "$KURZTEST" = true ]; then
   tapfind "Ich habe noch keinen Pi"; sleep 6; cap test demo-menue
   tapfind "Monitor"; sleep 25; cap test demo-monitor; adb shell input keyevent 4; sleep 2
   tapfind "Terminal"; sleep 5; tapfind "class:EditText"; sleep 1; adb shell input text "help"; tapfind "Senden"; sleep 1
-  adb shell input text "uptime"; tapfind "Senden"; sleep 2; cap test demo-terminal; adb shell input keyevent 4; sleep 2
+  adb shell input text "uptime"; tapfind "Senden"; sleep 2; cap test demo-terminal; adb shell input keyevent 4; sleep 2; adb shell input keyevent 4; sleep 2
   tapfind "Docker"; sleep 5; cap test demo-docker; adb shell input keyevent 4; sleep 2
   tapfind "Desktop"; sleep 4; cap test demo-desktop; adb shell input keyevent 4; sleep 2
   tapfind "Demo beenden"; sleep 4; cap test demo-ende
