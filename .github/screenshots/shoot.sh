@@ -97,6 +97,16 @@ if [ "$KURZTEST" = true ]; then
   for f in kurz-terminal term-lang term-tasten term-antippen liste plus demo-menue demo-monitor demo-terminal demo-docker demo-desktop; do
     python3 -c "from PIL import Image;i=Image.open('shots/test/$f.png').convert('RGB');i.thumbnail((620,620));i.save('/tmp/k.jpg',quality=50)" && echo "BILD $f $(base64 -w0 /tmp/k.jpg)"
   done
+  # Über-Seite, Einstellungen und Anleitung (Play-Store-Fassung: ohne Update-Suche und Spendenhinweis)
+  for r in about settings help/34-einstellungen device/demo1/files; do start de "$r"; sleep 15; cap test "seite-$(basename $r)"; done
+  start de ""; sleep 10; tapfind "class:ImageButton"; adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; tapfind "Menü"; sleep 3; cap test seite-menue
+  # Terminal bleibt im Hintergrund verbunden (Vordergrunddienst)
+  start de "device/demo1/terminal"; sleep 20; adb shell input keyevent 3; sleep 60
+  adb shell dumpsys activity services $PKG | grep -E "ServiceRecord|isForeground|foregroundServiceType|types=" | head -6 | sed 's/^/DIENST /'
+  $PISSH "who" | sed 's/^/DIENST /'
+  for f in seite-about seite-settings seite-files seite-menue; do
+    python3 -c "from PIL import Image;i=Image.open('shots/test/$f.png').convert('RGB');i.thumbnail((620,620));i.save('/tmp/k.jpg',quality=50)" && echo "BILD $f $(base64 -w0 /tmp/k.jpg)"
+  done
   adb logcat -d | grep -E "FATAL EXCEPTION|E AndroidRuntime: " | head -40 | sed 's/^/CRASH /'
   echo "LEAK Zeilen: $($PISSH "wc -l < /tmp/leak.txt")"
   exit 0

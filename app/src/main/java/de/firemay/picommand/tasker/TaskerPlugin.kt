@@ -111,7 +111,7 @@ class TaskerWorker(context: Context, params: WorkerParameters) : CoroutineWorker
             .setContentTitle(tr("PiCommand führt eine Aktion aus …"))
             .setOngoing(true)
             .build()
-        return ForegroundInfo(4711, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
+        return ForegroundInfo(4711, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE)
     }
 
     override suspend fun doWork(): Result {

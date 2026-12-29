@@ -1,6 +1,7 @@
 package de.firemay.picommand.screens
 
 import android.content.Context
+import de.firemay.picommand.BuildConfig
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.background
@@ -69,6 +70,10 @@ object Help {
     fun load(ctx: Context, slug: String): String =
         runCatching { ctx.assets.open("${folder()}/$slug.md").bufferedReader(Charsets.UTF_8).use { it.readText() } }
             .getOrDefault("# ?\n" + tr("Anleitung nicht gefunden."))
+            .let { if (BuildConfig.PLAY) withoutAppUpdates(it) else it }
+
+    /** Die eigene Update-Suche gibt es in der Play-Store-Fassung nicht, also auch nicht in der Anleitung */
+    private fun withoutAppUpdates(text: String) = text.replace(Regex("(?ms)^## App[- ][Uu]pdates\\n.*?(?=^## )"), "")
 }
 
 @Composable

@@ -255,7 +255,7 @@ class TerminalService : Service() {
             if (TerminalSessions.active.value.isEmpty() && Tunnels.active.value.isEmpty()) stopSelf()
             return START_NOT_STICKY
         }
-        startForeground(NOTIFICATION_ID, buildNotification(this), ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
+        startForeground(NOTIFICATION_ID, buildNotification(this), ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE)
         if (TerminalSessions.active.value.isEmpty() && Tunnels.active.value.isEmpty()) stopSelf()
         return START_NOT_STICKY
     }

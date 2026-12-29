@@ -83,6 +83,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import de.firemay.picommand.data.Device
+import de.firemay.picommand.BuildConfig
 import de.firemay.picommand.data.DeviceStore
 import de.firemay.picommand.demo.DemoPi
 import de.firemay.picommand.data.StatusStore
@@ -146,7 +147,7 @@ fun DeviceListScreen(onOpen: (String) -> Unit, onAdd: () -> Unit, onEdit: (Strin
         val now = System.currentTimeMillis()
         // Beim Öffnen eigenständig prüfen (höchstens alle 20 Min., unabhängig von der Hintergrundprüfung).
         // Ein Fehlschlag (kein Netz, GitHub-Limit) zählt nicht als Prüfung.
-        if (AppSettings.autoUpdateCheck && now - AppSettings.lastStartUpdateCheck > 20 * 60_000L) {
+        if (!BuildConfig.PLAY && AppSettings.autoUpdateCheck && now - AppSettings.lastStartUpdateCheck > 20 * 60_000L) {
             val result = runCatching { Updater.checkForUpdate(context) }
             if (result.isSuccess) {
                 AppSettings.lastStartUpdateCheck = now

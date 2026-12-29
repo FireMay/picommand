@@ -218,7 +218,7 @@ class MonitorWorker(context: Context, params: WorkerParameters) : CoroutineWorke
     }
 
     private suspend fun checkUpdateInBackground(ctx: Context) {
-        if (!AppSettings.autoUpdateCheck) return
+        if (de.firemay.picommand.BuildConfig.PLAY || !AppSettings.autoUpdateCheck) return
         val now = System.currentTimeMillis()
         if (now - AppSettings.lastUpdateCheck < 12 * 3600_000L) return
         val result = runCatching { Updater.checkForUpdate(ctx) }

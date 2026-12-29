@@ -17,6 +17,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Code
 import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.PrivacyTip
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -46,13 +47,15 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import de.firemay.picommand.BuildConfig
 import de.firemay.picommand.R
 import de.firemay.picommand.ui.Muted
 import de.firemay.picommand.ui.PiScaffold
 
-/** Spendenlink (Ko-fi). Leer = Spenden-Button wird ausgeblendet. */
-const val DONATE_URL = "https://ko-fi.com/firemay95701"
+/** Spendenlink (Ko-fi). Leer = alle Spendenhinweise sind ausgeblendet, z. B. in der Play-Store-Fassung. */
+val DONATE_URL: String = if (BuildConfig.PLAY) "" else "https://ko-fi.com/firemay95701"
 const val SOURCE_URL = "https://github.com/FireMay/picommand"
+const val PRIVACY_URL = "https://github.com/FireMay/picommand/blob/main/PRIVACY.md"
 
 @Composable
 fun AboutScreen(onBack: () -> Unit) {
@@ -106,7 +109,7 @@ fun AboutScreen(onBack: () -> Unit) {
                 }
             }
 
-            OutlinedButton(
+            if (!BuildConfig.PLAY) OutlinedButton(
                 enabled = !checking,
                 onClick = {
                     checking = true
@@ -133,6 +136,10 @@ fun AboutScreen(onBack: () -> Unit) {
             OutlinedButton(onClick = { open(SOURCE_URL) }, modifier = Modifier.fillMaxWidth()) {
                 Icon(Icons.Filled.Code, null)
                 Text(tr("Quellcode auf GitHub"), Modifier.padding(start = 8.dp))
+            }
+            OutlinedButton(onClick = { open(PRIVACY_URL) }, modifier = Modifier.fillMaxWidth()) {
+                Icon(Icons.Filled.PrivacyTip, null)
+                Text(tr("Datenschutz"), Modifier.padding(start = 8.dp))
             }
 
             Text(

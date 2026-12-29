@@ -229,7 +229,8 @@ fun SettingsScreen(onBack: () -> Unit) {
                 }
             }
 
-            Section("Updates") {
+            // Im Play Store kümmert sich der Store selbst um Updates
+            if (!de.firemay.picommand.BuildConfig.PLAY) Section("Updates") {
                 SwitchRow(
                     tr("Automatisch nach Updates suchen"),
                     tr("Beim Öffnen der App (max. alle 6 Std.) und bei aktiver Überwachung im Hintergrund"),

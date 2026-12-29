@@ -10,15 +10,18 @@ android {
         includeInBundle = false
     }
     namespace = "de.firemay.picommand"
-    compileSdk = 34
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "de.firemay.picommand"
         minSdk = 29
-        targetSdk = 34
+        targetSdk = 36
         // Build-Nummer = GitHub-Laufnummer -> die App erkennt damit neuere Releases (Tag build-N)
-        versionCode = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1
-        versionName = "3.4.0"
+        // Die Play-Store-Fassung zählt ab 10000 (VERSION_CODE), damit sie immer neuer ist als die von GitHub
+        versionCode = (System.getenv("VERSION_CODE") ?: System.getenv("GITHUB_RUN_NUMBER"))?.toIntOrNull() ?: 1
+        versionName = "3.4.1"
+        // Fassung für den Google Play Store (gradle … -Pplay): ohne eigene Update-Suche und ohne Spendenhinweise
+        buildConfigField("boolean", "PLAY", project.hasProperty("play").toString())
     }
 
     // Release-Schlüssel kommt aus GitHub-Secrets (siehe Workflow), nie aus dem Repo.
@@ -60,6 +63,7 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true
     }
     composeOptions {
         kotlinCompilerExtensionVersion = "1.5.14"

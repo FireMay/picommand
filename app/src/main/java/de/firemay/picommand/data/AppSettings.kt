@@ -1,5 +1,6 @@
 package de.firemay.picommand.data
 
+import de.firemay.picommand.BuildConfig
 import android.content.Context
 import android.content.SharedPreferences
 import org.json.JSONObject
@@ -42,7 +43,7 @@ object AppSettings {
         set(v) = prefs.edit().putBoolean("notifyBackOnline", v).apply()
 
     var autoUpdateCheck: Boolean
-        get() = prefs.getBoolean("autoUpdateCheck", false)
+        get() = !BuildConfig.PLAY && prefs.getBoolean("autoUpdateCheck", false)
         set(v) = prefs.edit().putBoolean("autoUpdateCheck", v).apply()
 
     /** Desktop-Modus: Finger bewegt den Mauszeiger (true) oder tippt direkt auf die Stelle */
@@ -129,7 +130,7 @@ object AppSettings {
 
     /** Einmalige Frage, ob nach Updates gesucht werden soll */
     var updatePromptPending: Boolean
-        get() = prefs.getBoolean("updatePromptPending", false)
+        get() = !BuildConfig.PLAY && prefs.getBoolean("updatePromptPending", false)
         set(v) = prefs.edit().putBoolean("updatePromptPending", v).apply()
 
     /** ntfy-Server für Meldungen vom Pi */

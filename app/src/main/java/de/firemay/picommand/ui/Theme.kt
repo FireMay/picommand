@@ -1,8 +1,14 @@
 package de.firemay.picommand.ui
 
+import android.os.Build
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 
 val Raspberry = Color(0xFFE5245E)
@@ -34,5 +40,10 @@ private val scheme = darkColorScheme(
 
 @Composable
 fun PiTheme(content: @Composable () -> Unit) {
-    MaterialTheme(colorScheme = scheme, content = content)
+    MaterialTheme(colorScheme = scheme) {
+        // Ab Android 15 zeichnen Apps immer hinter Statusleiste, Navigationsleiste und Tastatur.
+        // Der Rand hier sorgt dafür, dass trotzdem nichts verdeckt wird.
+        if (Build.VERSION.SDK_INT >= 35) Box(Modifier.fillMaxSize().background(scheme.background).safeDrawingPadding()) { content() }
+        else content()
+    }
 }
