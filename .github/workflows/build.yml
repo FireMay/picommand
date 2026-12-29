@@ -6,6 +6,7 @@ on:
     # Reine Doku-/Bild-Änderungen erzeugen keinen neuen Build bzw. kein Update
     paths-ignore:
       - 'README.md'
+      - 'PRIVACY.md'
       - 'LICENSE'
       - 'logo.svg'
       - 'fastlane/**'
