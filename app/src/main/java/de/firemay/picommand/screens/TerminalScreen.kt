@@ -94,6 +94,7 @@ import de.firemay.picommand.ui.Amber
 import de.firemay.picommand.ui.ConfirmDialog
 import de.firemay.picommand.ui.Muted
 import de.firemay.picommand.ui.PiGreen
+import de.firemay.picommand.ui.KeyStreamField
 import de.firemay.picommand.ui.PiScaffold
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.border
@@ -144,7 +145,6 @@ private fun colorOf(c: Int, default: Int): Int = when {
     }
 }
 
-private const val SENTINEL = "  "
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -170,7 +170,6 @@ fun TerminalScreen(device: Device, onBack: () -> Unit) {
     var lit by remember { mutableStateOf(false) }
     LaunchedEffect(lit) { if (lit) { delay(450); lit = false } }
     var explain by remember { mutableStateOf<String?>(null) }
-    var directValue by remember { mutableStateOf(TextFieldValue(SENTINEL, TextRange(SENTINEL.length))) }
     val haptic = LocalHapticFeedback.current
     val focus = remember { FocusRequester() }
     val lineFocus = remember { FocusRequester() }
@@ -387,33 +386,11 @@ fun TerminalScreen(device: Device, onBack: () -> Unit) {
                             color = Muted, style = MaterialTheme.typography.bodySmall
                         )
                         // Unsichtbares Eingabefeld: jede Taste wird sofort gesendet
-                        BasicTextField(
-                            value = directValue,
-                            onValueChange = { v ->
-                                val t = v.text
-                                when {
-                                    t.length < SENTINEL.length ->
-                                        repeat(SENTINEL.length - t.length) { send("\u007f") }
-                                    t.startsWith(SENTINEL) && t.length > SENTINEL.length ->
-                                        send(withCtrl(t.substring(SENTINEL.length).replace('\n', '\r')))
-                                    t != SENTINEL -> {
-                                        val typed = t.replace(" ", "")
-                                        if (typed.isNotEmpty()) send(withCtrl(typed.replace('\n', '\r')))
-                                    }
-                                }
-                                directValue = TextFieldValue(SENTINEL, TextRange(SENTINEL.length))
-                            },
-                            singleLine = true,
-                            textStyle = TextStyle(color = Color.Transparent, fontSize = 1.sp),
-                            cursorBrush = SolidColor(Color.Transparent),
-                            keyboardOptions = KeyboardOptions(
-                                keyboardType = KeyboardType.Password,
-                                autoCorrect = false,
-                                capitalization = KeyboardCapitalization.None,
-                                imeAction = ImeAction.Send
-                            ),
-                            keyboardActions = KeyboardActions(onSend = { send("\r") }, onDone = { send("\r") }),
-                            modifier = Modifier.fillMaxWidth().focusRequester(focus)
+                        KeyStreamField(
+                            Modifier.fillMaxWidth().focusRequester(focus),
+                            onDelete = { send("\u007f") },
+                            onText = { send(withCtrl(it.replace('\n', '\r'))) },
+                            onEnter = { send("\r") }
                         )
                     }
                 }

@@ -104,6 +104,7 @@ import de.firemay.picommand.ssh.friendlyError
 import de.firemay.picommand.ui.Amber
 import de.firemay.picommand.ui.Muted
 import de.firemay.picommand.ui.PiGreen
+import de.firemay.picommand.ui.KeyStreamField
 import de.firemay.picommand.ui.PiScaffold
 import kotlinx.coroutines.launch
 import kotlin.math.abs
@@ -113,7 +114,6 @@ private const val LEFT = 1
 private const val RIGHT = 4
 private const val WHEEL_UP = 8
 private const val WHEEL_DOWN = 16
-private const val FIELD = "  "
 
 private tailrec fun Context.activity(): Activity? = when (this) {
     is Activity -> this
@@ -140,7 +140,6 @@ fun DesktopScreen(device: Device, onBack: () -> Unit, onHelp: () -> Unit) {
     var hintSeen by remember { mutableStateOf(false) }
     val mods = remember { mutableStateListOf<Int>() }
     val focus = remember { FocusRequester() }
-    var field by remember { mutableStateOf(TextFieldValue(FIELD, TextRange(FIELD.length))) }
     val running = state is DesktopSession.State.Running
 
     DisposableEffect(session) {
@@ -278,24 +277,9 @@ fun DesktopScreen(device: Device, onBack: () -> Unit, onHelp: () -> Unit) {
             if (running && showKeys) {
                 DesktopKeys(mods, onKey = { tap(it) })
                 // Unsichtbares Eingabefeld: jedes Zeichen geht sofort an den Pi
-                BasicTextField(
-                    value = field,
-                    onValueChange = { v ->
-                        val t = v.text
-                        when {
-                            t.length < FIELD.length -> repeat(FIELD.length - t.length) { tap(Keys.BACKSPACE) }
-                            t.startsWith(FIELD) && t.length > FIELD.length -> type(t.substring(FIELD.length))
-                            t != FIELD -> t.replaceFirst(" ", "").replaceFirst(" ", "").takeIf { it.isNotEmpty() }?.let { type(it) }
-                        }
-                        field = TextFieldValue(FIELD, TextRange(FIELD.length))
-                    },
-                    singleLine = true,
-                    textStyle = TextStyle(color = Color.Transparent, fontSize = 1.sp),
-                    cursorBrush = SolidColor(Color.Transparent),
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrect = false,
-                        capitalization = KeyboardCapitalization.None, imeAction = ImeAction.Send),
-                    keyboardActions = KeyboardActions(onSend = { tap(Keys.RETURN) }, onDone = { tap(Keys.RETURN) }),
-                    modifier = Modifier.size(1.dp).focusRequester(focus)
+                KeyStreamField(
+                    Modifier.size(1.dp).focusRequester(focus),
+                    onDelete = { tap(Keys.BACKSPACE) }, onText = { type(it) }, onEnter = { tap(Keys.RETURN) }
                 )
             }
         }

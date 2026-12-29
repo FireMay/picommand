@@ -57,7 +57,7 @@ if [ "$KURZTEST" = true ]; then
   $PISSH "pgrep -a wayvnc; ss -tlnp | grep -c 5900" | sed 's/^/DESK /'
   read -r W H < <(adb shell wm size | tail -1 | grep -oE '[0-9]+x[0-9]+' | tr x ' ')
   MX=$((W/2)); MY=$((H/2))
-  tapfind "Tastatur"; sleep 3; adb shell input text "Hallo@Pi"; sleep 2; adb shell input keyevent 66; sleep 5
+  tapfind "Tastatur"; sleep 3; adb shell input text "Hallo@Pi-schnell-getippt-1234567890"; sleep 2; adb shell input keyevent 66; sleep 5
   cap test desktop-tastatur
   tapfind "Tastatur"; sleep 3
   adb shell input tap $MX $MY; sleep 2                                  # Linksklick
@@ -80,6 +80,12 @@ if [ "$KURZTEST" = true ]; then
   start de "device/demo1/terminal"; sleep 20; tapfind "class:EditText"; sleep 2
   adb shell input text "expr%s40%s+%s2"; sleep 1; tapfind "Senden"; sleep 5; cap test kurz-terminal
   $PISSH "who; ps axo args | grep -c '^-bash'" | sed 's/^/SHELL /'
+  # Direkteingabe in nano: schnell tippen, löschen, speichern
+  tapfind "class:EditText"; sleep 1; adb shell input text "nano%s/tmp/direkt.txt"; tapfind "Senden"; sleep 6
+  tapfind "class:EditText"; adb shell input text "Schnell-getippter-Text-1234567890-abc"; adb shell input keyevent 67 67 67; sleep 3; cap test nano
+  tapfind "Tasten ▴"; sleep 2; tapfind "Strg+O"; sleep 2; tapfind "class:EditText"; adb shell input keyevent 66; sleep 3
+  $PISSH "cat /tmp/direkt.txt" | sed 's/^/NANO /'
+  start de "device/demo1/terminal"; sleep 20
   # Neues Eingabefeld: langer Befehl, Tastenfeld, Erklärung
   tapfind "class:EditText"; sleep 2; adb shell input text "sudo%sapt%sinstall%s--no-install-recommends%s-y%shtop%sncdu%stmux%sgit%scurl%srsync"; sleep 2; cap test term-lang
   tapfind "Tasten ▴"; sleep 3; cap test term-tasten
