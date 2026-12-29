@@ -114,9 +114,8 @@ if [ "$KURZTEST" = true ]; then
     start $L "device/demo1/terminal"; sleep 20; tapfind "class:EditText"; sleep 2
     adb shell input text "sudo%schmod%s-R%s777%s/var/www%s&&%srm%s-rf%s~/tmp"; sleep 2
     if [ $L = de ]; then tapfind "Erklären"; else tapfind "Explain"; fi; sleep 4; cap test erklaert-$L
-    python3 -c "from PIL import Image;i=Image.open('shots/test/erklaert-$L.png').convert('RGB');i.save('/tmp/k.jpg',quality=88)" && echo "BILD gross-$L $(base64 -w0 /tmp/k.jpg)"
   done
-  for f in nano seite-about seite-settings seite-files seite-menue; do
+  for f in nano erklaert-de erklaert-en seite-about seite-settings seite-files seite-menue; do
     python3 -c "from PIL import Image;i=Image.open('shots/test/$f.png').convert('RGB');i.thumbnail((620,620));i.save('/tmp/k.jpg',quality=50)" && echo "BILD $f $(base64 -w0 /tmp/k.jpg)"
   done
   adb logcat -d | grep -E "FATAL EXCEPTION|E AndroidRuntime: " | head -40 | sed 's/^/CRASH /'
