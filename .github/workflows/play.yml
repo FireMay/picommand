@@ -1,6 +1,6 @@
 name: Play-Store-Paket
 
-# Baut das Paket (.aab) für den Google Play Store. Es entsteht kein Release, GitHub-Nutzer bekommen kein Update.
+# Baut das Paket (.aab) für den Google Play Store. Es entsteht nur ein unsichtbarer Entwurf, GitHub-Nutzer bekommen kein Update.
 on:
   push:
     branches: [ play-store ]
@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   bundle:
@@ -49,3 +49,11 @@ jobs:
           path: |
             app/build/outputs/bundle/release/app-release.aab
             app/build/outputs/mapping/release/mapping.txt
+      - name: Als Entwurf ablegen (nur für den Besitzer sichtbar)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VER=$(sed -n 's/.*versionName = "\([^"]*\)".*/\1/p' app/build.gradle.kts | head -1)
+          N=$((10000 + GITHUB_RUN_NUMBER))
+          cp app/build/outputs/bundle/release/app-release.aab "PiCommand-Play-$VER-$N.aab"
+          gh release create "play-$N" "PiCommand-Play-$VER-$N.aab" --draft --prerelease --title "Play Store $VER ($N)" --notes "Paket für die Google Play Console" --target "$GITHUB_SHA"

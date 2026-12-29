@@ -27,6 +27,7 @@ import androidx.compose.runtime.mutableStateListOf
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -47,6 +48,7 @@ class TerminalSession(val device: Device) {
     @Volatile private var client: SshClient? = null
     @Volatile private var channel: ChannelShell? = null
     @Volatile private var out: OutputStream? = null
+    private val outbox = Channel<Pair<OutputStream, String>>(Channel.UNLIMITED)
     @Volatile private var userClosed = false
     @Volatile private var cols = 80
     @Volatile private var rows = 24
@@ -70,6 +72,7 @@ class TerminalSession(val device: Device) {
     val startedAt = System.currentTimeMillis()
 
     fun start() {
+        scope.launch { writeLoop() }
         scope.launch {
             var attempt = 0
             while (!userClosed) {
@@ -83,6 +86,7 @@ class TerminalSession(val device: Device) {
             _connected.value = false
             _closed.value = true
             _status.value = null
+            outbox.close()
             TerminalSessions.changed()
         }
     }
@@ -146,12 +150,17 @@ class TerminalSession(val device: Device) {
 
     fun send(text: String) {
         demo?.let { it.input(text); return }
-        val o = out ?: return
-        scope.launch {
-            runCatching {
-                o.write(text.toByteArray(Charsets.UTF_8))
-                o.flush()
-            }
+        outbox.trySend((out ?: return) to text)
+    }
+
+    /**
+     * Schickt alle Eingaben nacheinander ab. Mehrere gleichzeitige Schreibvorgänge auf derselben Verbindung
+     * könnten Zeichen verlieren, vertauschen oder die Verbindung abreißen lassen.
+     */
+    private suspend fun writeLoop() {
+        for ((o, text) in outbox) runCatching {
+            o.write(text.toByteArray(Charsets.UTF_8))
+            o.flush()
         }
     }
 

@@ -82,7 +82,7 @@ if [ "$KURZTEST" = true ]; then
   $PISSH "who; ps axo args | grep -c '^-bash'" | sed 's/^/SHELL /'
   # Direkteingabe in nano: schnell tippen, löschen, speichern
   tapfind "class:EditText"; sleep 1; adb shell input text "nano%s/tmp/direkt.txt"; tapfind "Senden"; sleep 6
-  tapfind "class:EditText"; adb shell input text "Schnell-getippter-Text-1234567890-abc"; adb shell input keyevent 67 67 67; sleep 3; cap test nano
+  tapfind "class:EditText"; sleep 3; for i in 1 2 3; do adb shell input text "Schnell-getippter-Text-1234567890-$i-abc"; adb shell input keyevent 67 67 67; done; sleep 3; cap test nano
   tapfind "Tasten ▴"; sleep 2; tapfind "Strg+O"; sleep 2; tapfind "class:EditText"; adb shell input keyevent 66; sleep 3
   $PISSH "cat /tmp/direkt.txt" | sed 's/^/NANO /'
   start de "device/demo1/terminal"; sleep 20
@@ -110,7 +110,13 @@ if [ "$KURZTEST" = true ]; then
   start de "device/demo1/terminal"; sleep 20; adb shell input keyevent 3; sleep 60
   adb shell dumpsys activity services $PKG | grep -E "ServiceRecord|isForeground|foregroundServiceType|types=" | head -6 | sed 's/^/DIENST /'
   $PISSH "who" | sed 's/^/DIENST /'
-  for f in seite-about seite-settings seite-files seite-menue; do
+  for L in de en; do
+    start $L "device/demo1/terminal"; sleep 20; tapfind "class:EditText"; sleep 2
+    adb shell input text "sudo%schmod%s-R%s777%s/var/www%s&&%srm%s-rf%s~/tmp"; sleep 2
+    if [ $L = de ]; then tapfind "Erklären"; else tapfind "Explain"; fi; sleep 4; cap test erklaert-$L
+    python3 -c "from PIL import Image;i=Image.open('shots/test/erklaert-$L.png').convert('RGB');i.save('/tmp/k.jpg',quality=88)" && echo "BILD gross-$L $(base64 -w0 /tmp/k.jpg)"
+  done
+  for f in nano seite-about seite-settings seite-files seite-menue; do
     python3 -c "from PIL import Image;i=Image.open('shots/test/$f.png').convert('RGB');i.thumbnail((620,620));i.save('/tmp/k.jpg',quality=50)" && echo "BILD $f $(base64 -w0 /tmp/k.jpg)"
   done
   adb logcat -d | grep -E "FATAL EXCEPTION|E AndroidRuntime: " | head -40 | sed 's/^/CRASH /'
